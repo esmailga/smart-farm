@@ -157,7 +157,8 @@ Three levels so it scales (a tree can have thousands of fruits):
 
 ### 6.9 Operations
 - `tasks` (assigned to user/team, target plants or land units, due, recurring rules, checklist, status), `task_logs`.
-- `inventory_items`, `stock_movements`, `warehouses` (products, tools, packing materials). Applications and prescriptions deduct stock.
+- `inventory_items`, `stock_movements`, `warehouses` (products, tools, packing materials, **harvested crops**). Applications and prescriptions deduct stock.
+- **Harvested crops are inventory from Phase 2**: logging a harvest (`harvests` → `harvest_lots`, see 6.5) adds an incoming stock movement for the crop/variety and grade into a warehouse; sales, packing, spoilage and transfers move it out. Each lot keeps its link back to the plants and land units it came from.
 - `equipment`, `maintenance_logs`.
 - **Irrigation assets** (the only asset type beyond equipment; vehicles, buildings and other fixed assets are out of scope): `irrigation_systems` (`farm_id, type (drip | sprinkler | flood | furrow | manual | other), name, water_source_id, installed_on, status, notes`), `irrigation_components` (pumps, tanks, valves, lines, emitters, wells; optional geometry Point/LineString on the farm map), `water_sources` (well, tank, network, rain harvesting; capacity). Components share `maintenance_logs` with equipment. `land_units.irrigation_system_id` links blocks to the system that waters them; `irrigation` plant events can name the system used.
 - `workers` labour/time logs (optional module).
@@ -332,15 +333,15 @@ Reports and analytics are a main selling point, so data is captured from day one
 |---|---|
 | **0. Foundations** | Repo, Docker (local dev & testing), CI, Laravel + Postgres/PostGIS, tenancy, auth, roles, i18n/RTL skeleton, Filament admin + org panels. **Analytics groundwork**: canonical units, seasons, UUIDv7, sync_version, activity log, `analytics` schema skeleton, report engine skeleton, packages + add-ons model with Pennant flags. |
 | **1. Farm & map** | Farms, land unit hierarchy, map drawing, plant placement (single, grid generator, import), plant cards, QR tags. |
-| **2. Catalogue & operations** | Crops/varieties, products, inventory, equipment & maintenance, irrigation assets, tasks, plant events timeline, fertilization plans & applications. |
+| **2. Catalogue & operations** | Crops/varieties, products, inventory (including harvested crops: basic harvest logging and lots feed stock), equipment & maintenance, irrigation assets, tasks, plant events timeline, fertilization plans & applications. |
 | **3. Mobile MVP** | Flutter app: login, offline DB, sync engine, map with offline tiles, tasks, observations with photos, QR scan. |
 | **4. Health & doctor** | Knowledge base, symptom checker, cases, diagnoses, prescriptions, PHI harvest lock, follow-ups, doctor workspace. |
-| **5. Fruit & harvest** | Fruit counts, sample fruit tracking, harvests, lots, yield reports. |
+| **5. Fruit & harvest** | Fruit counts, sample fruit tracking, full harvest workflow on top of the Phase 2 harvest logging, yield reports. |
 | **6. Weather & imagery** | Weather provider, alerts, GDD/ET0; satellite indices, map overlays, alerts. |
 | **7. Billing & packages** | Packages, feature gating, per-farm subscriptions, invoices, manual payment approval. |
 | **8. Advanced Analytics add-on** | Python compute worker, effect analysis, cost per kg, forecasting, benchmarking, custom report builder, scheduled reports. |
 
-**Standard reports ship with each phase** (e.g. Phase 2 ships inventory and application reports, Phase 4 health reports, Phase 5 harvest reports), not all at the end.
+**Standard reports ship with each phase** (e.g. Phase 2 ships inventory (including harvested-crop stock) and application reports, Phase 4 health reports, Phase 5 harvest reports), not all at the end.
 
 (Billing can move earlier if you want paying pilots sooner.)
 
