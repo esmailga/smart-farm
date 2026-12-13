@@ -2,6 +2,13 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Farms\FarmController;
+use App\Http\Controllers\Farms\FarmMapController;
+use App\Http\Controllers\Farms\LandUnitController;
+use App\Http\Controllers\Farms\PlantController;
+use App\Http\Controllers\Farms\PlantPlacementController;
+use App\Http\Controllers\Farms\TagController;
+use App\Http\Middleware\InitializeTenancyFromFarm;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -14,4 +21,36 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/farms', [FarmController::class, 'index'])->name('farms.index');
+    // Printed on QR tags: keep this address stable.
+    Route::get('/t/{code}', [TagController::class, 'show'])->name('tags.show')->where('code', '[A-Za-z0-9\-_.]+');
+
+    Route::prefix('/farms/{farm}')
+        ->middleware(InitializeTenancyFromFarm::class)
+        ->name('farms.')
+        ->scopeBindings()
+        ->group(function (): void {
+            Route::get('/map', [FarmMapController::class, 'show'])->name('map');
+            Route::get('/map/features', [FarmMapController::class, 'features'])->name('map.features');
+
+            Route::post('/land-units', [LandUnitController::class, 'store'])->name('land-units.store');
+            Route::post('/land-units/import', [LandUnitController::class, 'import'])->name('land-units.import');
+            Route::patch('/land-units/{landUnit}', [LandUnitController::class, 'update'])->name('land-units.update');
+            Route::delete('/land-units/{landUnit}', [LandUnitController::class, 'destroy'])->name('land-units.destroy');
+
+            Route::post('/plants', [PlantController::class, 'store'])->name('plants.store');
+            Route::post('/plants/select', [PlantController::class, 'select'])->name('plants.select');
+            Route::post('/plants/bulk', [PlantController::class, 'bulk'])->name('plants.bulk');
+            Route::post('/plants/grid', [PlantPlacementController::class, 'grid'])->name('plants.grid');
+            Route::post('/plants/import', [PlantPlacementController::class, 'import'])->name('plants.import');
+            Route::get('/plants/import/template', [PlantPlacementController::class, 'template'])->name('plants.import-template');
+            Route::get('/plants/{plant}', [PlantController::class, 'show'])->name('plants.show');
+            Route::get('/plants/{plant}/panel', [PlantController::class, 'panel'])->name('plants.panel');
+            Route::get('/plants/{plant}/qr.svg', [PlantController::class, 'qr'])->name('plants.qr');
+            Route::patch('/plants/{plant}', [PlantController::class, 'update'])->name('plants.update');
+            Route::delete('/plants/{plant}', [PlantController::class, 'destroy'])->name('plants.destroy');
+
+            Route::get('/labels', [PlantController::class, 'labels'])->name('labels');
+        });
 });

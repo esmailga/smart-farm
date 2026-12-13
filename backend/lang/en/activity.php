@@ -10,6 +10,10 @@ return [
         'logout' => 'Signed out',
         'login_failed' => 'Failed sign-in',
         'approved' => 'Approved',
+        'plants_placed' => 'Plants added in bulk',
+        'plants_bulk_status' => 'Plant status changed in bulk',
+        'plants_bulk_land_unit' => 'Plants moved in bulk',
+        'plants_bulk_delete' => 'Plants deleted in bulk',
     ],
     'channels' => [
         'web' => 'Web',

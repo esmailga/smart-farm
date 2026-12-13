@@ -38,6 +38,19 @@ class Entitlements
         return $entry['limit'];
     }
 
+    /**
+     * The limit only when the farm's package or an add-on actually sets one.
+     * Returns null when there is no subscription, the feature is not listed, it is
+     * switched off, or it is listed as unlimited. Used where the agreed rule is
+     * "enforce only if a limit is set" (e.g. max plants before billing goes live).
+     */
+    public function definedLimit(Farm $farm, FeatureCode $feature): ?int
+    {
+        $entry = $this->resolve($farm)[$feature->value] ?? null;
+
+        return ($entry !== null && $entry['enabled']) ? $entry['limit'] : null;
+    }
+
     public function withinLimit(Farm $farm, FeatureCode $feature, int $wanted): bool
     {
         $limit = $this->limit($farm, $feature);

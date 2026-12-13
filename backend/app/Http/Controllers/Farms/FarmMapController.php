@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers\Farms;
+
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Services\GridGenerator;
+use App\Domains\Farms\Services\LandUnitHierarchy;
+use App\Domains\Farms\Services\PlantImporter;
+use App\Domains\Farms\Services\PlantPlacement;
+use App\Domains\Tenancy\Models\Organization;
+use App\Http\Controllers\Controller;
+use App\Http\Presenters\MapPresenter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class FarmMapController extends Controller
+{
+    public function show(Request $request, Farm $farm, MapPresenter $presenter, LandUnitHierarchy $hierarchy, PlantPlacement $placement): Response
+    {
+        $units = LandUnit::query()->where('farm_id', $farm->id)->orderBy('sort')->orderBy('name')->get();
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return Inertia::render('Farms/Map', [
+            'farm' => [
+                'id' => $farm->id,
+                'name' => $farm->name,
+                'code' => $farm->code,
+                'organization' => $organization->name,
+                'area_m2' => $farm->area_m2 !== null ? (float) $farm->area_m2 : null,
+            ],
+            'landUnits' => $presenter->landUnits($farm, $units),
+            'tree' => $hierarchy->tree($units),
+            'bounds' => $presenter->bounds($farm),
+            'options' => [
+                ...$presenter->options(),
+                'grid_patterns' => array_map(fn (string $p) => ['value' => $p, 'label' => __('web.grid.patterns.'.$p)], GridGenerator::PATTERNS),
+                'import_extensions' => PlantImporter::EXTENSIONS,
+                'max_batch' => PlantPlacement::MAX_BATCH,
+            ],
+            'map' => [
+                'basemaps' => config('map.basemaps'),
+                'default_basemap' => config('map.default_basemap'),
+                'default_center' => config('map.default_center'),
+                'default_zoom' => config('map.default_zoom'),
+            ],
+            'plantUsage' => $placement->usage($farm),
+            'can' => [
+                'edit' => Gate::allows('update', $farm),
+            ],
+            'urls' => [
+                'features' => route('farms.map.features', $farm),
+                'land_units' => route('farms.land-units.store', $farm),
+                'land_units_import' => route('farms.land-units.import', $farm),
+                'plants' => route('farms.plants.store', $farm),
+                'plants_select' => route('farms.plants.select', $farm),
+                'plants_bulk' => route('farms.plants.bulk', $farm),
+                'grid' => route('farms.plants.grid', $farm),
+                'import' => route('farms.plants.import', $farm),
+                'import_template' => route('farms.plants.import-template', $farm),
+                'labels' => route('farms.labels', $farm),
+                'farms' => route('farms.index'),
+            ],
+        ]);
+    }
+
+    public function features(Farm $farm, MapPresenter $presenter): JsonResponse
+    {
+        return response()->json($presenter->features($farm));
+    }
+}

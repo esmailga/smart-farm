@@ -81,4 +81,22 @@ return [
             'manage' => 'Change local unit sizes',
         ],
     ],
+    'land_unit_type' => [
+        'field' => 'Field',
+        'block' => 'Block',
+        'section' => 'Section',
+        'greenhouse' => 'Greenhouse',
+        'row' => 'Row',
+        'bed' => 'Bed',
+        'pond' => 'Pond',
+        'building' => 'Building',
+        'other' => 'Other',
+    ],
+    'plant_status' => [
+        'healthy' => 'Healthy',
+        'under_treatment' => 'Under treatment',
+        'dead' => 'Dead',
+        'removed' => 'Removed',
+        'replanted' => 'Replanted',
+    ],
 ];

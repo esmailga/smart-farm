@@ -4,18 +4,25 @@ import LanguageSwitcher from '../Components/LanguageSwitcher';
 import { useTranslation } from '../lib/i18n';
 import type { SharedProps } from '../types';
 
-export default function AppLayout({ title, children }: PropsWithChildren<{ title: string }>) {
+export default function AppLayout({ title, children, fullWidth = false }: PropsWithChildren<{ title: string; fullWidth?: boolean }>) {
     const { auth } = usePage<SharedProps>().props;
     const { t } = useTranslation();
 
     return (
-        <div className="min-h-screen">
+        <div className={fullWidth ? 'flex h-screen flex-col' : 'min-h-screen'}>
             <Head title={title} />
-            <header className="border-b border-stone-200 bg-white">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-                    <Link href="/dashboard" className="font-semibold text-green-800">
-                        {t('app_name')}
-                    </Link>
+            <header className="shrink-0 border-b border-stone-200 bg-white print:hidden">
+                <div className={`mx-auto flex items-center justify-between gap-4 px-4 py-3 ${fullWidth ? '' : 'max-w-6xl'}`}>
+                    <nav className="flex items-center gap-5">
+                        <Link href="/dashboard" className="font-semibold text-green-800">
+                            {t('app_name')}
+                        </Link>
+                        {auth.user && (
+                            <Link href="/farms" className="text-sm text-stone-600 hover:text-stone-900">
+                                {t('nav.farms')}
+                            </Link>
+                        )}
+                    </nav>
                     <div className="flex items-center gap-4">
                         <LanguageSwitcher />
                         {auth.user?.is_platform_admin && (
@@ -31,7 +38,7 @@ export default function AppLayout({ title, children }: PropsWithChildren<{ title
                     </div>
                 </div>
             </header>
-            <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+            {fullWidth ? <main className="min-h-0 flex-1">{children}</main> : <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>}
         </div>
     );
 }

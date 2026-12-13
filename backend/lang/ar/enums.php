@@ -81,4 +81,22 @@ return [
             'manage' => 'تعديل أحجام الوحدات المحلية',
         ],
     ],
+    'land_unit_type' => [
+        'field' => 'حقل',
+        'block' => 'قطعة',
+        'section' => 'قسم',
+        'greenhouse' => 'بيت محمي',
+        'row' => 'صف',
+        'bed' => 'مسكبة',
+        'pond' => 'بركة',
+        'building' => 'مبنى',
+        'other' => 'أخرى',
+    ],
+    'plant_status' => [
+        'healthy' => 'سليمة',
+        'under_treatment' => 'تحت العلاج',
+        'dead' => 'ميتة',
+        'removed' => 'مُزالة',
+        'replanted' => 'أُعيدت زراعتها',
+    ],
 ];

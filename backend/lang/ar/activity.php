@@ -10,6 +10,10 @@ return [
         'logout' => 'تسجيل خروج',
         'login_failed' => 'محاولة دخول فاشلة',
         'approved' => 'موافقة',
+        'plants_placed' => 'إضافة نباتات بالجملة',
+        'plants_bulk_status' => 'تغيير حالة نباتات بالجملة',
+        'plants_bulk_land_unit' => 'نقل نباتات بالجملة',
+        'plants_bulk_delete' => 'حذف نباتات بالجملة',
     ],
     'channels' => [
         'web' => 'الويب',

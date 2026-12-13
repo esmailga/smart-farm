@@ -15,3 +15,9 @@
     /* IBM Plex Sans Arabic covers both Arabic and Latin text. */
     --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Map scale bar and attribution are Latin text: keep them left-to-right in Arabic too. */
+.maplibregl-ctrl-scale,
+.maplibregl-ctrl-attrib {
+    direction: ltr;
+}
