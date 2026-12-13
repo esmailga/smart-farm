@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Domains\Access\Enums;
+
+use App\Support\Concerns\TranslatableEnum;
+use Filament\Support\Contracts\HasLabel;
+
+enum Permission: string implements HasLabel
+{
+    use TranslatableEnum;
+
+    case FarmsView = 'farms.view';
+    case FarmsManage = 'farms.manage';
+    case SeasonsManage = 'seasons.manage';
+    case MembersView = 'members.view';
+    case MembersManage = 'members.manage';
+    case BillingManage = 'billing.manage';
+    case ReportsView = 'reports.view';
+    case ReportsExport = 'reports.export';
+    case TasksManage = 'tasks.manage';
+    case TasksExecute = 'tasks.execute';
+    case HealthCasesView = 'health_cases.view';
+    case HealthCasesManage = 'health_cases.manage';
+    case PrescriptionsSign = 'prescriptions.sign';
+    case ActivityView = 'activity.view';
+
+    public static function translationKey(): string
+    {
+        return 'enums.permission';
+    }
+}

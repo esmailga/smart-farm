@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Filament\Admin\Resources;
+
+use App\Domains\Tenancy\Models\Organization;
+use App\Filament\Admin\Resources\OrganizationResource\Pages;
+use App\Filament\Concerns\TranslatedResource;
+use App\Support\Localization\Locales;
+use BackedEnum;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
+use Illuminate\Support\Str;
+
+class OrganizationResource extends Resource
+{
+    use TranslatedResource;
+
+    protected static ?string $model = Organization::class;
+
+    protected static string $translationKey = 'organization';
+
+    protected static ?string $navigationGroupKey = 'customers';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->columns(2)->components([
+            TextInput::make('name')->label(__('fields.name'))->required()->maxLength(255)
+                ->live(onBlur: true)
+                ->afterStateUpdated(function (?string $state, Set $set, string $operation): void {
+                    if ($operation === 'create' && $state) {
+                        $set('slug', Str::slug($state) ?: Str::lower(Str::random(8)));
+                    }
+                }),
+            TextInput::make('slug')->label(__('fields.slug'))->required()->maxLength(255)
+                ->alphaDash()->unique(ignoreRecord: true)
+                ->helperText(__('fields.slug_help')),
+            Select::make('default_locale')->label(__('fields.default_locale'))
+                ->options(array_map(fn ($l) => $l['name'], Locales::SUPPORTED))->default('ar')->required(),
+            Select::make('currency')->label(__('fields.currency'))
+                ->options(['YER' => 'YER', 'USD' => 'USD', 'SAR' => 'SAR'])->default('YER')->required(),
+            TextInput::make('phone')->label(__('fields.phone'))->tel()->maxLength(32),
+            TextInput::make('email')->label(__('fields.email'))->email()->maxLength(255),
+            Textarea::make('address')->label(__('fields.address'))->columnSpanFull(),
+            Toggle::make('is_active')->label(__('fields.is_active'))->default(true),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('name')->label(__('fields.name'))->searchable()->sortable(),
+                TextColumn::make('slug')->label(__('fields.slug'))->searchable(),
+                TextColumn::make('farms_count')->label(__('resources.farm.plural'))->counts('farms'),
+                TextColumn::make('users_count')->label(__('resources.membership.plural'))->counts('users'),
+                IconColumn::make('is_active')->label(__('fields.is_active'))->boolean(),
+                TextColumn::make('created_at')->label(__('fields.created_at'))->dateTime()->sortable(),
+            ])
+            ->filters([
+                TernaryFilter::make('is_active')->label(__('fields.is_active')),
+                TrashedFilter::make(),
+            ])
+            ->recordActions([EditAction::make()])
+            ->defaultSort('created_at', 'desc');
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListOrganizations::route('/'),
+            'create' => Pages\CreateOrganization::route('/create'),
+            'edit' => Pages\EditOrganization::route('/{record}/edit'),
+        ];
+    }
+}

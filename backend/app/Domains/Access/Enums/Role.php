@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Domains\Access\Enums;
+
+use App\Support\Concerns\TranslatableEnum;
+use Filament\Support\Contracts\HasLabel;
+
+/**
+ * Organization-level roles. Role definitions are global (shared by every
+ * organization); assignments are per organization (spatie/permission teams).
+ * Platform administrators are flagged on the user (users.is_platform_admin).
+ */
+enum Role: string implements HasLabel
+{
+    use TranslatableEnum;
+
+    case OrgOwner = 'org_owner';
+    case FarmManager = 'farm_manager';
+    case AgriDoctor = 'agri_doctor';
+    case Supervisor = 'supervisor';
+    case Worker = 'worker';
+    case Viewer = 'viewer';
+
+    public static function translationKey(): string
+    {
+        return 'enums.role';
+    }
+
+    /** @return list<Permission> */
+    public function permissions(): array
+    {
+        return match ($this) {
+            self::OrgOwner => Permission::cases(),
+            self::FarmManager => [
+                Permission::FarmsView, Permission::FarmsManage, Permission::SeasonsManage,
+                Permission::MembersView, Permission::ReportsView, Permission::ReportsExport,
+                Permission::TasksManage, Permission::HealthCasesView, Permission::ActivityView,
+            ],
+            self::AgriDoctor => [
+                Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesView,
+                Permission::HealthCasesManage, Permission::PrescriptionsSign, Permission::TasksManage,
+            ],
+            self::Supervisor => [
+                Permission::FarmsView, Permission::ReportsView, Permission::TasksManage,
+                Permission::TasksExecute, Permission::HealthCasesView,
+            ],
+            self::Worker => [
+                Permission::FarmsView, Permission::TasksExecute,
+            ],
+            self::Viewer => [
+                Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesView,
+            ],
+        };
+    }
+}

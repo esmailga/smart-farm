@@ -1,0 +1,195 @@
+<?php
+
+namespace Tests\Feature\Panels;
+
+use App\Domains\Access\Enums\Role;
+use App\Domains\Billing\Models\Package;
+use App\Domains\Tenancy\Models\Organization;
+use App\Filament\Org\Resources\FarmResource\Pages\CreateFarm;
+use App\Filament\Org\Resources\SeasonResource\Pages\CreateSeason;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+/**
+ * Opens every panel page in Arabic and English and checks direction, status and that
+ * no raw translation key (e.g. "fields.name") is visible.
+ */
+class PanelsTest extends TestCase
+{
+    private const OUR_TRANSLATION_FILES = 'app|fields|sections|resources|enums|activity|actions|messages|reports|web';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedReferenceData();
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function every_admin_page_renders(string $locale): void
+    {
+        $admin = User::factory()->platformAdmin()->create(['locale' => $locale]);
+        $organization = Organization::factory()->create();
+        $farm = $this->farmFor($organization);
+        $subscription = $this->subscribe($farm);
+        $activity = Activity::query()->firstOrFail();
+
+        $urls = [
+            '/admin',
+            '/admin/organizations', '/admin/organizations/create', "/admin/organizations/{$organization->id}/edit",
+            '/admin/users', '/admin/users/create', "/admin/users/{$admin->id}/edit",
+            '/admin/packages', '/admin/packages/create', '/admin/packages/'.Package::query()->value('id').'/edit',
+            '/admin/addons', '/admin/addons/create',
+            '/admin/features',
+            '/admin/subscriptions', '/admin/subscriptions/create', "/admin/subscriptions/{$subscription->id}/edit",
+            '/admin/units', '/admin/units/create',
+            '/admin/activities', "/admin/activities/{$activity->id}",
+        ];
+
+        foreach ($urls as $url) {
+            $this->assertPageIsLocalized($this->actingAs($admin->fresh())->get($url), $locale, $url);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function every_organization_page_renders(string $locale): void
+    {
+        $organization = Organization::factory()->create();
+        $owner = $this->memberOf($organization, Role::OrgOwner, ['locale' => $locale]);
+        $farm = $this->farmFor($organization);
+        $membership = $organization->memberships()->firstOrFail();
+        $base = "/org/{$organization->slug}";
+
+        $urls = [
+            $base,
+            "{$base}/farms", "{$base}/farms/create", "{$base}/farms/{$farm->id}/edit",
+            "{$base}/seasons", "{$base}/seasons/create",
+            "{$base}/memberships",
+            "{$base}/activities",
+        ];
+
+        foreach ($urls as $url) {
+            $this->assertPageIsLocalized($this->actingAs($owner)->get($url), $locale, $url);
+        }
+        // Owners cannot edit their own membership.
+        $this->actingAs($owner)->get("{$base}/memberships/{$membership->id}/edit")->assertForbidden();
+    }
+
+    #[Test]
+    public function only_platform_admins_can_open_the_admin_panel(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();
+    }
+
+    #[Test]
+    public function members_cannot_open_another_organizations_panel(): void
+    {
+        $mine = Organization::factory()->create();
+        $theirs = Organization::factory()->create();
+        $theirFarm = $this->farmFor($theirs);
+        $owner = $this->memberOf($mine, Role::OrgOwner);
+
+        $this->actingAs($owner)->get("/org/{$theirs->slug}/farms")->assertNotFound();
+        $this->actingAs($owner)->get("/org/{$mine->slug}/farms/{$theirFarm->id}/edit")->assertNotFound();
+    }
+
+    #[Test]
+    public function workers_cannot_manage_farms_in_the_panel(): void
+    {
+        $organization = Organization::factory()->create();
+        $worker = $this->memberOf($organization, Role::Worker);
+
+        $this->actingAs($worker)->get("/org/{$organization->slug}/farms/create")->assertForbidden();
+        $this->actingAs($worker)->get("/org/{$organization->slug}/activities")->assertForbidden();
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function a_farm_can_be_created_from_the_panel(string $locale): void
+    {
+        $organization = Organization::factory()->create();
+        $owner = $this->memberOf($organization, Role::OrgOwner, ['locale' => $locale]);
+        $this->actingAs($owner);
+        app()->setLocale($locale);
+        $this->enterPanel($organization);
+
+        Livewire::test(CreateFarm::class)
+            ->fillForm(['name' => 'مزرعة الوادي', 'code' => 'W-1', 'timezone' => 'Asia/Aden', 'area_m2' => 12000])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('farms', ['name' => 'مزرعة الوادي', 'organization_id' => $organization->id]);
+
+        // Duplicate code inside the same organization is rejected with a translated message.
+        Livewire::test(CreateFarm::class)
+            ->fillForm(['name' => 'Other', 'code' => 'W-1', 'timezone' => 'Asia/Aden'])
+            ->call('create')
+            ->assertHasFormErrors(['code' => 'unique']);
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function season_dates_are_validated_with_translated_messages(string $locale): void
+    {
+        $organization = Organization::factory()->create();
+        $owner = $this->memberOf($organization, Role::OrgOwner, ['locale' => $locale]);
+        $this->actingAs($owner);
+        app()->setLocale($locale);
+        $this->enterPanel($organization);
+
+        $component = Livewire::test(CreateSeason::class)
+            ->fillForm(['name' => 'Summer', 'starts_on' => '2026-06-01', 'ends_on' => '2026-05-01'])
+            ->call('create')
+            ->assertHasFormErrors(['ends_on' => 'after_or_equal']);
+
+        $message = $component->errors()->first('data.ends_on');
+        $locale === 'ar'
+            ? $this->assertMatchesRegularExpression('/\p{Arabic}/u', $message)
+            : $this->assertStringContainsString('must be a date after or equal to', $message);
+    }
+
+    private function enterPanel(Organization $organization): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('org'));
+        Filament::setTenant($organization);
+        tenancy()->initialize($organization);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($organization->id);
+    }
+
+    private function assertPageIsLocalized(TestResponse $response, string $locale, string $url): void
+    {
+        $this->assertSame(200, $response->getStatusCode(), "{$url} returned {$response->getStatusCode()}");
+        $html = $response->getContent();
+        $dir = $locale === 'ar' ? 'rtl' : 'ltr';
+
+        $this->assertMatchesRegularExpression("/<html[^>]*lang=\"{$locale}\"[^>]*dir=\"{$dir}\"/s", $html, "{$url}: wrong lang/dir");
+
+        $text = $this->visibleText($html);
+        $this->assertDoesNotMatchRegularExpression(
+            '/\b(?:'.self::OUR_TRANSLATION_FILES.')\.[a-z_]+(?:\.[a-z_]+)*\b/',
+            $text,
+            "{$url}: raw translation key visible",
+        );
+        $this->assertStringNotContainsString('filament-', $text, "{$url}: raw Filament key visible");
+
+        if ($locale === 'ar') {
+            $this->assertMatchesRegularExpression('/\p{Arabic}/u', $text, "{$url}: no Arabic text");
+        }
+    }
+
+    private function visibleText(string $html): string
+    {
+        $html = preg_replace('#<(script|style|template)\b[^>]*>.*?</\1>#si', ' ', $html);
+        $html = preg_replace('#<[^>]+>#', ' ', $html);
+
+        return html_entity_decode((string) $html, ENT_QUOTES | ENT_HTML5);
+    }
+}

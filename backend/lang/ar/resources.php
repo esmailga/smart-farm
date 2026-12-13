@@ -1,0 +1,23 @@
+<?php
+
+return [
+    'groups' => [
+        'farms' => 'المزارع',
+        'organization' => 'المؤسسة',
+        'customers' => 'العملاء',
+        'billing' => 'الفوترة',
+        'catalogue' => 'الكتالوج',
+        'system' => 'النظام',
+    ],
+    'activity' => ['singular' => 'نشاط', 'plural' => 'سجل النشاط'],
+    'addon' => ['singular' => 'إضافة', 'plural' => 'الإضافات'],
+    'farm' => ['singular' => 'مزرعة', 'plural' => 'المزارع'],
+    'feature' => ['singular' => 'ميزة', 'plural' => 'الميزات'],
+    'membership' => ['singular' => 'عضو', 'plural' => 'الأعضاء'],
+    'organization' => ['singular' => 'مؤسسة', 'plural' => 'المؤسسات'],
+    'package' => ['singular' => 'باقة', 'plural' => 'الباقات'],
+    'season' => ['singular' => 'موسم', 'plural' => 'المواسم'],
+    'subscription' => ['singular' => 'اشتراك', 'plural' => 'الاشتراكات'],
+    'unit' => ['singular' => 'وحدة', 'plural' => 'وحدات القياس'],
+    'user' => ['singular' => 'مستخدم', 'plural' => 'المستخدمون'],
+];

@@ -1,0 +1,23 @@
+<?php
+
+return [
+    'groups' => [
+        'farms' => 'Farms',
+        'organization' => 'Organization',
+        'customers' => 'Customers',
+        'billing' => 'Billing',
+        'catalogue' => 'Catalogue',
+        'system' => 'System',
+    ],
+    'activity' => ['singular' => 'Activity', 'plural' => 'Activity log'],
+    'addon' => ['singular' => 'Add-on', 'plural' => 'Add-ons'],
+    'farm' => ['singular' => 'Farm', 'plural' => 'Farms'],
+    'feature' => ['singular' => 'Feature', 'plural' => 'Features'],
+    'membership' => ['singular' => 'Member', 'plural' => 'Members'],
+    'organization' => ['singular' => 'Organization', 'plural' => 'Organizations'],
+    'package' => ['singular' => 'Package', 'plural' => 'Packages'],
+    'season' => ['singular' => 'Season', 'plural' => 'Seasons'],
+    'subscription' => ['singular' => 'Subscription', 'plural' => 'Subscriptions'],
+    'unit' => ['singular' => 'Unit', 'plural' => 'Units of measure'],
+    'user' => ['singular' => 'User', 'plural' => 'Users'],
+];
