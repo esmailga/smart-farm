@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Filament\Concerns;
+
+use App\Domains\Billing\Enums\FeatureType;
+use App\Domains\Billing\Models\Feature;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
+
+/** Shared form and table for packages and add-ons. */
+final class PlanResourceSchema
+{
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make(__('sections.general'))->columns(2)->schema([
+                TextInput::make('code')->label(__('fields.code'))->required()->alphaDash()
+                    ->maxLength(64)->unique(ignoreRecord: true),
+                TextInput::make('sort')->label(__('fields.sort'))->numeric()->default(0),
+                TranslatableInputs::make('name')->columnSpanFull(),
+                TranslatableInputs::make('description', required: false, textarea: true)->columnSpanFull(),
+            ]),
+            Section::make(__('sections.pricing'))->columns(3)->schema([
+                TextInput::make('price_monthly')->label(__('fields.price_monthly'))->numeric()->minValue(0)->required()->default(0),
+                TextInput::make('price_yearly')->label(__('fields.price_yearly'))->numeric()->minValue(0)->required()->default(0),
+                Select::make('currency')->label(__('fields.currency'))
+                    ->options(['USD' => 'USD', 'YER' => 'YER', 'SAR' => 'SAR'])->default('USD')->required(),
+                Toggle::make('is_active')->label(__('fields.is_active'))->default(true),
+            ]),
+            Section::make(__('sections.features'))->schema([
+                Repeater::make('featureValues')
+                    ->label(__('resources.feature.plural'))
+                    ->relationship('featureValues')
+                    ->columns(3)
+                    ->schema([
+                        Select::make('feature_id')->label(__('resources.feature.singular'))
+                            ->options(fn () => Feature::query()->orderBy('code')->get()
+                                ->mapWithKeys(fn (Feature $f) => [$f->id => $f->name.' ('.$f->code.')']))
+                            ->required()->searchable()->live()->distinct(),
+                        Toggle::make('enabled')->label(__('fields.enabled'))->default(true),
+                        TextInput::make('limit_value')->label(__('fields.limit_value'))->numeric()->minValue(0)
+                            ->helperText(__('fields.limit_value_help'))
+                            ->visible(fn (Get $get): bool => Feature::query()->whereKey($get('feature_id'))
+                                ->value('type') === FeatureType::Limit->value),
+                    ]),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('code')->label(__('fields.code'))->searchable(),
+                TextColumn::make('name')->label(__('fields.name')),
+                TextColumn::make('price_monthly')->label(__('fields.price_monthly'))->numeric(2),
+                TextColumn::make('price_yearly')->label(__('fields.price_yearly'))->numeric(2),
+                TextColumn::make('currency')->label(__('fields.currency')),
+                IconColumn::make('is_active')->label(__('fields.is_active'))->boolean(),
+            ])
+            ->filters([TrashedFilter::make()])
+            ->recordActions([EditAction::make()])
+            ->defaultSort('sort')
+            ->reorderable('sort');
+    }
+}

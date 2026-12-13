@@ -28,7 +28,7 @@ A multi-tenant SaaS that lets farms track everything, down to a single fruit on 
 | Language / framework | PHP + **Laravel 13** | Laravel 13.46, PHP 8.4 (min 8.3) | Current major. |
 | Database | **PostgreSQL 17 + PostGIS 3.5** | | Spatial types for map geometry. |
 | PostGIS in Laravel | `clickbar/laravel-magellan` | 2.3 | Supports Laravel 11–13. |
-| Multi-tenancy | `stancl/tenancy` | 3.10.1 | Supports Laravel 10–13. v4 not yet stable, so we use v3 in single-database mode. |
+| Multi-tenancy | `stancl/tenancy` | 3.10.1 | Supports Laravel 10–13. v4 not yet stable, so we use v3 for the tenant context and queue bootstrapping, with our own `BelongsToOrganization` scope (fails closed when no organization is set). |
 | Roles / permissions | `spatie/laravel-permission` | 8.6 | Laravel 12–13, PHP 8.3+. Teams feature = per-organisation roles. |
 | Admin panels | **Filament 5** (on Livewire 4) | 5.12 | Supports Laravel 11.28–13. (Filament 4 is superseded.) |
 | Web app | **Inertia.js + React 19 + TypeScript + Tailwind 4** | inertia-laravel 3.8 | Supports Laravel 11.35–13. |
@@ -70,7 +70,7 @@ A modular monolith: one Laravel app split into domain modules (`app/Domains/<Dom
 - **Decided: single database, shared schema, `organization_id` on every tenant-owned row** (stancl/tenancy single-DB mode with a global scope). Simpler migrations, cross-tenant reporting for the platform, works well with the sync API.
 - Hierarchy: **Organization → Farm(s) → Map hierarchy → Plants**.
 - A single-farm customer is simply an organisation with one farm; the UI hides the farm switcher.
-- Tenant identification: subdomain (`acme.app.com`) for web, token claims for API/mobile.
+- Tenant identification: organization slug in the panel URL (`/org/{organization}`) for web, token claims for API/mobile. Subdomains can be added later.
 - Billing attaches to the **farm** (per-farm subscription), owned by the organisation.
 - PostgreSQL Row-Level Security as a second guard is optional later.
 
@@ -239,13 +239,15 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 ## 11. Internationalisation & RTL
 
 - Languages: Arabic and English at launch, structure ready for more.
-- UI strings: Laravel lang files (backend/Filament), `react-i18next` (web), Flutter `intl`/ARB (mobile).
+- UI strings: Laravel lang files for everything on the server; the React web app receives its `web` group through Inertia (one source of truth, no separate JS i18n library); Flutter `intl`/ARB (mobile).
+- Automated checks: same keys and placeholders in both languages, Arabic values must contain Arabic, every key used in PHP/Blade/React exists in both, every panel page is rendered in both languages and scanned for raw keys, and Filament strings missing upstream are covered by overrides in `lang/vendor`.
 - **Content translations** (catalogue, products, diseases) via `spatie/laravel-translatable` (jsonb columns `{ "en": "...", "ar": "..." }`).
+- Arabic is always the default; the browser's language is not used (many phones are set to English). Users switch with a link or `?lang=`.
 - RTL: `dir="rtl"` + Tailwind logical properties (`ms-`, `me-`, `ps-`…); Filament supports RTL; Flutter `Directionality` automatic.
 - **Arabic is the default language** for the Yemen market.
 - Currencies: YER and USD.
 - Because connectivity is often limited, SMS alerts (in addition to push) and small sync payloads are priorities.
-- Arabic-friendly fonts (e.g. IBM Plex Sans Arabic / Noto Kufi Arabic), Hijri date display option, Arabic-Indic numerals option, per-user units (metric/imperial, feddan/dunam/hectare).
+- IBM Plex Sans Arabic, self-hosted in the web app (no font CDN), Hijri date display option, Arabic-Indic numerals option, per-user units (metric/imperial, feddan/dunam/hectare).
 
 ## 12. Reports & analytics
 

@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Models;
+
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Tenancy\Models\Membership;
+use App\Domains\Tenancy\Models\Organization;
+use App\Support\Concerns\LogsAllActivity;
+use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasDefaultTenant;
+use Filament\Models\Contracts\HasTenants;
+use Filament\Panel;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
+
+/**
+ * @property string $id
+ * @property string $name
+ * @property string $email
+ * @property string|null $phone
+ * @property string $locale
+ * @property string $timezone
+ * @property bool $is_platform_admin
+ * @property bool $is_active
+ * @property string|null $current_organization_id
+ */
+class User extends Authenticatable implements FilamentUser, HasDefaultTenant, HasTenants
+{
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, HasRoles, HasUuids, LogsAllActivity, Notifiable, SoftDeletes;
+
+    protected $fillable = [
+        'name', 'email', 'phone', 'password', 'locale', 'timezone',
+    ];
+
+    /** Database defaults, so freshly created models have them without a reload. */
+    protected $attributes = [
+        'locale' => 'ar',
+        'timezone' => 'Asia/Aden',
+        'is_platform_admin' => false,
+        'is_active' => true,
+        'phone' => null,
+        'current_organization_id' => null,
+        'last_login_at' => null,
+    ];
+
+    protected $hidden = [
+        'password', 'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'password' => 'hashed',
+            'is_platform_admin' => 'boolean',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    /** @return BelongsToMany<Organization, $this> */
+    public function organizations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organization::class)
+            ->using(Membership::class)
+            ->withPivot(['id', 'membership_type', 'status', 'invited_by_id', 'expires_at'])
+            ->withTimestamps();
+    }
+
+    /** @return BelongsToMany<Farm, $this> */
+    public function farms(): BelongsToMany
+    {
+        return $this->belongsToMany(Farm::class)->withTimestamps();
+    }
+
+    /** @return BelongsTo<Organization, $this> */
+    public function currentOrganization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class, 'current_organization_id');
+    }
+
+    /** Organizations this user can currently work in (active, non-expired memberships). */
+    public function usableOrganizations(): BelongsToMany
+    {
+        return $this->organizations()
+            ->where('organizations.is_active', true)
+            ->wherePivot('status', 'active')
+            ->where(fn ($q) => $q->whereNull('organization_user.expires_at')
+                ->orWhere('organization_user.expires_at', '>', now()));
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        return match ($panel->getId()) {
+            'admin' => $this->is_platform_admin,
+            'org' => true, // tenant access is checked per organization in canAccessTenant()
+            default => false,
+        };
+    }
+
+    /** @return Collection<int, Organization> */
+    public function getTenants(Panel $panel): Collection
+    {
+        return $this->usableOrganizations()->get();
+    }
+
+    public function canAccessTenant(Model $tenant): bool
+    {
+        return $tenant instanceof Organization
+            && $this->usableOrganizations()->whereKey($tenant->getKey())->exists();
+    }
+
+    public function getDefaultTenant(Panel $panel): ?Model
+    {
+        return $this->currentOrganization && $this->canAccessTenant($this->currentOrganization)
+            ? $this->currentOrganization
+            : $this->usableOrganizations()->first();
+    }
+
+    public function isRtl(): bool
+    {
+        return $this->locale === 'ar';
+    }
+}

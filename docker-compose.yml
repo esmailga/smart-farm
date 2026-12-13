@@ -1,0 +1,88 @@
+# Local development environment.
+#   docker compose up -d
+#   App:        http://localhost:8000      (web app, /admin, /org)
+#   Vite:       http://localhost:5173
+#   Horizon:    http://localhost:8000/horizon
+#   Mailpit:    http://localhost:8025
+services:
+  app:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile
+      args:
+        USER_ID: ${USER_ID:-1000}
+        GROUP_ID: ${GROUP_ID:-1000}
+    image: smart-farm-app
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      DB_HOST: pgsql
+      REDIS_HOST: redis
+      MAIL_HOST: mailpit
+    depends_on:
+      pgsql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  horizon:
+    image: smart-farm-app
+    command: php artisan horizon
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      DB_HOST: pgsql
+      REDIS_HOST: redis
+      MAIL_HOST: mailpit
+    depends_on:
+      - app
+
+  vite:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev"
+    environment:
+      # Makes laravel-vite-plugin listen on 0.0.0.0 and point the browser at localhost.
+      LARAVEL_SAIL: "1"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./backend:/app
+
+  pgsql:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: smartfarm
+      POSTGRES_USER: smartfarm
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgsql-data:/var/lib/postgresql/data
+      - ./backend/docker/pgsql-init.sql:/docker-entrypoint-initdb.d/10-test-database.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartfarm -d smartfarm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+
+volumes:
+  pgsql-data:

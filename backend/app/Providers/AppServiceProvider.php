@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Providers;
+
+use App\Domains\Access\Services\AccessManager;
+use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Enums\FeatureType;
+use App\Domains\Billing\Services\Entitlements;
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\Season;
+use App\Domains\Farms\Policies\FarmPolicy;
+use App\Domains\Farms\Policies\SeasonPolicy;
+use App\Domains\Reference\Models\UnitOverride;
+use App\Domains\Reference\Policies\UnitOverridePolicy;
+use App\Domains\Reference\Services\UnitConverter;
+use App\Domains\Reports\Reports\FarmOverviewReport;
+use App\Domains\Reports\Services\ReportRegistry;
+use App\Domains\Tenancy\Models\Membership;
+use App\Domains\Tenancy\Models\Organization;
+use App\Domains\Tenancy\Policies\MembershipPolicy;
+use App\Models\User;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+use Laravel\Pennant\Feature;
+use Spatie\Activitylog\Models\Activity;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->scoped(Entitlements::class);
+        $this->app->scoped(UnitConverter::class);
+        $this->app->singleton(AccessManager::class);
+        $this->app->singleton(ReportRegistry::class, function (): ReportRegistry {
+            $registry = new ReportRegistry;
+            $registry->register(FarmOverviewReport::class);
+
+            return $registry;
+        });
+    }
+
+    public function boot(): void
+    {
+        // Catch lazy loading, silently discarded attributes and missing attributes early.
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        Gate::policy(Farm::class, FarmPolicy::class);
+        Gate::policy(Season::class, SeasonPolicy::class);
+        Gate::policy(Membership::class, MembershipPolicy::class);
+        Gate::policy(UnitOverride::class, UnitOverridePolicy::class);
+
+        $this->definePackageFeatures();
+        $this->addActivityContext();
+        $this->logAuthenticationEvents();
+    }
+
+    /**
+     * Every boolean FeatureCode becomes a Pennant feature scoped to a Farm:
+     *   Feature::for($farm)->active('analytics.advanced')
+     */
+    private function definePackageFeatures(): void
+    {
+        foreach (FeatureCode::cases() as $code) {
+            if ($code->type() !== FeatureType::Boolean) {
+                continue;
+            }
+
+            Feature::define($code->value, function (mixed $scope) use ($code): bool {
+                return $scope instanceof Farm
+                    && app(Entitlements::class)->enabled($scope, $code);
+            });
+        }
+    }
+
+    /** Adds organization, farm and request details to every activity log entry. */
+    private function addActivityContext(): void
+    {
+        Activity::creating(function (Activity $activity): void {
+            $subject = $activity->subject;
+
+            $organizationId = tenancy()->initialized ? tenant()->getTenantKey() : null;
+            if ($subject instanceof Model) {
+                $organizationId = $subject->getAttribute('organization_id') ?? $organizationId;
+                if ($subject instanceof Organization) {
+                    $organizationId = $subject->getKey();
+                }
+                $activity->setAttribute('farm_id', $subject instanceof Farm
+                    ? $subject->getKey()
+                    : $subject->getAttribute('farm_id'));
+            }
+
+            $activity->setAttribute('organization_id', $organizationId);
+
+            if ($this->app->runningInConsole() && ! $this->app->runningUnitTests()) {
+                $activity->setAttribute('channel', 'console');
+
+                return;
+            }
+
+            $request = request();
+            $activity->setAttribute('ip_address', $request->ip());
+            $activity->setAttribute('user_agent', $request->userAgent());
+            $activity->setAttribute('channel', match (true) {
+                $request->is('api/sync/*', 'api/*/sync/*') => 'mobile',
+                $request->is('api/*') => 'api',
+                default => 'web',
+            });
+        });
+    }
+
+    private function logAuthenticationEvents(): void
+    {
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->user instanceof User) {
+                $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
+                activity('auth')->causedBy($event->user)->event('login')->log('login');
+            }
+        });
+
+        Event::listen(Logout::class, function (Logout $event): void {
+            if ($event->user instanceof User) {
+                activity('auth')->causedBy($event->user)->event('logout')->log('logout');
+            }
+        });
+
+        Event::listen(Failed::class, function (Failed $event): void {
+            activity('auth')
+                ->event('login_failed')
+                ->withProperties(['email' => $event->credentials['email'] ?? null])
+                ->log('login_failed');
+        });
+    }
+}

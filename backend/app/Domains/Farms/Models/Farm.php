@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Domains\Farms\Models;
+
+use App\Domains\Billing\Models\Subscription;
+use App\Domains\Tenancy\Concerns\BelongsToOrganization;
+use App\Models\User;
+use App\Support\Concerns\HasSyncVersion;
+use App\Support\Concerns\LogsAllActivity;
+use Clickbar\Magellan\Data\Geometries\MultiPolygon;
+use Clickbar\Magellan\Data\Geometries\Point;
+use Database\Factories\FarmFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * @property string $id
+ * @property string $organization_id
+ * @property string $name
+ * @property string|null $code
+ * @property string $timezone
+ * @property Point|null $location
+ * @property MultiPolygon|null $boundary
+ * @property string|null $area_m2
+ * @property bool $is_active
+ */
+class Farm extends Model
+{
+    use BelongsToOrganization;
+
+    /** @use HasFactory<FarmFactory> */
+    use HasFactory;
+
+    use HasSyncVersion;
+    use HasUuids;
+    use LogsAllActivity;
+    use SoftDeletes;
+
+    protected $fillable = [
+        'organization_id', 'name', 'code', 'description', 'timezone', 'governorate', 'district',
+        'address', 'location', 'boundary', 'area_m2', 'elevation_m', 'is_active',
+    ];
+
+    /** Database defaults, so freshly created models have them without a reload. */
+    protected $attributes = [
+        'timezone' => 'Asia/Aden',
+        'is_active' => true,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'location' => Point::class,
+            'boundary' => MultiPolygon::class,
+            'area_m2' => 'decimal:2',
+            'elevation_m' => 'decimal:2',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    /** @return BelongsToMany<User, $this> */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withTimestamps();
+    }
+
+    /** @return HasMany<Season, $this> */
+    public function seasons(): HasMany
+    {
+        return $this->hasMany(Season::class);
+    }
+
+    /** @return HasMany<Subscription, $this> */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    protected static function newFactory(): FarmFactory
+    {
+        return FarmFactory::new();
+    }
+}
