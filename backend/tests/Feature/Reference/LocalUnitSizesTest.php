@@ -152,12 +152,19 @@ class LocalUnitSizesTest extends TestCase
         $this->assertSame('100', $converter->convert(1, 'qasaba_ashari', 'dhira2'));
         $this->assertSame('144', $converter->convert(1, 'qasaba_hadawi', 'dhira2'));
         $this->assertSame('0.45', $converter->toBase(1, 'dhira')->baseValue);
+        $this->assertSame('44.44', $converter->toBase(1, 'libnah_sanaani')->baseValue);
+        $this->assertSame('114.49', $converter->toBase(1, 'libnah_dhamari')->baseValue);
+        $this->assertSame('64', $converter->toBase(1, 'libnah_amrani')->baseValue);
+        $this->assertSame('56.25', $converter->toBase(1, 'qasaba_ibbi')->baseValue);
+        $this->assertSame('100', $converter->convert(1, 'maad', 'libnah_sanaani'));
+        $this->assertSame('98', $converter->convert(1, 'maad_tihami', 'libnah_sanaani'));
+        $this->assertSame('3600', $converter->toBase(1, 'maad_jizani')->baseValue);
 
         Unit::query()->where('code', 'qasaba_hadawi')->update(['to_base_factor' => '30']);
         $this->seedReferenceData();
         $this->assertSame('30', (string) (float) Unit::query()->where('code', 'qasaba_hadawi')->value('to_base_factor'));
 
-        foreach (['qasaba_ashari', 'qasaba_hadawi', 'dhira', 'dhira2'] as $code) {
+        foreach (['dhira', 'dhira2', 'libnah_sanaani', 'libnah_dhamari', 'libnah_amrani', 'qasaba_ashari', 'qasaba_hadawi', 'qasaba_ibbi', 'maad', 'maad_tihami', 'maad_jizani'] as $code) {
             $this->assertTrue(Unit::query()->where('code', $code)->value('is_adjustable'), $code);
         }
     }

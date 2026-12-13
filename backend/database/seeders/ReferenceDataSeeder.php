@@ -36,15 +36,25 @@ class ReferenceDataSeeder extends Seeder
     /**
      * Yemeni local units. Sizes differ between regions, so they are adjustable:
      * the platform admin can change the default, and organizations and farms can
-     * set their own. ذراع = 45 cm; قصبة عشاري = 10×10 ذراع; قصبة هدوي = 12×12 ذراع.
+     * set their own. Defaults from the user's table; ذراع = 45 cm.
      *
      * @var array<string, array{string, string, string, string, string, string}>
      */
     private const LOCAL_UNITS = [
         'dhira' => ['length', 'Dhira (cubit)', 'ذراع', 'dhira', 'ذراع', '0.45'],
         'dhira2' => ['area', 'Square dhira', 'ذراع مربع', 'dhira²', 'ذراع²', '0.2025'],
-        'qasaba_ashari' => ['area', 'Qasaba Ashari', 'قصبة عشاري', 'qasaba ashari', 'قصبة عشاري', '20.25'],
-        'qasaba_hadawi' => ['area', 'Qasaba Hadawi', 'قصبة هدوي', 'qasaba hadawi', 'قصبة هدوي', '29.16'],
+        // لبنة: most common is صنعاء's; معاد is measured in it.
+        'libnah_sanaani' => ['area', "Libnah Sana'ani (Sana'a)", 'اللبنة الصنعانية', 'libnah', 'لبنة', '44.44'],
+        'libnah_dhamari' => ['area', 'Libnah Dhamari (Dhamar)', 'اللبنة الذمارية', 'libnah dhamari', 'لبنة ذمارية', '114.49'],
+        'libnah_amrani' => ['area', 'Libnah Amrani (Amran)', 'اللبنة العمرانية', 'libnah amrani', 'لبنة عمرانية', '64'],
+        // قصبة: square with sides of 4.5 m, 5.4 m and 7.5 m.
+        'qasaba_ashari' => ['area', "Qasaba Ashariya (Ta'izz)", 'القصبة العشارية (التعزية)', 'qasaba ashariya', 'قصبة عشارية', '20.25'],
+        'qasaba_hadawi' => ['area', "Qasaba Hadawiya (Ta'izz)", 'القصبة الهدوية (الاثنا عشرية)', 'qasaba hadawiya', 'قصبة هدوية', '29.16'],
+        'qasaba_ibbi' => ['area', 'Qasaba Ibbiya (Ibb)', 'القصبة الإبية', 'qasaba ibbiya', 'قصبة إبية', '56.25'],
+        // معاد: 100 لبنة صنعانية; تهامي = 98; جيزاني = 60 × 60 m.
+        'maad' => ['area', "Ma'ad", 'المعاد', "ma'ad", 'معاد', '4444'],
+        'maad_tihami' => ['area', "Ma'ad Tihami (Tihama & west coast)", 'المعاد التهامي', "ma'ad tihami", 'معاد تهامي', '4355.12'],
+        'maad_jizani' => ['area', "Ma'ad Jizani", 'المعاد الجيزاني', "ma'ad jizani", 'معاد جيزاني', '3600'],
     ];
 
     public function run(): void
