@@ -1,0 +1,293 @@
+# Smart Farm Management System — Architecture & Data Model Plan
+
+Status: **Draft v3 for approval** · Date: 2026-12-13
+
+Target market: **Yemen** (Arabic-first, low/unstable connectivity, no data residency requirement).
+
+---
+
+## 1. Goals
+
+A multi-tenant SaaS that lets farms track everything, down to a single fruit on a single tree:
+
+- Organisations with one or many farms, many users and roles.
+- Interactive farm map: draw fields/blocks/rows, place every tree/plant, click any plant to view/edit it.
+- Full agronomic history per plant: fertilizers, irrigation, pruning, symptoms, diseases, diagnoses, treatments, medications, harvests, fruit counts.
+- Agricultural doctor (agronomist/plant doctor) role with a clinical workflow: cases, diagnoses, prescriptions, follow-ups.
+- Disease/symptom/treatment knowledge base: global (curated by the platform) + per-organisation extensions.
+- Offline-first worker mobile app that syncs when connected.
+- Weather APIs, photo uploads, satellite imagery (vegetation indices per field).
+- Arabic + English, full RTL.
+- Billing per farm with feature-based packages; payments handled manually and approved by the platform admin for now.
+
+## 2. Stack (versions checked 2026-12-13)
+
+| Layer | Choice | Version | Compatibility note |
+|---|---|---|---|
+| Language / framework | PHP + **Laravel 13** | Laravel 13.46, PHP 8.4 (min 8.3) | Current major. |
+| Database | **PostgreSQL 17 + PostGIS 3.5** | | Spatial types for map geometry. |
+| PostGIS in Laravel | `clickbar/laravel-magellan` | 2.3 | Supports Laravel 11–13. |
+| Multi-tenancy | `stancl/tenancy` | 3.10.1 | Supports Laravel 10–13. v4 not yet stable, so we use v3 in single-database mode. |
+| Roles / permissions | `spatie/laravel-permission` | 8.6 | Laravel 12–13, PHP 8.3+. Teams feature = per-organisation roles. |
+| Admin panels | **Filament 5** (on Livewire 4) | 5.12 | Supports Laravel 11.28–13. (Filament 4 is superseded.) |
+| Web app | **Inertia.js + React 19 + TypeScript + Tailwind 4** | inertia-laravel 3.8 | Supports Laravel 11.35–13. |
+| Map (web) | **MapLibre GL JS** + `terra-draw` for drawing | maplibre-gl 6.22 | Open source, no per-load fees. |
+| Queues / cache / realtime | Redis, Laravel Horizon, Laravel Reverb | | First-party. |
+| Search | PostgreSQL full-text (+ Meilisearch via Scout later if needed) | | Arabic stemming handled in Meilisearch if adopted. |
+| Files | S3-compatible storage (AWS S3 / Cloudflare R2 / MinIO locally) | | Photos, documents, imagery tiles. |
+| Billing | Custom manual-payment module (no gateway at launch) | | Gateway can be added later behind a `PaymentGateway` interface. |
+| Mobile | **Flutter 3.x + Drift (SQLite)** | drift 2.36 | Offline DB, background sync, `maplibre_gl` Flutter plugin for maps. |
+| Mobile state | Riverpod, `dio`, `workmanager` for background sync | | |
+| Imagery processing | Python worker (rasterio / GDAL) on free Sentinel-2 data | | Decided: free option (§10). Rust stays an option later for heavy pipelines. |
+| Observability | Sentry, Laravel Pulse | | |
+| Dev / deploy | Docker (Laravel Sail), GitHub Actions CI, Forge or Kubernetes later | | |
+
+All versions will be re-checked against each other (composer/pub/npm constraints) before each package is installed.
+
+## 3. System overview
+
+```
+               ┌──────────────────────────────┐
+  Browser ───▶ │ Laravel 13 monolith          │
+  (Inertia/    │  • Web app (Inertia+React)   │
+   React)      │  • Filament panels (x4)      │──▶ PostgreSQL + PostGIS
+               │  • REST API v1 (Sanctum)     │──▶ Redis (queue/cache)
+  Flutter ───▶ │  • Sync API                  │──▶ S3 (photos, tiles)
+  (offline)    │  • Reverb (websockets)       │
+               └──────────────┬───────────────┘
+                              │ queued jobs (Horizon)
+          ┌───────────────────┼───────────────────────┐
+          ▼                   ▼                       ▼
+   Weather providers   Satellite imagery worker   Notifications
+   (Open-Meteo etc.)   (Sentinel-2 / GEE)          (mail, push FCM, SMS)
+```
+
+A modular monolith: one Laravel app split into domain modules (`app/Domains/<Domain>`), each with its own models, actions, policies, API resources and Filament resources. Easy to start, can be split later.
+
+## 4. Tenancy model
+
+- **Decided: single database, shared schema, `organization_id` on every tenant-owned row** (stancl/tenancy single-DB mode with a global scope). Simpler migrations, cross-tenant reporting for the platform, works well with the sync API.
+- Hierarchy: **Organization → Farm(s) → Map hierarchy → Plants**.
+- A single-farm customer is simply an organisation with one farm; the UI hides the farm switcher.
+- Tenant identification: subdomain (`acme.app.com`) for web, token claims for API/mobile.
+- Billing attaches to the **farm** (per-farm subscription), owned by the organisation.
+- PostgreSQL Row-Level Security as a second guard is optional later.
+
+## 5. Users, roles and panels
+
+| Role | Scope | Where they work |
+|---|---|---|
+| Platform super-admin | Whole platform | **Admin panel** (Filament): tenants, packages, payment approvals, global knowledge base, crop catalogue, imagery quotas, support, and a searchable **activity log of every interaction in the system**. |
+| Organisation owner | Organisation | **Org panel**: farms, users, billing, packages. |
+| Farm manager | One or more farms | **Web app** (map, plants, tasks, reports) + Org panel. |
+| Agricultural doctor | Belongs to one home organisation, and can be invited as a **consultant** to other organisations | **Doctor panel/workspace**: cases, diagnoses, prescriptions, follow-ups, with an organisation switcher. |
+| Supervisor / foreman | Farm or sections | Web app + mobile: assign and review tasks. |
+| Worker | Assigned sections/tasks | **Mobile app** only (offline). |
+| Viewer / auditor | Read-only | Web app. |
+
+Permissions via `spatie/laravel-permission` with teams = organisation, plus Laravel Policies scoping by farm/section assignment. Custom roles per organisation are allowed on higher packages.
+
+### Agricultural doctor logic
+
+1. **Case opened** by a worker (photo + symptoms from mobile), a manager, an automated alert (e.g. NDVI drop, weather risk), or the doctor on a field visit.
+2. Case targets one plant, many plants, a row, a block or a whole field (polymorphic target, plus a map polygon).
+3. **Examination**: doctor records observed symptoms (from catalogue), severity, affected parts, % plants affected, photos, lab samples.
+4. **Diagnosis**: one or more diseases/pests/deficiencies with confidence level; can be provisional until lab results arrive.
+5. **Prescription**: one or more treatment lines: product/medication, active ingredient, dose per plant / per litre / per hectare, method (spray, drench, injection, fertigation), repetitions and interval, **pre-harvest interval (PHI)** and **re-entry interval (REI)**, safety notes.
+6. Prescription approved by the doctor → **generates tasks** for workers, deducts from inventory when executed.
+7. Workers execute and log (mobile, offline), with actual quantity, time, weather at application.
+8. **Follow-up** visits scheduled automatically; doctor records outcome (resolved, improving, no change, worse) → close or re-prescribe.
+9. **Harvest lock**: plants under an active PHI are flagged and blocked from harvest logging until the interval passes.
+10. **Membership**: a doctor has one home organisation (staff doctor). Other organisations can invite them as a **consultant** with an access grant limited to chosen farms and an optional end date. The consultant sees only those farms' plants and cases, and every action is recorded under both the doctor and the client organisation. Prescriptions are signed and versioned (PDF export). A public doctor marketplace can come later.
+
+## 6. Domain model
+
+### 6.1 Core / tenancy
+- `organizations`, `farms`, `users`, `organization_user` (membership + role), `farm_user` (assignment), `invitations`.
+
+### 6.2 Map & spatial hierarchy
+Flexible, self-referencing hierarchy so any farm layout fits:
+
+- `land_units` — `id, farm_id, parent_id, type (field | block | section | greenhouse | row | bed | pond | building | other), name, code, geometry (Polygon/LineString, SRID 4326), area_m2, soil_type_id, irrigation_system_id, metadata jsonb`.
+- `plants` — `id, farm_id, land_unit_id, crop_variety_id, rootstock_id, tag_code (QR/NFC), location (Point), row_no, position_no, planted_at, source (nursery, seed lot), status (healthy | under_treatment | dead | removed | replanted), health_score, height_cm, canopy_diameter_cm, trunk_circumference_cm, metadata jsonb`.
+- `plant_groups` — for row crops / vegetables where individual tracking isn't practical (e.g. 5,000 tomato plants in one bed): same history features, tracked at group level, with counts.
+- `map_layers` — basemap configs, imported KML/KMZ/GeoJSON/Shapefile, drone orthophotos.
+- `points_of_interest` — wells, valves, sensors, stores, gates.
+
+### 6.3 Crop catalogue (global + per organisation)
+- `crops` (species: olive, date palm, citrus, tomato…), `crop_varieties`, `rootstocks`, `growth_stages` (BBCH scale codes), `crop_requirements` (water, nutrients per stage).
+- Every catalogue table has `organization_id NULL = global` and `is_custom`. Orgs can **override** a global item (copy-on-write) without changing the global one.
+- **Launch catalogue: 5 fruits + 5 vegetables + coffee and qat**, fully seeded (varieties, growth stages, common diseases/pests, typical treatments, fertilization guides). More crops are unlocked by package (`package_features.crop_limit` / crop bundles).
+- Launch crops (confirmed): fruits: mango, banana, date palm, grape, pomegranate; vegetables: tomato, potato, onion, cucumber, sweet pepper; cash crops: coffee (Arabica) and qat. Qat is a leaf crop, so it is tracked by harvest cuts and leaf yield instead of fruit counts.
+
+### 6.4 Plant life & observations
+- `plant_events` — the timeline. One row per thing that happened to a plant or group: `type (planting | pruning | grafting | thinning | irrigation | fertilization | treatment | observation | measurement | harvest | damage | death | replant), occurred_at, actor_id, task_id, details jsonb`.
+- `observations` — symptoms seen, growth stage, vigour, notes, photos.
+- `measurements` — numeric readings (height, trunk, fruit size, leaf chlorophyll, soil moisture) as `metric_id, value, unit`.
+
+### 6.5 Fruit-level tracking
+Three levels so it scales (a tree can have thousands of fruits):
+
+1. **Count estimates** per plant per season and stage: `fruit_counts (plant_id, season_id, stage (flower | fruit_set | young | mature | ripe), count, method (full | sampled | estimated), counted_at)`.
+2. **Sample fruits**: individually tagged fruits on sample trees: `fruits (id, plant_id, tag_code, branch/position, set_at, status)` with `fruit_measurements (diameter, weight, colour, brix, defects, photo)` over time.
+3. **Harvest records**: `harvests (plant_id or land_unit_id, harvested_at, quantity, unit, grade, lot_id)` → `harvest_lots` for traceability to sales/packing.
+
+### 6.6 Health: knowledge base
+- `symptoms` (with affected part: leaf, fruit, root, trunk, flower…, photos).
+- `diseases` / `pests` / `disorders` (one table `health_conditions` with `type: fungal | bacterial | viral | pest | nutrient_deficiency | physiological | weed`), scientific name, description, conditions that favour it, photos.
+- `condition_symptoms` (many-to-many, with weighting) → used for a **symptom-checker** suggesting likely conditions.
+- `condition_crops` (which crops are susceptible).
+- `treatments` (protocols) → `treatment_products` with dose ranges per crop.
+- `products` — fertilizers, pesticides, fungicides, biologicals, medications: brand, active ingredients, concentration, formulation, registration number, PHI, REI, toxicity class, manufacturer.
+- Global catalogue curated by platform admins; orgs and doctors add private entries. All bilingual (§11).
+
+### 6.7 Health: cases (doctor workflow)
+- `health_cases` — `farm_id, target (polymorphic: plant | plant_group | land_unit), area geometry, opened_by, source, status (open | diagnosing | treating | monitoring | closed), severity, priority`.
+- `case_examinations`, `case_symptoms`, `diagnoses (condition_id, confidence, status: provisional | confirmed | ruled_out)`, `lab_samples`.
+- `prescriptions` (version, signed_by, signed_at) → `prescription_items (product_id, dose, unit, method, repeats, interval_days, phi_days, rei_hours)`.
+- `case_followups`.
+- Links to `plant_events` so each plant's timeline shows its medical history.
+
+### 6.8 Nutrition: fertilizers and their effects
+- `fertilization_plans` per land unit/season/growth stage → `fertilization_plan_items`.
+- `applications` (actual executions: product, quantity, method, plants covered, weather snapshot).
+- `soil_tests`, `leaf_tests`, `water_tests` with nutrient values.
+- **Effect analysis**: reports correlating applications with later measurements, fruit counts, yields and health cases (per plant, row, block, variety). Starts as SQL/report views; ML later.
+
+### 6.9 Operations
+- `tasks` (assigned to user/team, target plants or land units, due, recurring rules, checklist, status), `task_logs`.
+- `inventory_items`, `stock_movements`, `warehouses` (products, tools, packing materials). Applications and prescriptions deduct stock.
+- `equipment`, `maintenance_logs`.
+- `workers` labour/time logs (optional module).
+- `seasons`, `costs` (per land unit, per activity) for cost-per-kg reporting.
+
+### 6.10 Environment & integrations
+- `weather_stations` (virtual per farm, or physical), `weather_observations`, `weather_forecasts` (hourly), `weather_alerts` (frost, heat, high disease-risk windows).
+- `imagery_scenes` (provider, date, cloud %), `imagery_indices` per land unit (NDVI, NDRE, NDWI, EVI: mean/min/max + raster tile URL), `imagery_alerts`.
+- `media` (spatie/laravel-medialibrary): photos linked to any entity, with GPS and capture time.
+- `sensors` and `sensor_readings` (table design ready; IoT later).
+
+### 6.11 Billing & packages
+- `packages` (Basic, Pro, Enterprise…), `package_features` (feature flags + limits: max plants, max users, imagery scenes/month, doctor module, fruit-level tracking, API access, custom roles).
+- `subscriptions` per **farm**; organisation is the billing account.
+- **Manual payments (launch)**:
+  1. Org owner picks a package for a farm and gets an invoice (`invoices`, amount in YER and/or USD).
+  2. Owner pays outside the system (bank transfer, exchange/remittance office, cash) and submits a `payment_submissions` record: amount, currency, method, reference number, date, receipt photo.
+  3. Platform admin reviews it in the admin panel → **approve** (subscription activated/extended, invoice marked paid) or **reject** with a reason. Owner is notified.
+  4. Grace period and reminders before expiry; features degrade to read-only, never delete data.
+  5. Admin can also create manual subscriptions, discounts and trials.
+- Feature gating with **Laravel Pennant** (first-party) reading the farm's package; limits enforced in policies and the sync API.
+
+### 6.12 Cross-cutting
+- `audit_log` / activity log: **every interaction is recorded** (create/update/delete with before/after values, logins, exports, approvals, sync pushes, API calls), with user, organisation, device, IP and time. Browsable and filterable in the platform admin panel; organisation owners see their own organisation's log. Partitioned by month in Postgres to keep it fast. Built on `spatie/laravel-activitylog` (compatibility to be checked at install) or a custom table shared with sync.
+- Soft deletes everywhere; UUIDv7 primary keys (needed for offline creation on mobile).
+
+## 7. Map module
+
+- **Web**: MapLibre GL + terra-draw. Basemap: satellite tiles (provider per §10) + OSM vector streets. Layers: land units, plants (clustered points; switch to symbols at high zoom), health status heatmap, NDVI overlay, tasks.
+- **Interaction**: dropdown/tree to pick Farm → Field → Block → Row; map zooms there. Click a plant → side panel with its full card (timeline, health, fruit counts, photos) and CRUD.
+- **Bulk tools**: draw a polygon to select plants; generate a grid of trees from row spacing and tree spacing (auto-plant an orchard from one polygon); import KML/GeoJSON/Shapefile/CSV with coordinates.
+- **Serving**: GeoJSON for small farms; vector tiles generated by PostGIS (`ST_AsMVT`) for farms with tens of thousands of plants.
+- **Mobile**: same layers cached offline (MBTiles/PMTiles downloaded per farm), GPS "find my position", scan the tree's QR/NFC tag to open its record.
+
+## 8. Offline-first sync
+
+**Model**: each device keeps a local Drift database containing only the farms/sections the user is assigned to.
+
+- **IDs**: UUIDv7 generated on device, so records created offline never collide.
+- **Pull**: `GET /api/v1/sync/pull?since=<cursor>` returns changed rows per table since the cursor (server-side monotonic `sync_version` from a Postgres sequence on every write), including tombstones for deletes. Paginated.
+- **Push**: device keeps an **outbox** of operations `{op_id, table, record_id, op: create|update|delete, changed_fields, base_version, client_timestamp}`. `POST /api/v1/sync/push` is idempotent by `op_id`.
+- **Conflict rules**:
+  - Append-only records (events, observations, measurements, applications, fruit counts, photos) — no conflicts, always accepted. Most field data is of this type.
+  - Mutable records (plant status, task status, land unit attributes): **field-level last-writer-wins** by server receipt, except protected fields (e.g. a doctor's signed prescription can't be changed by a worker). Losing values are kept in the audit log and flagged for a manager to review.
+  - Deletes win over edits only for the user with permission; otherwise rejected.
+- **Media**: photos stored locally, uploaded separately in the background with resumable uploads; record syncs first with a pending media placeholder.
+- **Permissions enforced server-side** on every pushed op; rejections return to the device with a reason.
+- **Background**: sync on connectivity change, on app open, and periodically via `workmanager`. Manual "sync now" with progress.
+- Reference data (catalogue, products) synced as versioned bundles, in the user's language.
+
+## 9. Weather
+
+- Provider abstraction (`WeatherProvider` interface). Default **Open-Meteo** (free for non-commercial; commercial plan needed for SaaS) with an alternative such as OpenWeather or Tomorrow.io; to be confirmed with you.
+- Hourly job per farm centroid: current conditions, 7–14 day forecast, history.
+- Derived: growing degree days, chill hours, evapotranspiration (ET0) for irrigation, spray windows (wind/rain), frost/heat alerts, disease-risk models (e.g. leaf wetness hours for fungal risk).
+- Each application/treatment log stores a weather snapshot.
+
+## 10. Satellite imagery (decided: free Sentinel-2)
+
+Two different needs, with different licensing:
+
+1. **Basemap (pretty satellite picture under the map)** — Google Maps Platform Map Tiles API, Mapbox Satellite, Esri World Imagery or MapTiler. Google's terms do **not** allow extracting/analysing their imagery, only displaying it.
+2. **Analysis (NDVI, crop health over time per field)** — needs multispectral data:
+   - **Option A: Google Earth Engine** — Sentinel-2/Landsat processing in Google's cloud via API. Commercial use requires a paid Earth Engine plan (Google Cloud billing).
+   - **Option B: Sentinel-2 directly** (free, open licence, 10 m resolution, ~5-day revisit) via Copernicus Data Space / AWS Open Data, processed by our own Python worker. Cheaper at scale, more work to build.
+   - **Option C: commercial high-res** (Planet, Airbus) for sub-metre imagery as a premium package add-on later.
+
+**Decision: Option B (Sentinel-2, free).** Basemap: Esri World Imagery or MapTiler satellite (display only, both have free tiers; final pick at implementation).
+
+Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to field polygon → compute indices → store stats + Cloud-Optimised GeoTIFF/PNG tiles in S3 → overlay on map, chart over time, alert on sudden drops → optionally open a health case.
+
+## 11. Internationalisation & RTL
+
+- Languages: Arabic and English at launch, structure ready for more.
+- UI strings: Laravel lang files (backend/Filament), `react-i18next` (web), Flutter `intl`/ARB (mobile).
+- **Content translations** (catalogue, products, diseases) via `spatie/laravel-translatable` (jsonb columns `{ "en": "...", "ar": "..." }`).
+- RTL: `dir="rtl"` + Tailwind logical properties (`ms-`, `me-`, `ps-`…); Filament supports RTL; Flutter `Directionality` automatic.
+- **Arabic is the default language** for the Yemen market.
+- Currencies: YER and USD.
+- Because connectivity is often limited, SMS alerts (in addition to push) and small sync payloads are priorities.
+- Arabic-friendly fonts (e.g. IBM Plex Sans Arabic / Noto Kufi Arabic), Hijri date display option, Arabic-Indic numerals option, per-user units (metric/imperial, feddan/dunam/hectare).
+
+## 12. API & security
+
+- REST API v1 (JSON:API-style resources), Sanctum tokens for mobile, OpenAPI docs via Scribe.
+- Rate limits per tenant; per-package API access.
+- 2FA for owners/doctors, device management (revoke a lost phone), encrypted local DB on mobile (SQLCipher).
+- Backups, GDPR-style data export per organisation.
+
+## 13. Repository layout (monorepo)
+
+```
+/backend        Laravel 13 app (web app, Filament panels, API, sync)
+/mobile         Flutter app
+/imagery-worker Python service (only if Option B in §10)
+/docs           architecture, ADRs, API docs
+/infra          docker-compose, CI, deployment
+```
+
+## 14. Phased roadmap
+
+| Phase | Scope |
+|---|---|
+| **0. Foundations** | Repo, Docker, CI, Laravel + Postgres/PostGIS, tenancy, auth, roles, i18n/RTL skeleton, Filament admin + org panels. |
+| **1. Farm & map** | Farms, land unit hierarchy, map drawing, plant placement (single, grid generator, import), plant cards, QR tags. |
+| **2. Catalogue & operations** | Crops/varieties, products, inventory, tasks, plant events timeline, fertilization plans & applications. |
+| **3. Mobile MVP** | Flutter app: login, offline DB, sync engine, map with offline tiles, tasks, observations with photos, QR scan. |
+| **4. Health & doctor** | Knowledge base, symptom checker, cases, diagnoses, prescriptions, PHI harvest lock, follow-ups, doctor workspace. |
+| **5. Fruit & harvest** | Fruit counts, sample fruit tracking, harvests, lots, yield reports. |
+| **6. Weather & imagery** | Weather provider, alerts, GDD/ET0; satellite indices, map overlays, alerts. |
+| **7. Billing & packages** | Packages, feature gating, per-farm subscriptions, invoices, manual payment approval. |
+| **8. Analytics** | Fertilizer effect analysis, cost per kg, dashboards, exports. |
+
+(Billing can move earlier if you want paying pilots sooner.)
+
+## 15. Decisions so far
+
+| Question | Decision |
+|---|---|
+| Organisations | Both single farms and multi-farm organisations. |
+| Knowledge base | Global + per organisation. |
+| Agricultural doctor | One home organisation, can consult for others. |
+| Integrations now | Weather, image upload, satellite imagery. |
+| Satellite analysis | Free Sentinel-2 with own processing worker. |
+| Languages | Arabic (default) + English, RTL. |
+| Billing | Per farm, feature packages, manual payments approved by platform admin. |
+| Crops at launch | 5 fruits + 5 vegetables + coffee and qat, more by package. |
+| Tenancy | One shared database for all customers. |
+| Repository | `smart-farm`, private, monorepo. |
+| Market / hosting | Yemen, no data residency requirement. |
+
+## 16. Open questions
+
+1. Hosting provider/region: suggestion is a European region (e.g. Frankfurt) for good latency to Yemen at low cost.
+2. Weather provider: Open-Meteo needs a paid plan for commercial use; alternatives to be compared before Phase 6.
