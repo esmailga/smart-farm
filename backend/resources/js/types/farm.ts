@@ -1,0 +1,91 @@
+import type { Feature, FeatureCollection, Geometry, LineString, Point, Polygon } from 'geojson';
+
+export type { Feature, FeatureCollection, Geometry, LineString, Point, Polygon };
+
+export interface Option {
+    value: string;
+    label: string;
+}
+
+export interface LandUnitTypeOption extends Option {
+    color: string;
+    shape: 'Polygon' | 'LineString';
+}
+
+export interface StatusOption extends Option {
+    color: string;
+}
+
+export interface MapOptions {
+    land_unit_types: LandUnitTypeOption[];
+    plant_statuses: StatusOption[];
+    grid_patterns: Option[];
+    import_extensions: string[];
+    max_batch: number;
+}
+
+export interface LandUnit {
+    id: string;
+    parent_id: string | null;
+    type: string;
+    type_label: string;
+    name: string;
+    code: string | null;
+    area_m2: number | null;
+    length_m: number | null;
+    color: string;
+    notes: string | null;
+    has_geometry: boolean;
+    plants: number;
+}
+
+export interface TreeNode {
+    id: string;
+    children: TreeNode[];
+}
+
+export interface Plant {
+    id: string;
+    tag_code: string;
+    status: string;
+    status_label: string;
+    status_color: string;
+    land_unit_id: string | null;
+    land_unit_path: { id: string; name: string; type: string }[];
+    longitude: number | null;
+    latitude: number | null;
+    row_no: number | null;
+    position_no: number | null;
+    planted_at: string | null;
+    source: string | null;
+    health_score: number | null;
+    height_cm: number | null;
+    canopy_diameter_cm: number | null;
+    trunk_circumference_cm: number | null;
+    notes: string | null;
+    created_at: string | null;
+    updated_at: string | null;
+    tag_url: string;
+    qr_url: string;
+    card_url: string;
+}
+
+export interface Basemap {
+    tiles: string;
+    attribution: string;
+    max_zoom: number;
+}
+
+export interface MapConfig {
+    basemaps: Record<'satellite' | 'streets', Basemap>;
+    default_basemap: 'satellite' | 'streets';
+    default_center: [number, number];
+    default_zoom: number;
+}
+
+export interface MapFeatures {
+    land_units: FeatureCollection<Geometry, { id: string; parent_id: string | null; type: string; name: string; color: string; label_point: [number, number] | null }>;
+    plants: FeatureCollection<Point, { id: string; tag: string; status: string; color: string; land_unit_id: string | null; row: number | null; pos: number | null }>;
+}
+
+export type Bounds = [number, number, number, number];

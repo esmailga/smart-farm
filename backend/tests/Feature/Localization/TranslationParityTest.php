@@ -13,7 +13,8 @@ use Tests\TestCase;
 class TranslationParityTest extends TestCase
 {
     /** Arabic values allowed to contain no Arabic letters (e.g. codes, brand names). */
-    private const ARABIC_ALLOWLIST = [];
+    /** Values that are the same symbol in every language. */
+    private const ARABIC_ALLOWLIST = ['web.common.none'];
 
     /** @return array<string, array<string, string>> file => flattened keys */
     private function load(string $locale): array

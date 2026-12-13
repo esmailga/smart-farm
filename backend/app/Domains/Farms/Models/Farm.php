@@ -74,6 +74,18 @@ class Farm extends Model
         return $this->hasMany(Season::class);
     }
 
+    /** @return HasMany<LandUnit, $this> */
+    public function landUnits(): HasMany
+    {
+        return $this->hasMany(LandUnit::class);
+    }
+
+    /** @return HasMany<Plant, $this> */
+    public function plants(): HasMany
+    {
+        return $this->hasMany(Plant::class);
+    }
+
     /** @return HasMany<Subscription, $this> */
     public function subscriptions(): HasMany
     {

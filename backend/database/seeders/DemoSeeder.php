@@ -4,8 +4,14 @@ namespace Database\Seeders;
 
 use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Farms\Enums\LandUnitType;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Services\GeoJson;
+use App\Domains\Farms\Services\GridGenerator;
+use App\Domains\Farms\Services\PlantPlacement;
 use App\Domains\Tenancy\Models\Organization;
+use App\Http\Presenters\MapPresenter;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -13,6 +19,7 @@ use Illuminate\Database\Seeder;
  * Local development data only (never runs in production):
  *   admin@example.test / password  -> platform administrator
  *   owner@example.test / password  -> owner of the "demo-farm" organization
+ * plus a demo field with two blocks and an orchard grid on the farm map.
  */
 class DemoSeeder extends Seeder
 {
@@ -34,9 +41,36 @@ class DemoSeeder extends Seeder
         $owner->forceFill(['current_organization_id' => $organization->id])->save();
         $access->assignRole($owner, $organization, Role::OrgOwner);
 
-        Farm::query()->withoutGlobalScopes()->firstOrCreate(
+        $farm = Farm::query()->withoutGlobalScopes()->firstOrCreate(
             ['organization_id' => $organization->id, 'code' => 'DEMO-1'],
             ['name' => 'المزرعة الرئيسية', 'timezone' => 'Asia/Aden', 'area_m2' => 50000],
         );
+
+        $this->seedMap($farm);
+    }
+
+    /** A field with two blocks near Sana'a; the first block is planted as an orchard grid. */
+    private function seedMap(Farm $farm): void
+    {
+        if (LandUnit::query()->withoutGlobalScopes()->where('farm_id', $farm->id)->exists()) {
+            return;
+        }
+
+        $geo = app(GeoJson::class);
+        $rect = fn (float $lon, float $lat, float $dLon, float $dLat) => $geo->toGeometry(['type' => 'Polygon', 'coordinates' => [[
+            [$lon, $lat], [$lon + $dLon, $lat], [$lon + $dLon, $lat + $dLat], [$lon, $lat + $dLat],
+        ]]], ['Polygon']);
+
+        $base = ['organization_id' => $farm->organization_id, 'farm_id' => $farm->id];
+        $field = LandUnit::query()->create([...$base, 'type' => LandUnitType::Field, 'name' => 'الحقل الشمالي', 'code' => 'F1',
+            'geometry' => $rect(44.2000, 15.3500, 0.0030, 0.0018)]);
+        $blockA = LandUnit::query()->create([...$base, 'type' => LandUnitType::Block, 'name' => 'قطعة المانجو', 'code' => 'B1', 'parent_id' => $field->id,
+            'geometry' => $rect(44.2002, 15.3502, 0.0012, 0.0014)]);
+        LandUnit::query()->create([...$base, 'type' => LandUnitType::Block, 'name' => 'قطعة الرمان', 'code' => 'B2', 'parent_id' => $field->id,
+            'geometry' => $rect(44.2016, 15.3502, 0.0012, 0.0014)]);
+
+        $polygon = app(MapPresenter::class)->geometry($blockA->geometry);
+        $points = app(GridGenerator::class)->generate($polygon['coordinates'], 8, 6, 0, 3);
+        app(PlantPlacement::class)->insert($farm, array_map(fn (array $p) => [...$p, 'land_unit_id' => $blockA->id], $points), 'seed');
     }
 }

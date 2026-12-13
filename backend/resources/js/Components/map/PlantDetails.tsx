@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react';
+import { formatDate, formatNumber } from '../../lib/format';
+import { useTranslation } from '../../lib/i18n';
+import type { Plant } from '../../types/farm';
+
+/** Read-only plant facts, shared by the map side panel and the plant card page. */
+export default function PlantDetails({ plant }: { plant: Plant }) {
+    const { t, locale } = useTranslation();
+    const dash = t('common.none');
+    const cm = (value: number | null) => (value === null ? dash : t('units.cm', { value: formatNumber(value, locale, 1) }));
+
+    const path = plant.land_unit_path.length
+        ? plant.land_unit_path.map((p, i) => (
+              <span key={p.id}>
+                  {i > 0 && ' › '}
+                  <bdi>{p.name}</bdi>
+              </span>
+          ))
+        : dash;
+
+    const rows: [string, ReactNode][] = [
+        [t('plant.land_unit'), path],
+        [t('plant.row_no'), plant.row_no === null ? dash : formatNumber(plant.row_no, locale)],
+        [t('plant.position_no'), plant.position_no === null ? dash : formatNumber(plant.position_no, locale)],
+        [t('plant.planted_at'), plant.planted_at ? formatDate(plant.planted_at, locale) : dash],
+        [t('plant.source'), plant.source ?? dash],
+        [t('plant.health_score'), plant.health_score === null ? dash : t('plant.health_score_value', { value: formatNumber(plant.health_score, locale) })],
+        [t('plant.height_cm'), cm(plant.height_cm)],
+        [t('plant.canopy_diameter_cm'), cm(plant.canopy_diameter_cm)],
+        [t('plant.trunk_circumference_cm'), cm(plant.trunk_circumference_cm)],
+        [t('plant.location'), plant.latitude !== null && plant.longitude !== null ? `${plant.latitude.toFixed(7)}, ${plant.longitude.toFixed(7)}` : dash],
+    ];
+
+    return (
+        <div>
+            <div className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: plant.status_color }} />
+                <span className="font-medium">{plant.status_label}</span>
+            </div>
+            <dl className="mt-3 divide-y divide-stone-100 text-sm">
+                {rows.map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-3 py-1.5">
+                        <dt className="text-stone-500">{label}</dt>
+                        <dd className="text-end font-medium" dir={label === t('plant.location') ? 'ltr' : undefined}>
+                            {value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            {plant.notes && <p className="mt-3 whitespace-pre-line rounded-md bg-stone-50 p-2 text-sm">{plant.notes}</p>}
+        </div>
+    );
+}

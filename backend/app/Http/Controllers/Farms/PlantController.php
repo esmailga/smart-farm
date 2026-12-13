@@ -1,0 +1,249 @@
+<?php
+
+namespace App\Http\Controllers\Farms;
+
+use App\Domains\Farms\Enums\PlantStatus;
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Services\GeoJson;
+use App\Domains\Farms\Services\LandUnitHierarchy;
+use App\Domains\Farms\Services\PlantPlacement;
+use App\Domains\Farms\Services\QrCodes;
+use App\Domains\Farms\Services\TagCodeGenerator;
+use App\Domains\Tenancy\Models\Organization;
+use App\Http\Controllers\Controller;
+use App\Http\Presenters\MapPresenter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PlantController extends Controller
+{
+    public function __construct(
+        private readonly MapPresenter $presenter,
+        private readonly PlantPlacement $placement,
+        private readonly GeoJson $geo,
+    ) {}
+
+    /** The plant card as a full page (also where a scanned QR tag lands). */
+    public function show(Farm $farm, Plant $plant): Response
+    {
+        Gate::authorize('view', $plant);
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return Inertia::render('Plants/Show', [
+            'farm' => ['id' => $farm->id, 'name' => $farm->name, 'organization' => $organization->name, 'map_url' => route('farms.map', $farm)],
+            'plant' => $this->presenter->plant($plant),
+            'qrSvg' => app(QrCodes::class)->svg($plant->tagUrl()),
+            'can' => ['edit' => Gate::allows('update', $plant)],
+        ]);
+    }
+
+    /** Data for the map's side panel. */
+    public function panel(Farm $farm, Plant $plant): JsonResponse
+    {
+        Gate::authorize('view', $plant);
+
+        return response()->json(['plant' => $this->presenter->plant($plant)]);
+    }
+
+    public function store(Request $request, Farm $farm): JsonResponse
+    {
+        Gate::authorize('update', $farm);
+
+        $data = $this->validated($request, $farm);
+        $this->placement->assertCanAdd($farm, 1, 'longitude');
+
+        $plant = DB::transaction(function () use ($data, $farm): Plant {
+            $plant = Plant::query()->create([...$data, 'farm_id' => $farm->id]);
+            if ($plant->land_unit_id === null) {
+                $this->placement->assignContainingUnits($farm, plantId: $plant->id);
+            }
+
+            return $plant->fresh();
+        });
+
+        return response()->json(['plant' => $this->presenter->plant($plant)], 201);
+    }
+
+    public function update(Request $request, Farm $farm, Plant $plant): JsonResponse
+    {
+        Gate::authorize('update', $plant);
+
+        $plant->update($this->validated($request, $farm, $plant));
+
+        return response()->json(['plant' => $this->presenter->plant($plant->fresh())]);
+    }
+
+    public function destroy(Farm $farm, Plant $plant): JsonResponse
+    {
+        Gate::authorize('delete', $plant);
+
+        $plant->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    /** Plants inside a polygon drawn on the map. */
+    public function select(Request $request, Farm $farm): JsonResponse
+    {
+        $data = $request->validate(['geometry' => ['required', 'array']]);
+        $polygon = $this->geo->toGeometry($data['geometry'], GeoJson::AREA_TYPES);
+
+        $ids = DB::table('plants')
+            ->where('farm_id', $farm->id)->whereNull('deleted_at')
+            ->whereRaw('ST_Covers(ST_GeomFromGeoJSON(?), location)', [json_encode($this->presenter->geometry($polygon))])
+            ->limit(PlantPlacement::MAX_BATCH)
+            ->pluck('id');
+
+        return response()->json(['ids' => $ids]);
+    }
+
+    /** Change status / land unit of, or delete, many plants at once. */
+    public function bulk(Request $request, Farm $farm): JsonResponse
+    {
+        Gate::authorize('update', $farm);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:'.PlantPlacement::MAX_BATCH],
+            'ids.*' => ['uuid'],
+            'action' => ['required', Rule::in(['status', 'land_unit', 'delete'])],
+            'status' => ['required_if:action,status', 'nullable', Rule::enum(PlantStatus::class)],
+            'land_unit_id' => ['nullable', 'uuid', $this->unitOfFarm($farm)],
+        ]);
+
+        $query = Plant::query()->where('farm_id', $farm->id)->whereIn('id', $data['ids']);
+
+        $count = DB::transaction(function () use ($query, $data, $farm): int {
+            $count = match ($data['action']) {
+                'delete' => $query->update(['deleted_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
+                'status' => $query->update(['status' => $data['status'], 'updated_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
+                'land_unit' => $query->update(['land_unit_id' => $data['land_unit_id'] ?? null, 'updated_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
+            };
+
+            activity('model')
+                ->performedOn($farm)
+                ->causedBy(auth()->user())
+                ->withProperties(['action' => $data['action'], 'ids' => $data['ids'], 'status' => $data['status'] ?? null, 'land_unit_id' => $data['land_unit_id'] ?? null])
+                ->event('plants_bulk_'.$data['action'])
+                ->log('plants_bulk_'.$data['action']);
+
+            return $count;
+        });
+
+        return response()->json(['updated' => $count]);
+    }
+
+    public function qr(Farm $farm, Plant $plant, QrCodes $qr): HttpResponse
+    {
+        Gate::authorize('view', $plant);
+
+        return response($qr->svg($plant->tagUrl()), 200, [
+            'Content-Type' => 'image/svg+xml',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
+    /** Printable sheet of QR labels for chosen plants, a land unit (with everything inside it) or the whole farm. */
+    public function labels(Request $request, Farm $farm, QrCodes $qr): Response
+    {
+        $data = $request->validate([
+            'land_unit' => ['nullable', 'uuid', $this->unitOfFarm($farm)],
+            'ids' => ['nullable', 'array', 'max:2000'],
+            'ids.*' => ['uuid'],
+        ]);
+
+        $query = Plant::query()->where('farm_id', $farm->id)
+            ->orderBy('row_no')->orderBy('position_no')->orderBy('tag_code');
+
+        $unitName = null;
+        if (! empty($data['ids'])) {
+            $query->whereIn('id', $data['ids']);
+        } elseif (! empty($data['land_unit'])) {
+            /** @var LandUnit $unit */
+            $unit = LandUnit::query()->findOrFail($data['land_unit']);
+            $unitName = $unit->name;
+            $query->whereIn('land_unit_id', app(LandUnitHierarchy::class)->descendantIds($unit));
+        }
+
+        $total = (clone $query)->count();
+        $units = LandUnit::query()->where('farm_id', $farm->id)->get(['id', 'parent_id', 'name', 'type']);
+
+        return Inertia::render('Plants/Labels', [
+            'farm' => ['id' => $farm->id, 'name' => $farm->name, 'map_url' => route('farms.map', $farm)],
+            'unitName' => $unitName,
+            'total' => $total,
+            'limit' => 500,
+            'labels' => $query->limit(500)->get()->map(fn (Plant $plant) => [
+                'id' => $plant->id,
+                'tag_code' => $plant->tag_code,
+                'row_no' => $plant->row_no,
+                'position_no' => $plant->position_no,
+                'unit' => collect($this->presenter->path($plant->land_unit_id, $units))->pluck('name')->implode(' › '),
+                'svg' => $qr->svg($plant->tagUrl()),
+            ]),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, Farm $farm, ?Plant $plant = null): array
+    {
+        $sometimes = $plant ? ['sometimes'] : [];
+
+        $data = $request->validate([
+            'longitude' => [...$sometimes, 'required', 'numeric', 'between:-180,180'],
+            'latitude' => [...$sometimes, 'required', 'numeric', 'between:-90,90'],
+            'tag_code' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:/^[\pL\pN\-_.\/ ]+$/u'],
+            'land_unit_id' => ['sometimes', 'nullable', 'uuid', $this->unitOfFarm($farm)],
+            'row_no' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999999'],
+            'position_no' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999999'],
+            'planted_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'source' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'status' => ['sometimes', 'required', Rule::enum(PlantStatus::class)],
+            'health_score' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
+            'height_cm' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
+            'canopy_diameter_cm' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
+            'trunk_circumference_cm' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+
+        // A tag cannot be cleared: an empty value keeps the current (or a generated) tag.
+        if (array_key_exists('tag_code', $data) && blank($data['tag_code'])) {
+            unset($data['tag_code']);
+        }
+
+        if (filled($data['tag_code'] ?? null)) {
+            $tag = TagCodeGenerator::normalize($data['tag_code']);
+            $taken = Plant::query()->where('tag_code', $tag)->when($plant, fn ($q) => $q->whereKeyNot($plant->id))->exists();
+            if ($taken) {
+                throw ValidationException::withMessages(['tag_code' => __('messages.tag_taken')]);
+            }
+            $data['tag_code'] = $tag;
+        }
+
+        if (isset($data['longitude']) || isset($data['latitude'])) {
+            $data['location'] = $this->geo->point(
+                (float) ($data['longitude'] ?? $plant?->location?->getLongitude()),
+                (float) ($data['latitude'] ?? $plant?->location?->getLatitude()),
+            );
+        }
+        unset($data['longitude'], $data['latitude']);
+
+        return $data;
+    }
+
+    private function unitOfFarm(Farm $farm): Exists
+    {
+        return Rule::exists('land_units', 'id')->where('farm_id', $farm->id)->whereNull('deleted_at');
+    }
+}

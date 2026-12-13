@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Http\Presenters;
+
+use App\Domains\Farms\Enums\LandUnitType;
+use App\Domains\Farms\Enums\PlantStatus;
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\Plant;
+use Clickbar\Magellan\Data\Geometries\Geometry;
+use Clickbar\Magellan\IO\Generator\Geojson\GeojsonGenerator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/** Shapes farms, land units and plants for the web app (labels already translated). */
+class MapPresenter
+{
+    public function __construct(private readonly GeojsonGenerator $geojson) {}
+
+    /** @return array<string, mixed> */
+    public function options(): array
+    {
+        return [
+            'land_unit_types' => array_map(fn (LandUnitType $t) => [
+                'value' => $t->value,
+                'label' => $t->getLabel(),
+                'color' => $t->defaultColor(),
+                'shape' => $t->defaultShape(),
+            ], LandUnitType::cases()),
+            'plant_statuses' => array_map(fn (PlantStatus $s) => [
+                'value' => $s->value,
+                'label' => $s->getLabel(),
+                'color' => $s->color(),
+            ], PlantStatus::cases()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function landUnit(LandUnit $unit, int $plants = 0): array
+    {
+        return [
+            'id' => $unit->id,
+            'parent_id' => $unit->parent_id,
+            'type' => $unit->type->value,
+            'type_label' => $unit->type->getLabel(),
+            'name' => $unit->name,
+            'code' => $unit->code,
+            'area_m2' => $unit->area_m2 !== null ? (float) $unit->area_m2 : null,
+            'length_m' => $unit->length_m !== null ? (float) $unit->length_m : null,
+            'color' => $unit->displayColor(),
+            'notes' => $unit->notes,
+            'has_geometry' => $unit->geometry !== null,
+            'plants' => $plants,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, LandUnit>  $units
+     * @return list<array<string, mixed>>
+     */
+    public function landUnits(Farm $farm, Collection $units): array
+    {
+        $counts = DB::table('plants')->where('farm_id', $farm->id)->whereNull('deleted_at')
+            ->whereNotNull('land_unit_id')->groupBy('land_unit_id')
+            ->selectRaw('land_unit_id, count(*) AS total')->pluck('total', 'land_unit_id');
+
+        return $units->map(fn (LandUnit $u) => $this->landUnit($u, (int) ($counts[$u->id] ?? 0)))->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    public function plant(Plant $plant, ?Collection $units = null): array
+    {
+        $units ??= LandUnit::query()->where('farm_id', $plant->farm_id)->get(['id', 'parent_id', 'name', 'type']);
+
+        return [
+            'id' => $plant->id,
+            'tag_code' => $plant->tag_code,
+            'status' => $plant->status->value,
+            'status_label' => $plant->status->getLabel(),
+            'status_color' => $plant->status->color(),
+            'land_unit_id' => $plant->land_unit_id,
+            'land_unit_path' => $this->path($plant->land_unit_id, $units),
+            'longitude' => $plant->location?->getLongitude(),
+            'latitude' => $plant->location?->getLatitude(),
+            'row_no' => $plant->row_no,
+            'position_no' => $plant->position_no,
+            'planted_at' => $plant->planted_at?->toDateString(),
+            'source' => $plant->source,
+            'health_score' => $plant->health_score,
+            'height_cm' => $plant->height_cm !== null ? (float) $plant->height_cm : null,
+            'canopy_diameter_cm' => $plant->canopy_diameter_cm !== null ? (float) $plant->canopy_diameter_cm : null,
+            'trunk_circumference_cm' => $plant->trunk_circumference_cm !== null ? (float) $plant->trunk_circumference_cm : null,
+            'notes' => $plant->notes,
+            'created_at' => $plant->created_at?->toIso8601String(),
+            'updated_at' => $plant->updated_at?->toIso8601String(),
+            'tag_url' => $plant->tagUrl(),
+            'qr_url' => route('farms.plants.qr', ['farm' => $plant->farm_id, 'plant' => $plant->id]),
+            'card_url' => route('farms.plants.show', ['farm' => $plant->farm_id, 'plant' => $plant->id]),
+        ];
+    }
+
+    /**
+     * Names from the top of the hierarchy down to the unit, e.g. ["North field", "Block A", "Row 3"].
+     *
+     * @param  Collection<int, LandUnit>  $units
+     * @return list<array{id: string, name: string, type: string}>
+     */
+    public function path(?string $unitId, Collection $units): array
+    {
+        $byId = $units->keyBy('id');
+        $path = [];
+        $guard = 0;
+        while ($unitId !== null && ($unit = $byId->get($unitId)) && $guard++ < 50) {
+            array_unshift($path, ['id' => $unit->id, 'name' => $unit->name, 'type' => $unit->type->getLabel()]);
+            $unitId = $unit->parent_id;
+        }
+
+        return $path;
+    }
+
+    /** @return array{land_units: array<string, mixed>, plants: array<string, mixed>} */
+    public function features(Farm $farm): array
+    {
+        $units = DB::select(<<<'SQL'
+            SELECT id, parent_id, type, name, color, ST_AsGeoJSON(geometry, 7) AS geometry,
+                   ST_AsGeoJSON(ST_PointOnSurface(geometry), 7) AS label_point
+            FROM land_units
+            WHERE farm_id = ? AND deleted_at IS NULL AND geometry IS NOT NULL
+            ORDER BY ST_Area(geometry::geography) DESC
+            SQL, [$farm->id]);
+
+        $plants = DB::select(<<<'SQL'
+            SELECT id, tag_code, status, land_unit_id, row_no, position_no,
+                   ST_X(location) AS lon, ST_Y(location) AS lat
+            FROM plants
+            WHERE farm_id = ? AND deleted_at IS NULL AND location IS NOT NULL
+            SQL, [$farm->id]);
+
+        $colors = collect(PlantStatus::cases())->mapWithKeys(fn (PlantStatus $s) => [$s->value => $s->color()]);
+
+        return [
+            'land_units' => [
+                'type' => 'FeatureCollection',
+                'features' => array_map(fn ($u) => [
+                    'type' => 'Feature',
+                    'id' => $u->id,
+                    'geometry' => json_decode($u->geometry, true),
+                    'properties' => [
+                        'id' => $u->id,
+                        'parent_id' => $u->parent_id,
+                        'type' => $u->type,
+                        'name' => $u->name,
+                        'color' => $u->color ?: LandUnitType::from($u->type)->defaultColor(),
+                        'label_point' => json_decode((string) $u->label_point, true)['coordinates'] ?? null,
+                    ],
+                ], $units),
+            ],
+            'plants' => [
+                'type' => 'FeatureCollection',
+                'features' => array_map(fn ($p) => [
+                    'type' => 'Feature',
+                    'geometry' => ['type' => 'Point', 'coordinates' => [round((float) $p->lon, 7), round((float) $p->lat, 7)]],
+                    'properties' => [
+                        'id' => $p->id,
+                        'tag' => $p->tag_code,
+                        'status' => $p->status,
+                        'color' => $colors[$p->status] ?? '#16a34a',
+                        'land_unit_id' => $p->land_unit_id,
+                        'row' => $p->row_no,
+                        'pos' => $p->position_no,
+                    ],
+                ], $plants),
+            ],
+        ];
+    }
+
+    /** Bounding box [west, south, east, north] of everything on the farm map, or null. */
+    public function bounds(Farm $farm): ?array
+    {
+        $box = DB::selectOne(<<<'SQL'
+            SELECT ST_XMin(e) AS w, ST_YMin(e) AS s, ST_XMax(e) AS e, ST_YMax(e) AS n FROM (
+                SELECT ST_Extent(g) AS e FROM (
+                    SELECT geometry AS g FROM land_units WHERE farm_id = ? AND deleted_at IS NULL AND geometry IS NOT NULL
+                    UNION ALL SELECT location FROM plants WHERE farm_id = ? AND deleted_at IS NULL AND location IS NOT NULL
+                    UNION ALL SELECT boundary FROM farms WHERE id = ? AND boundary IS NOT NULL
+                    UNION ALL SELECT location FROM farms WHERE id = ? AND location IS NOT NULL
+                ) parts
+            ) extent
+            SQL, [$farm->id, $farm->id, $farm->id, $farm->id]);
+
+        return $box?->w !== null ? [(float) $box->w, (float) $box->s, (float) $box->e, (float) $box->n] : null;
+    }
+
+    public function geometry(?Geometry $geometry): ?array
+    {
+        return $geometry ? $this->geojson->generate($geometry) : null;
+    }
+}

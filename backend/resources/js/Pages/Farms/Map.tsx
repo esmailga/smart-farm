@@ -1,0 +1,589 @@
+import { Link, router } from '@inertiajs/react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/FarmMap';
+import GridDialog from '../../Components/map/GridDialog';
+import ImportDialog from '../../Components/map/ImportDialog';
+import LandUnitForm from '../../Components/map/LandUnitForm';
+import LandUnitTree from '../../Components/map/LandUnitTree';
+import PlantDetails from '../../Components/map/PlantDetails';
+import PlantForm from '../../Components/map/PlantForm';
+import SelectionBar from '../../Components/map/SelectionBar';
+import { Alert, Button } from '../../Components/ui';
+import AppLayout from '../../Layouts/AppLayout';
+import { formatNumber } from '../../lib/format';
+import { HttpError, http } from '../../lib/http';
+import { useTranslation } from '../../lib/i18n';
+import { formatArea, formatLength } from '../../lib/measure';
+import type { Bounds, Geometry, LandUnit, MapConfig, MapFeatures, MapOptions, Plant, TreeNode } from '../../types/farm';
+
+interface Props {
+    farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null };
+    landUnits: LandUnit[];
+    tree: TreeNode[];
+    bounds: Bounds | null;
+    options: MapOptions;
+    map: MapConfig;
+    plantUsage: { limit: number | null; used: number };
+    can: { edit: boolean };
+    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms', string>;
+}
+
+/** What the next click on the map is for. */
+type Task =
+    | { kind: 'browse' }
+    | { kind: 'draw-unit'; shape: 'polygon' | 'linestring'; parentId: string | null }
+    | { kind: 'draw-shape'; unitId: string; shape: 'polygon' | 'linestring' }
+    | { kind: 'edit-shape'; unitId: string }
+    | { kind: 'add-plants' }
+    | { kind: 'move-plant'; plantId: string }
+    | { kind: 'grid-area' }
+    | { kind: 'select' };
+
+function geometryBounds(geometry: Geometry): Bounds {
+    const coords: number[][] = [];
+    const walk = (value: unknown) => {
+        if (Array.isArray(value) && typeof value[0] === 'number') coords.push(value as number[]);
+        else if (Array.isArray(value)) value.forEach(walk);
+    };
+    walk((geometry as { coordinates: unknown }).coordinates);
+    const xs = coords.map((c) => c[0]);
+    const ys = coords.map((c) => c[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+function insideRing(point: number[], ring: number[][]): boolean {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        if (yi > point[1] !== yj > point[1] && point[0] < ((xj - xi) * (point[1] - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+}
+
+/** The smallest drawn area around a point: the default "inside" for a newly drawn area. */
+function containingUnitId(point: number[], features: MapFeatures | null, excludeId?: string): string | null {
+    let best: { id: string; size: number } | null = null;
+    for (const feature of features?.land_units.features ?? []) {
+        if (feature.properties.id === excludeId) continue;
+        const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.type === 'MultiPolygon' ? feature.geometry.coordinates : [];
+        for (const rings of polygons) {
+            if (insideRing(point, rings[0]) && !rings.slice(1).some((hole) => insideRing(point, hole))) {
+                const [w, s, e, n] = geometryBounds(feature.geometry);
+                const size = (e - w) * (n - s);
+                if (!best || size < best.size) best = { id: feature.properties.id, size };
+            }
+        }
+    }
+    return best?.id ?? null;
+}
+
+export default function FarmMapPage({ farm, landUnits, tree, bounds, options, map, plantUsage, can, urls }: Props) {
+    const { t, locale, dir } = useTranslation();
+    const [features, setFeatures] = useState<MapFeatures | null>(null);
+    const [loadError, setLoadError] = useState(false);
+    const [basemap, setBasemap] = useState(map.default_basemap);
+    const [task, setTask] = useState<Task>({ kind: 'browse' });
+    const [focus, setFocus] = useState<MapFocus | null>(null);
+    const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
+    const [activePlant, setActivePlant] = useState<Plant | null>(null);
+    const [editingPlant, setEditingPlant] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [unitForm, setUnitForm] = useState<{ unit: LandUnit | null; geometry: Geometry | null; parentId: string | null } | null>(null);
+    const [grid, setGrid] = useState<{ unit: LandUnit | null; geometry: Geometry | null } | null>(null);
+    const [importOpen, setImportOpen] = useState(false);
+    const [preview, setPreview] = useState<[number, number][] | null>(null);
+    const [editedShape, setEditedShape] = useState<Geometry | null>(null);
+    const [confirmDelete, setConfirmDelete] = useState<'unit' | 'plant' | null>(null);
+    const [notice, setNotice] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
+
+    const unitsById = useMemo(() => Object.fromEntries(landUnits.map((u) => [u.id, u])), [landUnits]);
+    const selectedUnit = selectedUnitId ? (unitsById[selectedUnitId] ?? null) : null;
+    const unitGeometry = useCallback((id: string) => features?.land_units.features.find((f) => f.properties.id === id)?.geometry ?? null, [features]);
+
+    const loadFeatures = useCallback(async () => {
+        try {
+            setFeatures(await http.get<MapFeatures>(urls.features));
+            setLoadError(false);
+        } catch {
+            setLoadError(true);
+        }
+    }, [urls.features]);
+
+    useEffect(() => {
+        loadFeatures();
+    }, [loadFeatures]);
+
+    useEffect(() => {
+        if (!notice) return;
+        const timer = setTimeout(() => setNotice(null), 5000);
+        return () => clearTimeout(timer);
+    }, [notice]);
+
+    const refresh = useCallback(async () => {
+        await loadFeatures();
+        router.reload({ only: ['landUnits', 'tree', 'plantUsage', 'bounds'] });
+    }, [loadFeatures]);
+
+    const fail = (error: unknown) => {
+        const message = error instanceof HttpError && error.status === 422 ? Object.values(error.fieldErrors())[0] : undefined;
+        setNotice({ tone: 'error', text: message || t('common.error') });
+    };
+
+    const openPlant = async (id: string) => {
+        try {
+            const { plant } = await http.get<{ plant: Plant }>(`${urls.plants}/${id}/panel`);
+            setActivePlant(plant);
+            setEditingPlant(false);
+            setConfirmDelete(null);
+        } catch (error) {
+            fail(error);
+        }
+    };
+
+    const selectUnit = (id: string) => {
+        setSelectedUnitId(id);
+        setActivePlant(null);
+        setConfirmDelete(null);
+        const geometry = unitGeometry(id);
+        if (geometry) setFocus({ key: Date.now(), bounds: geometryBounds(geometry) });
+    };
+
+    const onDrawn = async (geometry: Geometry) => {
+        switch (task.kind) {
+            case 'draw-unit': {
+                const [w, s, e, n] = geometryBounds(geometry);
+                setUnitForm({ unit: null, geometry, parentId: task.parentId ?? containingUnitId([(w + e) / 2, (s + n) / 2], features) });
+                setTask({ kind: 'browse' });
+                break;
+            }
+            case 'draw-shape':
+                try {
+                    await http.patch(`${urls.land_units}/${task.unitId}`, { geometry });
+                    setNotice({ tone: 'success', text: t('map.shape_saved') });
+                    await refresh();
+                } catch (error) {
+                    fail(error);
+                }
+                setTask({ kind: 'browse' });
+                break;
+            case 'add-plants':
+                if (geometry.type !== 'Point') return;
+                try {
+                    const { plant } = await http.post<{ plant: Plant }>(urls.plants, {
+                        longitude: geometry.coordinates[0],
+                        latitude: geometry.coordinates[1],
+                        land_unit_id: null,
+                    });
+                    setActivePlant(plant);
+                    setEditingPlant(false);
+                    await refresh();
+                } catch (error) {
+                    fail(error);
+                }
+                break;
+            case 'move-plant':
+                if (geometry.type !== 'Point') return;
+                try {
+                    const { plant } = await http.patch<{ plant: Plant }>(`${urls.plants}/${task.plantId}`, {
+                        longitude: geometry.coordinates[0],
+                        latitude: geometry.coordinates[1],
+                    });
+                    setActivePlant(plant);
+                    setNotice({ tone: 'success', text: t('plant.moved') });
+                    await refresh();
+                } catch (error) {
+                    fail(error);
+                }
+                setTask({ kind: 'browse' });
+                break;
+            case 'grid-area':
+                setGrid({ unit: null, geometry });
+                setTask({ kind: 'browse' });
+                break;
+            case 'select':
+                try {
+                    const { ids } = await http.post<{ ids: string[] }>(urls.plants_select, { geometry });
+                    setSelectedIds(ids);
+                    setActivePlant(null);
+                    if (ids.length === 0) setNotice({ tone: 'info', text: t('selection.none_found') });
+                } catch (error) {
+                    fail(error);
+                }
+                setTask({ kind: 'browse' });
+                break;
+        }
+    };
+
+    const saveShape = async () => {
+        if (task.kind !== 'edit-shape' || !editedShape) return;
+        try {
+            await http.patch(`${urls.land_units}/${task.unitId}`, { geometry: editedShape });
+            setNotice({ tone: 'success', text: t('map.shape_saved') });
+            setTask({ kind: 'browse' });
+            setEditedShape(null);
+            await refresh();
+        } catch (error) {
+            fail(error);
+        }
+    };
+
+    const deleteUnit = async () => {
+        if (!selectedUnit) return;
+        try {
+            await http.delete(`${urls.land_units}/${selectedUnit.id}`);
+            setNotice({ tone: 'success', text: t('land_unit.deleted', { name: selectedUnit.name }) });
+            setSelectedUnitId(null);
+            setConfirmDelete(null);
+            await refresh();
+        } catch (error) {
+            fail(error);
+        }
+    };
+
+    const deletePlant = async () => {
+        if (!activePlant) return;
+        try {
+            await http.delete(`${urls.plants}/${activePlant.id}`);
+            setNotice({ tone: 'success', text: t('plant.deleted', { tag: activePlant.tag_code }) });
+            setActivePlant(null);
+            setConfirmDelete(null);
+            await refresh();
+        } catch (error) {
+            fail(error);
+        }
+    };
+
+    const drawMode: DrawMode = {
+        browse: 'none',
+        'draw-unit': task.kind === 'draw-unit' ? task.shape : 'polygon',
+        'draw-shape': task.kind === 'draw-shape' ? task.shape : 'polygon',
+        'edit-shape': 'edit',
+        'add-plants': 'point',
+        'move-plant': 'point',
+        'grid-area': 'polygon',
+        select: 'polygon',
+    }[task.kind] as DrawMode;
+
+    const editGeometry = task.kind === 'edit-shape' ? unitGeometry(task.unitId) : null;
+
+    const instructions: Record<Task['kind'], string> = {
+        browse: '',
+        'draw-unit': task.kind === 'draw-unit' && task.shape === 'linestring' ? t('map.help.draw_line') : t('map.help.draw_area'),
+        'draw-shape': task.kind === 'draw-shape' && task.shape === 'linestring' ? t('map.help.draw_line') : t('map.help.draw_area'),
+        'edit-shape': t('map.help.edit_shape'),
+        'add-plants': t('map.help.add_plants'),
+        'move-plant': t('map.help.move_plant'),
+        'grid-area': t('map.help.grid_area'),
+        select: t('map.help.select'),
+    };
+
+    const startTask = (next: Task) => {
+        setTask(next);
+        setEditedShape(null);
+        setConfirmDelete(null);
+        if (next.kind !== 'add-plants') setActivePlant(null);
+    };
+
+    const usageText = plantUsage.limit === null ? t('map.plants_count', { count: formatNumber(plantUsage.used, locale) }) : t('map.plants_of_limit', { count: formatNumber(plantUsage.used, locale), limit: formatNumber(plantUsage.limit, locale) });
+
+    const unitShape = (unit: LandUnit) => options.land_unit_types.find((type) => type.value === unit.type)?.shape === 'LineString' ? 'linestring' : 'polygon';
+    const selectedGeometry = selectedUnit ? unitGeometry(selectedUnit.id) : null;
+
+    return (
+        <AppLayout title={t('map.title', { farm: farm.name })} fullWidth>
+            <div className="flex h-full flex-col md:flex-row">
+                <aside className="order-2 flex h-[45%] w-full shrink-0 flex-col border-stone-200 bg-white md:order-1 md:h-full md:w-80 md:border-e">
+                    <div className="border-b border-stone-200 px-4 py-3">
+                        <Link href={urls.farms} className="text-xs text-green-700 hover:underline">
+                            {t('map.back_to_farms')}
+                        </Link>
+                        <h1 className="mt-1 text-lg font-semibold leading-tight">{farm.name}</h1>
+                        <p className="text-xs text-stone-500">
+                            <bdi>{farm.organization}</bdi> · {usageText}
+                        </p>
+                    </div>
+
+                    {can.edit && task.kind === 'browse' && (
+                        <div className="grid grid-cols-2 gap-1.5 border-b border-stone-200 p-3">
+                            <Button onClick={() => startTask({ kind: 'draw-unit', shape: 'polygon', parentId: selectedUnitId })}>{t('map.tools.draw_area')}</Button>
+                            <Button onClick={() => startTask({ kind: 'draw-unit', shape: 'linestring', parentId: selectedUnitId })}>{t('map.tools.draw_row')}</Button>
+                            <Button onClick={() => startTask({ kind: 'add-plants' })}>{t('map.tools.add_plants')}</Button>
+                            <Button onClick={() => startTask({ kind: 'grid-area' })}>{t('map.tools.grid')}</Button>
+                            <Button onClick={() => setImportOpen(true)}>{t('map.tools.import')}</Button>
+                            <Button onClick={() => startTask({ kind: 'select' })}>{t('map.tools.select')}</Button>
+                        </div>
+                    )}
+
+                    <div className="min-h-0 flex-1 overflow-y-auto">
+                        {activePlant ? (
+                            <section className="p-4" aria-label={t('plant.panel_title')}>
+                                <div className="mb-3 flex items-start justify-between gap-2">
+                                    <div>
+                                        <p className="text-xs text-stone-500">{t('plant.panel_title')}</p>
+                                        <h2 className="text-lg font-semibold" dir="ltr">
+                                            {activePlant.tag_code}
+                                        </h2>
+                                    </div>
+                                    <Button variant="ghost" onClick={() => setActivePlant(null)} aria-label={t('common.close')}>
+                                        ✕
+                                    </Button>
+                                </div>
+                                {editingPlant ? (
+                                    <PlantForm
+                                        key={activePlant.id}
+                                        plant={activePlant}
+                                        position={null}
+                                        defaultLandUnitId={null}
+                                        units={landUnits}
+                                        statuses={options.plant_statuses}
+                                        url={urls.plants}
+                                        onCancel={() => setEditingPlant(false)}
+                                        onSaved={async (plant) => {
+                                            setActivePlant(plant);
+                                            setEditingPlant(false);
+                                            setNotice({ tone: 'success', text: t('common.saved') });
+                                            await refresh();
+                                        }}
+                                    />
+                                ) : (
+                                    <>
+                                        <PlantDetails plant={activePlant} />
+                                        <div className="mt-4 flex flex-wrap gap-1.5">
+                                            <Link href={activePlant.card_url} className="inline-flex items-center rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
+                                                {t('plant.open_card')}
+                                            </Link>
+                                            <a href={`${urls.labels}?ids[]=${activePlant.id}`} className="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
+                                                {t('plant.print_label')}
+                                            </a>
+                                            {can.edit && (
+                                                <>
+                                                    <Button onClick={() => setEditingPlant(true)}>{t('common.edit')}</Button>
+                                                    <Button onClick={() => startTask({ kind: 'move-plant', plantId: activePlant.id })}>{t('plant.move')}</Button>
+                                                    <Button variant="danger-ghost" onClick={() => setConfirmDelete('plant')}>
+                                                        {t('common.delete')}
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </div>
+                                        {confirmDelete === 'plant' && (
+                                            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm">
+                                                <p>{t('plant.confirm_delete', { tag: activePlant.tag_code })}</p>
+                                                <div className="mt-2 flex gap-2">
+                                                    <Button variant="danger" onClick={deletePlant}>
+                                                        {t('common.delete')}
+                                                    </Button>
+                                                    <Button onClick={() => setConfirmDelete(null)}>{t('common.cancel')}</Button>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </section>
+                        ) : (
+                            <>
+                                {selectedUnit && (
+                                    <section className="border-b border-stone-200 p-4" aria-label={selectedUnit.name}>
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="text-xs text-stone-500">{selectedUnit.type_label}</p>
+                                                <h2 className="truncate font-semibold">{selectedUnit.name}</h2>
+                                            </div>
+                                            <Button variant="ghost" onClick={() => setSelectedUnitId(null)} aria-label={t('common.close')}>
+                                                ✕
+                                            </Button>
+                                        </div>
+                                        <dl className="mt-2 space-y-1 text-sm">
+                                            {selectedUnit.code && (
+                                                <div className="flex justify-between">
+                                                    <dt className="text-stone-500">{t('land_unit.code')}</dt>
+                                                    <dd dir="ltr">{selectedUnit.code}</dd>
+                                                </div>
+                                            )}
+                                            {selectedUnit.area_m2 !== null && (
+                                                <div className="flex justify-between">
+                                                    <dt className="text-stone-500">{t('land_unit.area')}</dt>
+                                                    <dd>{formatArea(selectedUnit.area_m2, locale, t)}</dd>
+                                                </div>
+                                            )}
+                                            {selectedUnit.length_m !== null && (
+                                                <div className="flex justify-between">
+                                                    <dt className="text-stone-500">{t('land_unit.length')}</dt>
+                                                    <dd>{formatLength(selectedUnit.length_m, locale, t)}</dd>
+                                                </div>
+                                            )}
+                                            <div className="flex justify-between">
+                                                <dt className="text-stone-500">{t('land_unit.plants')}</dt>
+                                                <dd>{formatNumber(selectedUnit.plants, locale)}</dd>
+                                            </div>
+                                        </dl>
+                                        {selectedUnit.notes && <p className="mt-2 whitespace-pre-line text-sm text-stone-600">{selectedUnit.notes}</p>}
+                                        {!selectedUnit.has_geometry && <p className="mt-2 text-sm text-amber-700">{t('map.no_shape')}</p>}
+                                        <div className="mt-3 flex flex-wrap gap-1.5">
+                                            <a href={`${urls.labels}?land_unit=${selectedUnit.id}`} className="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
+                                                {t('land_unit.print_labels')}
+                                            </a>
+                                            {can.edit && (
+                                                <>
+                                                    <Button onClick={() => setUnitForm({ unit: selectedUnit, geometry: null, parentId: null })}>{t('common.edit')}</Button>
+                                                    {selectedUnit.has_geometry ? (
+                                                        <Button onClick={() => startTask({ kind: 'edit-shape', unitId: selectedUnit.id })}>{t('land_unit.edit_shape')}</Button>
+                                                    ) : (
+                                                        <Button onClick={() => startTask({ kind: 'draw-shape', unitId: selectedUnit.id, shape: unitShape(selectedUnit) })}>{t('land_unit.draw_shape')}</Button>
+                                                    )}
+                                                    <Button onClick={() => startTask({ kind: 'draw-unit', shape: 'polygon', parentId: selectedUnit.id })}>{t('land_unit.add_child')}</Button>
+                                                    {selectedGeometry && selectedGeometry.type !== 'LineString' && <Button onClick={() => setGrid({ unit: selectedUnit, geometry: null })}>{t('land_unit.fill_grid')}</Button>}
+                                                    <Button variant="danger-ghost" onClick={() => setConfirmDelete('unit')}>
+                                                        {t('common.delete')}
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </div>
+                                        {confirmDelete === 'unit' && (
+                                            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm">
+                                                <p>{t('land_unit.confirm_delete', { name: selectedUnit.name })}</p>
+                                                <div className="mt-2 flex gap-2">
+                                                    <Button variant="danger" onClick={deleteUnit}>
+                                                        {t('common.delete')}
+                                                    </Button>
+                                                    <Button onClick={() => setConfirmDelete(null)}>{t('common.cancel')}</Button>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </section>
+                                )}
+                                <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('map.areas')}</h2>
+                                <LandUnitTree tree={tree} units={unitsById} selectedId={selectedUnitId} onSelect={selectUnit} />
+                            </>
+                        )}
+                    </div>
+                </aside>
+
+                <div className="relative order-1 min-h-0 flex-1 md:order-2">
+                    <FarmMap
+                        config={map}
+                        initialBounds={bounds}
+                        features={features}
+                        basemap={basemap}
+                        drawMode={drawMode}
+                        editGeometry={editGeometry}
+                        highlightUnitId={selectedUnitId}
+                        activePlantId={activePlant?.id ?? null}
+                        selectedPlantIds={selectedIds}
+                        preview={preview}
+                        focus={focus}
+                        dir={dir}
+                        onDrawn={onDrawn}
+                        onEditChange={setEditedShape}
+                        onPlantClick={openPlant}
+                        onUnitClick={selectUnit}
+                    />
+
+                    {task.kind !== 'browse' && (
+                        <div className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[90%] flex-wrap items-center gap-3 rounded-lg bg-white/95 px-4 py-2 text-sm shadow-md">
+                            <span>{instructions[task.kind]}</span>
+                            {task.kind === 'edit-shape' && (
+                                <Button variant="primary" onClick={saveShape} disabled={!editedShape}>
+                                    {t('common.save')}
+                                </Button>
+                            )}
+                            <Button onClick={() => startTask({ kind: 'browse' })}>{task.kind === 'add-plants' ? t('common.done') : t('common.cancel')}</Button>
+                        </div>
+                    )}
+
+                    <div className="absolute bottom-8 end-3 z-10 flex overflow-hidden rounded-md border border-stone-300 bg-white text-sm shadow" role="radiogroup" aria-label={t('map.basemap')}>
+                        {(['satellite', 'streets'] as const).map((option) => (
+                            <button
+                                key={option}
+                                type="button"
+                                role="radio"
+                                aria-checked={basemap === option}
+                                onClick={() => setBasemap(option)}
+                                className={`px-3 py-1.5 ${basemap === option ? 'bg-green-700 text-white' : 'hover:bg-stone-50'}`}
+                            >
+                                {option === 'satellite' ? t('map.satellite') : t('map.streets')}
+                            </button>
+                        ))}
+                    </div>
+
+                    {selectedIds.length > 0 && (
+                        <SelectionBar
+                            ids={selectedIds}
+                            units={landUnits}
+                            statuses={options.plant_statuses}
+                            canEdit={can.edit}
+                            bulkUrl={urls.plants_bulk}
+                            labelsUrl={urls.labels}
+                            onClear={() => setSelectedIds([])}
+                            onDone={async (message) => {
+                                setSelectedIds([]);
+                                setNotice({ tone: 'success', text: message });
+                                await refresh();
+                            }}
+                            onError={fail}
+                        />
+                    )}
+
+                    {(notice || loadError) && (
+                        <div className="absolute inset-x-0 bottom-20 z-20 mx-auto w-fit max-w-[90%]">
+                            {loadError ? <Alert>{t('map.load_failed')}</Alert> : notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {unitForm && (
+                <LandUnitForm
+                    open
+                    unit={unitForm.unit}
+                    geometry={unitForm.geometry}
+                    defaultParentId={unitForm.parentId}
+                    units={landUnits}
+                    types={options.land_unit_types}
+                    createUrl={urls.land_units}
+                    onClose={() => setUnitForm(null)}
+                    onSaved={async (unit) => {
+                        setUnitForm(null);
+                        setSelectedUnitId(unit.id);
+                        setNotice({ tone: 'success', text: t('common.saved') });
+                        await refresh();
+                    }}
+                />
+            )}
+
+            {grid && (
+                <GridDialog
+                    open
+                    unit={grid.unit}
+                    geometry={grid.geometry}
+                    patterns={options.grid_patterns}
+                    url={urls.grid}
+                    onPreview={setPreview}
+                    onClose={() => setGrid(null)}
+                    onSaved={async (count) => {
+                        setGrid(null);
+                        setNotice({ tone: 'success', text: t('grid.saved', { count: formatNumber(count, locale) }) });
+                        await refresh();
+                    }}
+                />
+            )}
+
+            {importOpen && (
+                <ImportDialog
+                    open
+                    units={landUnits}
+                    types={options.land_unit_types}
+                    extensions={options.import_extensions}
+                    urls={{ plants: urls.import, areas: urls.land_units_import, template: urls.import_template }}
+                    onPreview={setPreview}
+                    onClose={() => setImportOpen(false)}
+                    onSaved={async (message) => {
+                        setImportOpen(false);
+                        setNotice({ tone: 'success', text: message });
+                        await refresh();
+                    }}
+                />
+            )}
+        </AppLayout>
+    );
+}

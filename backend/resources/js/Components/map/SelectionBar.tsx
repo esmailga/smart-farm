@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { formatNumber } from '../../lib/format';
+import { http } from '../../lib/http';
+import { useTranslation } from '../../lib/i18n';
+import type { LandUnit, StatusOption } from '../../types/farm';
+import { Button } from '../ui';
+
+interface Props {
+    ids: string[];
+    units: LandUnit[];
+    statuses: StatusOption[];
+    canEdit: boolean;
+    bulkUrl: string;
+    labelsUrl: string;
+    onClear: () => void;
+    onDone: (message: string) => void;
+    onError: (error: unknown) => void;
+}
+
+/** Actions for plants chosen by drawing around them. */
+export default function SelectionBar({ ids, units, statuses, canEdit, bulkUrl, labelsUrl, onClear, onDone, onError }: Props) {
+    const { t, locale } = useTranslation();
+    const [status, setStatus] = useState('');
+    const [unitId, setUnitId] = useState('');
+    const [confirming, setConfirming] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const count = formatNumber(ids.length, locale);
+
+    const run = async (body: Record<string, unknown>, message: string) => {
+        setBusy(true);
+        try {
+            await http.post(bulkUrl, { ids, ...body });
+            onDone(message);
+        } catch (error) {
+            onError(error);
+        } finally {
+            setBusy(false);
+            setConfirming(false);
+        }
+    };
+
+    const labelsHref = ids.length <= 500 ? `${labelsUrl}?${ids.map((id) => `ids[]=${id}`).join('&')}` : null;
+
+    return (
+        <div className="absolute inset-x-3 bottom-8 z-10 mx-auto max-w-3xl rounded-lg border border-stone-200 bg-white p-3 text-sm shadow-lg" role="region" aria-label={t('selection.title')}>
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{t('selection.count', { count })}</span>
+                {labelsHref && (
+                    <a href={labelsHref} className="rounded-md border border-stone-300 px-3 py-1.5 hover:bg-stone-50">
+                        {t('selection.print_labels')}
+                    </a>
+                )}
+                {canEdit && (
+                    <>
+                        <select aria-label={t('selection.set_status')} value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-md border border-stone-300 px-2 py-1.5">
+                            <option value="">{t('selection.set_status')}</option>
+                            {statuses.map((s) => (
+                                <option key={s.value} value={s.value}>
+                                    {s.label}
+                                </option>
+                            ))}
+                        </select>
+                        <Button disabled={!status || busy} onClick={() => run({ action: 'status', status }, t('selection.status_changed', { count }))}>
+                            {t('selection.apply')}
+                        </Button>
+                        <select aria-label={t('selection.move_to')} value={unitId} onChange={(e) => setUnitId(e.target.value)} className="max-w-48 rounded-md border border-stone-300 px-2 py-1.5">
+                            <option value="">{t('selection.move_to')}</option>
+                            {units.map((u) => (
+                                <option key={u.id} value={u.id}>
+                                    {u.name} · {u.type_label}
+                                </option>
+                            ))}
+                        </select>
+                        <Button disabled={!unitId || busy} onClick={() => run({ action: 'land_unit', land_unit_id: unitId }, t('selection.moved', { count }))}>
+                            {t('selection.apply')}
+                        </Button>
+                        {confirming ? (
+                            <Button variant="danger" disabled={busy} onClick={() => run({ action: 'delete' }, t('selection.deleted', { count }))}>
+                                {t('selection.confirm_delete', { count })}
+                            </Button>
+                        ) : (
+                            <Button variant="danger-ghost" onClick={() => setConfirming(true)}>
+                                {t('common.delete')}
+                            </Button>
+                        )}
+                    </>
+                )}
+                <Button variant="ghost" className="ms-auto" onClick={onClear}>
+                    {t('selection.clear')}
+                </Button>
+            </div>
+        </div>
+    );
+}

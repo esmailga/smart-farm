@@ -7,8 +7,12 @@ use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Enums\FeatureType;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Farms\Policies\FarmPolicy;
+use App\Domains\Farms\Policies\LandUnitPolicy;
+use App\Domains\Farms\Policies\PlantPolicy;
 use App\Domains\Farms\Policies\SeasonPolicy;
 use App\Domains\Reference\Models\UnitOverride;
 use App\Domains\Reference\Policies\UnitOverridePolicy;
@@ -25,6 +29,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
 use Spatie\Activitylog\Models\Activity;
@@ -51,8 +56,15 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Farm::class, FarmPolicy::class);
         Gate::policy(Season::class, SeasonPolicy::class);
+        Gate::policy(LandUnit::class, LandUnitPolicy::class);
+        Gate::policy(Plant::class, PlantPolicy::class);
         Gate::policy(Membership::class, MembershipPolicy::class);
         Gate::policy(UnitOverride::class, UnitOverridePolicy::class);
+
+        // UUID route parameters: a malformed id is a 404, not a database error.
+        foreach (['farm', 'plant', 'landUnit'] as $parameter) {
+            Route::pattern($parameter, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}');
+        }
 
         $this->definePackageFeatures();
         $this->addActivityContext();
