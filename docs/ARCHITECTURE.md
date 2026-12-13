@@ -1,6 +1,6 @@
 # Smart Farm Management System — Architecture & Data Model Plan
 
-Status: **Draft v5 for approval** · Date: 2026-12-13
+Status: **Draft v6 for approval** · Date: 2026-12-13
 
 Target market: **Yemen** (Arabic-first, low/unstable connectivity, no data residency requirement).
 
@@ -255,8 +255,8 @@ Reports and analytics are a main selling point, so data is captured from day one
 
 | Tier | Included in | Examples |
 |---|---|---|
-| **Standard reports** | Every base package | Plant/land-unit history; tasks done vs planned; fertilizer & pesticide applications (incl. PHI/REI compliance); inventory stock & consumption; health cases by status/condition; harvest by block/variety/season; costs by activity; weather summary; worker activity. Date/farm/section filters, charts, PDF & Excel export, Arabic & English. |
-| **Advanced Analytics add-on** (per farm) | Paid add-on | Fertilizer **effect analysis** (application → growth, health, fruit count, yield, per plant/row/variety, with control groups); yield per tree and per hectare, variance maps; **cost per kg** and profitability per block/crop; disease spread over time on the map and treatment effectiveness; NDVI vs yield and vs inputs; weather impact (GDD, chill hours, heat/frost) on yield; **yield forecasting**; water use efficiency; cross-farm **benchmarking** within an organisation; custom report builder; scheduled reports by email/WhatsApp-friendly PDF; raw data export / API. |
+| **Standard reports** | Every base package | **Fertilizer effect on yield (limited, see 12.3)**; **disease spread (limited to 2 diseases)**; plant/land-unit history; tasks done vs planned; fertilizer & pesticide applications (incl. PHI/REI compliance); inventory stock & consumption; health cases by status/condition; harvest by block/variety/season; costs by activity; weather summary; worker activity. Date/farm/section filters, charts, PDF & Excel export, Arabic & English. |
+| **Advanced Analytics add-on** (per farm) | Paid add-on | Everything in standard, with higher limits, plus: full fertilizer **effect analysis** (application → growth, health, fruit count, yield, per plant/row/variety, with control groups); yield per tree and per hectare, variance maps; **cost per kg** and profitability per block/crop; disease spread over time on the map and treatment effectiveness; NDVI vs yield and vs inputs; weather impact (GDD, chill hours, heat/frost) on yield; **yield forecasting**; water use efficiency; cross-farm **benchmarking** within an organisation; custom report builder; scheduled reports by email/WhatsApp-friendly PDF; raw data export / API. |
 
 ### 12.2 Architecture
 
@@ -289,6 +289,14 @@ Reports and analytics are a main selling point, so data is captured from day one
 ### 12.3 Gating
 
 - Laravel Pennant features: `reports.standard` (all packages), `analytics.advanced` (add-on), plus limits (history depth, number of scheduled reports, forecast runs per month).
+- **Limits are data, not code**: each limit is a row in `package_features` / `addon_features`, so the platform admin can change them per package in the admin panel without a release.
+
+| Feature | Base packages | Advanced Analytics add-on |
+|---|---|---|
+| Fertilizer effect on yield | Proposed: yield only (no growth/health metrics), block level (not per tree/row), current + previous season, up to 3 fertilizer products compared at a time | Yield + growth + health + fruit count, down to single tree/row, full history, unlimited products, control groups, statistical significance |
+| Disease spread | Up to **2 diseases** tracked over time on the map | Unlimited diseases, plus treatment-effectiveness analysis and spread forecasting |
+| Other add-on analyses | Not included (preview only) | All features in 12.1 |
+
 - Without the add-on, advanced screens show a preview with a call to upgrade, so the add-on sells itself.
 - Data is collected for every farm regardless of package, so a farm that buys the add-on later gets analysis on its full history immediately.
 
@@ -357,3 +365,5 @@ Reports and analytics are a main selling point, so data is captured from day one
 ## 17. Open questions
 
 1. Which analyses matter most to you first in the Advanced Analytics add-on (e.g. fertilizer effect, cost per kg, yield forecast)?
+2. Confirm the proposed base limit for fertilizer effect on yield (12.3).
+3. Disease spread in base: 2 diseases at a time (can switch which 2), or 2 diseases fixed per season?
