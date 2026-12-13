@@ -50,6 +50,7 @@ class PanelsTest extends TestCase
             '/admin/features',
             '/admin/subscriptions', '/admin/subscriptions/create', "/admin/subscriptions/{$subscription->id}/edit",
             '/admin/units', '/admin/units/create',
+            '/admin/unit-overrides', '/admin/unit-overrides/create',
             '/admin/activities', "/admin/activities/{$activity->id}",
         ];
 
@@ -73,6 +74,7 @@ class PanelsTest extends TestCase
             "{$base}/farms", "{$base}/farms/create", "{$base}/farms/{$farm->id}/edit",
             "{$base}/seasons", "{$base}/seasons/create",
             "{$base}/memberships",
+            "{$base}/unit-overrides", "{$base}/unit-overrides/create",
             "{$base}/activities",
         ];
 

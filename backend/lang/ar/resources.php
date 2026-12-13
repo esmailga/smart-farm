@@ -20,4 +20,5 @@ return [
     'subscription' => ['singular' => 'اشتراك', 'plural' => 'الاشتراكات'],
     'unit' => ['singular' => 'وحدة', 'plural' => 'وحدات القياس'],
     'user' => ['singular' => 'مستخدم', 'plural' => 'المستخدمون'],
+    'unit_override' => ['singular' => 'حجم وحدة محلية', 'plural' => 'أحجام الوحدات المحلية'],
 ];

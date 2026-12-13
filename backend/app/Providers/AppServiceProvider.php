@@ -10,6 +10,8 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Farms\Policies\FarmPolicy;
 use App\Domains\Farms\Policies\SeasonPolicy;
+use App\Domains\Reference\Models\UnitOverride;
+use App\Domains\Reference\Policies\UnitOverridePolicy;
 use App\Domains\Reference\Services\UnitConverter;
 use App\Domains\Reports\Reports\FarmOverviewReport;
 use App\Domains\Reports\Services\ReportRegistry;
@@ -50,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Farm::class, FarmPolicy::class);
         Gate::policy(Season::class, SeasonPolicy::class);
         Gate::policy(Membership::class, MembershipPolicy::class);
+        Gate::policy(UnitOverride::class, UnitOverridePolicy::class);
 
         $this->definePackageFeatures();
         $this->addActivityContext();

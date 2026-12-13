@@ -77,5 +77,8 @@ return [
         'activity' => [
             'view' => 'View activity log',
         ],
+        'units' => [
+            'manage' => 'Change local unit sizes',
+        ],
     ],
 ];

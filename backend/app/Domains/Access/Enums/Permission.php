@@ -23,6 +23,7 @@ enum Permission: string implements HasLabel
     case HealthCasesManage = 'health_cases.manage';
     case PrescriptionsSign = 'prescriptions.sign';
     case ActivityView = 'activity.view';
+    case UnitsManage = 'units.manage';
 
     public static function translationKey(): string
     {

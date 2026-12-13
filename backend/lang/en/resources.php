@@ -20,4 +20,5 @@ return [
     'subscription' => ['singular' => 'Subscription', 'plural' => 'Subscriptions'],
     'unit' => ['singular' => 'Unit', 'plural' => 'Units of measure'],
     'user' => ['singular' => 'User', 'plural' => 'Users'],
+    'unit_override' => ['singular' => 'Local unit size', 'plural' => 'Local unit sizes'],
 ];

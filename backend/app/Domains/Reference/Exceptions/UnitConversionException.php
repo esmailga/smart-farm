@@ -15,4 +15,9 @@ class UnitConversionException extends InvalidArgumentException
     {
         return new self("Cannot convert [{$from}] to [{$to}]: different dimensions.");
     }
+
+    public static function notAdjustable(string $code): self
+    {
+        return new self("Unit [{$code}] has a fixed size and cannot be changed per organization or farm.");
+    }
 }

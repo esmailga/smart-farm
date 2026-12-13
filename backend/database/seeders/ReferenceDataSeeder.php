@@ -33,6 +33,20 @@ class ReferenceDataSeeder extends Seeder
         'day' => ['duration', 'Day', 'يوم', 'day', 'يوم', '24', '0'],
     ];
 
+    /**
+     * Yemeni local units. Sizes differ between regions, so they are adjustable:
+     * the platform admin can change the default, and organizations and farms can
+     * set their own. ذراع = 45 cm; قصبة عشاري = 10×10 ذراع; قصبة هدوي = 12×12 ذراع.
+     *
+     * @var array<string, array{string, string, string, string, string, string}>
+     */
+    private const LOCAL_UNITS = [
+        'dhira' => ['length', 'Dhira (cubit)', 'ذراع', 'dhira', 'ذراع', '0.45'],
+        'dhira2' => ['area', 'Square dhira', 'ذراع مربع', 'dhira²', 'ذراع²', '0.2025'],
+        'qasaba_ashari' => ['area', 'Qasaba Ashari', 'قصبة عشاري', 'qasaba ashari', 'قصبة عشاري', '20.25'],
+        'qasaba_hadawi' => ['area', 'Qasaba Hadawi', 'قصبة هدوي', 'qasaba hadawi', 'قصبة هدوي', '29.16'],
+    ];
+
     public function run(): void
     {
         foreach (self::UNITS as $code => [$dimension, $nameEn, $nameAr, $symbolEn, $symbolAr, $factor, $offset]) {
@@ -45,6 +59,23 @@ class ReferenceDataSeeder extends Seeder
                 'to_base_offset' => $offset,
                 'is_base' => $factor === '1' && $offset === '0' && in_array($code, ['kg', 'l', 'm', 'm2', 'c', 'pcs', 'h'], true),
             ])->save();
+        }
+
+        foreach (self::LOCAL_UNITS as $code => [$dimension, $nameEn, $nameAr, $symbolEn, $symbolAr, $factor]) {
+            $unit = Unit::query()->firstOrNew(['organization_id' => null, 'code' => $code]);
+            $unit->fill([
+                'dimension' => $dimension,
+                'name_translations' => ['en' => $nameEn, 'ar' => $nameAr],
+                'symbol_translations' => ['en' => $symbolEn, 'ar' => $symbolAr],
+                'to_base_offset' => '0',
+                'is_base' => false,
+                'is_adjustable' => true,
+            ]);
+            // Re-seeding must not undo a size the platform admin has changed.
+            if (! $unit->exists) {
+                $unit->to_base_factor = $factor;
+            }
+            $unit->save();
         }
     }
 }

@@ -51,6 +51,8 @@ class UnitResource extends Resource
                 ->helperText(__('fields.to_base_factor_help')),
             TextInput::make('to_base_offset')->label(__('fields.to_base_offset'))->numeric()->default(0)->required(),
             Toggle::make('is_base')->label(__('fields.is_base'))->disabled(),
+            Toggle::make('is_adjustable')->label(__('fields.is_adjustable'))
+                ->helperText(__('fields.is_adjustable_help')),
         ]);
     }
 
@@ -64,6 +66,7 @@ class UnitResource extends Resource
                 TextColumn::make('dimension')->label(__('fields.dimension'))->badge(),
                 TextColumn::make('to_base_factor')->label(__('fields.to_base_factor')),
                 IconColumn::make('is_base')->label(__('fields.is_base'))->boolean(),
+                IconColumn::make('is_adjustable')->label(__('fields.is_adjustable'))->boolean(),
             ])
             ->filters([SelectFilter::make('dimension')->label(__('fields.dimension'))->options(Dimension::class)])
             ->recordActions([EditAction::make()])

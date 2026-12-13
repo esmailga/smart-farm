@@ -66,4 +66,13 @@ return [
     'until' => 'Until',
     'user' => 'User',
     'user_agent' => 'Device / browser',
+    'unit' => 'Unit',
+    'whole_organization' => 'Whole organization',
+    'unit_override_farm_help' => 'Leave empty to apply to all farms of the organization. A farm value takes priority over the organization value.',
+    'unit_size' => 'Size',
+    'unit_size_help' => 'Size of one unit in :base. Platform default: :default.',
+    'unit_size_pick_unit' => 'Choose a unit first.',
+    'updated_at' => 'Last changed',
+    'is_adjustable' => 'Size can vary',
+    'is_adjustable_help' => 'For local units (e.g. libnah) whose size differs by region. Organizations and farms can set their own size.',
 ];

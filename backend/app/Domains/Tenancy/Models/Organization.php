@@ -5,6 +5,7 @@ namespace App\Domains\Tenancy\Models;
 use App\Domains\Billing\Models\Subscription;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Season;
+use App\Domains\Reference\Models\UnitOverride;
 use App\Models\User;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
@@ -89,6 +90,12 @@ class Organization extends Tenant
     public function seasons(): HasMany
     {
         return $this->hasMany(Season::class);
+    }
+
+    /** @return HasMany<UnitOverride, $this> */
+    public function unitOverrides(): HasMany
+    {
+        return $this->hasMany(UnitOverride::class);
     }
 
     /** @return HasMany<Subscription, $this> */

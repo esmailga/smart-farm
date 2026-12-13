@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $to_base_factor
  * @property string $to_base_offset
  * @property bool $is_base
+ * @property bool $is_adjustable
  */
 class Unit extends Model
 {
@@ -30,7 +31,7 @@ class Unit extends Model
     public array $translatable = ['name', 'symbol'];
 
     protected $fillable = ['name_translations', 'symbol_translations',
-        'organization_id', 'code', 'dimension', 'name', 'symbol', 'to_base_factor', 'to_base_offset', 'is_base',
+        'organization_id', 'code', 'dimension', 'name', 'symbol', 'to_base_factor', 'to_base_offset', 'is_base', 'is_adjustable',
     ];
 
     protected function casts(): array
@@ -40,6 +41,7 @@ class Unit extends Model
             'to_base_factor' => 'string',
             'to_base_offset' => 'string',
             'is_base' => 'boolean',
+            'is_adjustable' => 'boolean',
         ];
     }
 }
