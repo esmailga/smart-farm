@@ -109,6 +109,21 @@ class PlantController extends Controller
         return response()->json(['ids' => $ids]);
     }
 
+    /** New positions for plants dragged on the map (one plant or a whole selection). */
+    public function move(Request $request, Farm $farm): JsonResponse
+    {
+        Gate::authorize('update', $farm);
+
+        $data = $request->validate([
+            'positions' => ['required', 'array', 'min:1', 'max:'.PlantPlacement::MAX_BATCH],
+            'positions.*.id' => ['required', 'uuid', 'distinct'],
+            'positions.*.longitude' => ['required', 'numeric', 'between:-180,180'],
+            'positions.*.latitude' => ['required', 'numeric', 'between:-90,90'],
+        ]);
+
+        return response()->json(['moved' => $this->placement->move($farm, array_values($data['positions']))]);
+    }
+
     /** Change status / land unit of, or delete, many plants at once. */
     public function bulk(Request $request, Farm $farm): JsonResponse
     {

@@ -15,3 +15,54 @@
 .maplibregl-ctrl-attrib {
     direction: ltr;
 }
+
+/* Plant summary shown while hovering a plant on the map. */
+.plant-summary-popup {
+    z-index: 5;
+}
+.plant-summary-popup .maplibregl-popup-content {
+    padding: 8px 10px;
+    border-radius: 8px;
+    font: inherit;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+.plant-summary {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-stone-800);
+}
+.plant-summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.plant-summary-tag {
+    font-weight: 700;
+    direction: ltr;
+}
+.plant-summary-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--color-stone-600);
+}
+.plant-summary-status span {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+}
+.plant-summary dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1px 10px;
+    margin: 6px 0 0;
+    padding-top: 6px;
+    border-top: 1px solid var(--color-stone-200);
+}
+.plant-summary dt {
+    color: var(--color-stone-500);
+}
+.plant-summary dd {
+    margin: 0;
+}

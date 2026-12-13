@@ -1,5 +1,5 @@
 import * as maplibregl from 'maplibre-gl';
-import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, MapTouchEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre loads its worker from a file next to its own module; once bundled that
 // file must be emitted by Vite and pointed to explicitly.
@@ -7,10 +7,16 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import { TerraDraw, TerraDrawLineStringMode, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
-import type { Bounds, Geometry, MapConfig, MapFeatures } from '../../types/farm';
+import type { Bounds, Geometry, MapConfig, MapFeatures, PlantFeatureProperties } from '../../types/farm';
 
-/** What a click on the map does right now. */
-export type DrawMode = 'none' | 'polygon' | 'linestring' | 'point' | 'edit';
+/** What a click on the map does right now. "drag": plants can be dragged to new positions. */
+export type DrawMode = 'none' | 'polygon' | 'linestring' | 'point' | 'edit' | 'drag';
+
+export interface PlantPosition {
+    id: string;
+    longitude: number;
+    latitude: number;
+}
 
 export interface MapFocus {
     key: number;
@@ -36,6 +42,10 @@ interface Props {
     onEditChange: (geometry: Geometry) => void;
     onPlantClick: (id: string) => void;
     onUnitClick: (id: string) => void;
+    /** Content of the small box shown while hovering a plant. */
+    describePlant: (plant: PlantFeatureProperties) => HTMLElement;
+    /** Plants dropped at new positions in "drag" mode. */
+    onPlantsMoved: (positions: PlantPosition[]) => void;
 }
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -209,11 +219,102 @@ export default function FarmMap(props: Props) {
         };
         map.on('click', onClick);
 
+        // Hovering a plant shows a summary box; one popup is reused.
+        const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: '260px', className: 'plant-summary-popup' });
+        let hoveredId: string | null = null;
+        const hideHover = () => {
+            hoveredId = null;
+            hover.remove();
+        };
+
         map.on('mousemove', (event: MapMouseEvent) => {
-            if (latest.current.drawMode !== 'none') return;
-            const hit = map.queryRenderedFeatures(event.point, { layers: ['plants', 'units-fill', 'units-line'] }).length > 0;
+            if (latest.current.drawMode !== 'none') {
+                hideHover();
+                return;
+            }
+            const box: [[number, number], [number, number]] = [
+                [event.point.x - 4, event.point.y - 4],
+                [event.point.x + 4, event.point.y + 4],
+            ];
+            const plant = map.queryRenderedFeatures(box, { layers: ['plants'] })[0];
+            const hit = plant !== undefined || map.queryRenderedFeatures(event.point, { layers: ['units-fill', 'units-line'] }).length > 0;
             map.getCanvas().style.cursor = hit ? 'pointer' : '';
+
+            if (!plant) {
+                hideHover();
+                return;
+            }
+            const properties = plant.properties as PlantFeatureProperties;
+            if (hoveredId === properties.id) return;
+            hoveredId = properties.id;
+            const [lng, lat] = (plant.geometry as GeoJSON.Point).coordinates;
+            hover.setLngLat([lng, lat]).setDOMContent(latest.current.describePlant(properties)).addTo(map);
         });
+        map.on('mouseout', hideHover);
+        map.on('movestart', hideHover);
+
+        // Dragging plants ("drag" mode). Dragging a selected plant moves the whole selection.
+        let drag: { start: maplibregl.LngLat; ids: Set<string>; moved: boolean } | null = null;
+        const plantAt = (point: maplibregl.Point) =>
+            map.queryRenderedFeatures(
+                [
+                    [point.x - 6, point.y - 6],
+                    [point.x + 6, point.y + 6],
+                ],
+                { layers: ['plants'] },
+            )[0];
+        const shifted = (dx: number, dy: number) => {
+            const all = latest.current.features?.plants.features ?? [];
+            const ids = drag?.ids ?? new Set<string>();
+            const features = all.map((f) => (ids.has(f.properties.id) ? { ...f, geometry: { type: 'Point' as const, coordinates: [f.geometry.coordinates[0] + dx, f.geometry.coordinates[1] + dy] } } : f));
+            return features;
+        };
+        const startDrag = (event: MapMouseEvent | MapTouchEvent) => {
+            if (latest.current.drawMode !== 'drag') return;
+            const plant = plantAt(event.point);
+            if (!plant) return;
+            event.preventDefault();
+            const id = String(plant.properties.id);
+            const selected = latest.current.selectedPlantIds;
+            drag = { start: event.lngLat, ids: new Set(selected.includes(id) ? selected : [id]), moved: false };
+            hideHover();
+            map.getCanvas().style.cursor = 'grabbing';
+        };
+        const moveDrag = (event: MapMouseEvent | MapTouchEvent) => {
+            if (!drag) {
+                if (latest.current.drawMode === 'drag') map.getCanvas().style.cursor = plantAt(event.point) ? 'grab' : '';
+                return;
+            }
+            const dx = event.lngLat.lng - drag.start.lng;
+            const dy = event.lngLat.lat - drag.start.lat;
+            drag.moved = true;
+            const features = shifted(dx, dy);
+            (map.getSource('plants') as GeoJSONSource).setData({ type: 'FeatureCollection', features });
+            const ids = drag.ids;
+            (map.getSource('selection') as GeoJSONSource).setData({
+                type: 'FeatureCollection',
+                features: features.filter((f) => ids.has(f.properties.id) && latest.current.selectedPlantIds.includes(f.properties.id)),
+            });
+        };
+        const endDrag = (event: MapMouseEvent | MapTouchEvent) => {
+            if (!drag) return;
+            const current = drag;
+            drag = null;
+            map.getCanvas().style.cursor = 'grab';
+            if (!current.moved) return;
+            const dx = event.lngLat.lng - current.start.lng;
+            const dy = event.lngLat.lat - current.start.lat;
+            const positions = (latest.current.features?.plants.features ?? [])
+                .filter((f) => current.ids.has(f.properties.id))
+                .map((f) => ({ id: f.properties.id, longitude: f.geometry.coordinates[0] + dx, latitude: f.geometry.coordinates[1] + dy }));
+            latest.current.onPlantsMoved(positions);
+        };
+        map.on('mousedown', startDrag);
+        map.on('touchstart', startDrag);
+        map.on('mousemove', moveDrag);
+        map.on('touchmove', moveDrag);
+        map.on('mouseup', endDrag);
+        map.on('touchend', endDrag);
 
         const toggleLabels = () => {
             const show = map.getZoom() >= LABEL_MIN_ZOOM;
@@ -274,8 +375,8 @@ export default function FarmMap(props: Props) {
             return;
         }
 
-        draw.setMode(props.drawMode === 'none' || props.drawMode === 'edit' ? 'static' : props.drawMode);
-        if (props.drawMode !== 'none') map.getCanvas().style.cursor = 'crosshair';
+        draw.setMode(props.drawMode === 'none' || props.drawMode === 'edit' || props.drawMode === 'drag' ? 'static' : props.drawMode);
+        if (props.drawMode !== 'none' && props.drawMode !== 'drag') map.getCanvas().style.cursor = 'crosshair';
     }, [ready, props.drawMode, props.editGeometry]);
 
     // Highlighted land unit

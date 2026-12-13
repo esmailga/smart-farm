@@ -131,7 +131,7 @@ class MapPresenter
             SQL, [$farm->id]);
 
         $plants = DB::select(<<<'SQL'
-            SELECT id, tag_code, status, land_unit_id, row_no, position_no,
+            SELECT id, tag_code, status, land_unit_id, row_no, position_no, planted_at, health_score,
                    ST_X(location) AS lon, ST_Y(location) AS lat
             FROM plants
             WHERE farm_id = ? AND deleted_at IS NULL AND location IS NOT NULL
@@ -169,6 +169,9 @@ class MapPresenter
                         'land_unit_id' => $p->land_unit_id,
                         'row' => $p->row_no,
                         'pos' => $p->position_no,
+                        // For the hover summary.
+                        'planted' => $p->planted_at ? substr((string) $p->planted_at, 0, 10) : null,
+                        'health' => $p->health_score,
                     ],
                 ], $plants),
             ],
