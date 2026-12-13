@@ -1,6 +1,6 @@
 # Smart Farm Management System — Architecture & Data Model Plan
 
-Status: **Draft v3 for approval** · Date: 2026-12-13
+Status: **Draft v4 for approval** · Date: 2026-12-13
 
 Target market: **Yemen** (Arabic-first, low/unstable connectivity, no data residency requirement).
 
@@ -206,12 +206,20 @@ Three levels so it scales (a tree can have thousands of fruits):
 - **Background**: sync on connectivity change, on app open, and periodically via `workmanager`. Manual "sync now" with progress.
 - Reference data (catalogue, products) synced as versioned bundles, in the user's language.
 
-## 9. Weather
+## 9. Weather (free providers only)
 
-- Provider abstraction (`WeatherProvider` interface). Default **Open-Meteo** (free for non-commercial; commercial plan needed for SaaS) with an alternative such as OpenWeather or Tomorrow.io; to be confirmed with you.
-- Hourly job per farm centroid: current conditions, 7–14 day forecast, history.
+Provider abstraction (`WeatherProvider` interface) so providers can be swapped. All three below are free, including for commercial use:
+
+| Use | Provider | Terms |
+|---|---|---|
+| Forecast (hourly, ~10 days) | **MET Norway Locationforecast API** (primary) | Free incl. commercial, data CC BY 4.0. Requires attribution in the UI, an identifying `User-Agent`, caching (respect `Expires`/`If-Modified-Since`) and staying under ~20 req/s per app. |
+| History & agro-climate (daily: temperature, rain, solar radiation, humidity, wind) | **NASA POWER API** | Free, public domain, global, designed for agriculture. |
+| Optional later | **Self-hosted Open-Meteo** (open source, Docker) | Free code (AGPL) + open data; only server cost. Used if we outgrow MET Norway limits. The hosted Open-Meteo API is *not* used, because its free tier is non-commercial only. |
+
+- Fetch per farm location (rounded coordinates so nearby farms share a cached response), hourly for forecasts, daily for history.
 - Derived: growing degree days, chill hours, evapotranspiration (ET0) for irrigation, spray windows (wind/rain), frost/heat alerts, disease-risk models (e.g. leaf wetness hours for fungal risk).
 - Each application/treatment log stores a weather snapshot.
+- Attribution ("Weather data from MET Norway / NASA POWER") shown on weather screens.
 
 ## 10. Satellite imagery (decided: free Sentinel-2)
 
@@ -279,6 +287,7 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 | Knowledge base | Global + per organisation. |
 | Agricultural doctor | One home organisation, can consult for others. |
 | Integrations now | Weather, image upload, satellite imagery. |
+| Weather | Free only: MET Norway (forecast) + NASA POWER (history), self-hosted Open-Meteo as fallback. |
 | Satellite analysis | Free Sentinel-2 with own processing worker. |
 | Languages | Arabic (default) + English, RTL. |
 | Billing | Per farm, feature packages, manual payments approved by platform admin. |
@@ -290,4 +299,3 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 ## 16. Open questions
 
 1. Hosting provider/region: suggestion is a European region (e.g. Frankfurt) for good latency to Yemen at low cost.
-2. Weather provider: Open-Meteo needs a paid plan for commercial use; alternatives to be compared before Phase 6.
