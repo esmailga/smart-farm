@@ -128,4 +128,29 @@ class LocalizationHttpTest extends TestCase
             ->assertSessionHasErrors('email');
         $this->assertGuest();
     }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function language_picked_on_the_sign_in_page_is_kept_after_signing_in(string $locale): void
+    {
+        $other = $locale === 'ar' ? 'en' : 'ar';
+        $user = User::factory()->create(['email' => 'picker@example.test', 'locale' => $other]);
+
+        $this->get("/login?lang={$locale}")->assertOk();
+        $this->post('/login', ['email' => 'picker@example.test', 'password' => 'password'])
+            ->assertRedirect('/dashboard');
+
+        $this->assertSame($locale, $user->fresh()->locale);
+        $this->get('/dashboard')->assertSee('lang="'.$locale.'"', false);
+    }
+
+    #[Test]
+    public function saved_language_is_used_when_none_is_picked_on_the_sign_in_page(): void
+    {
+        $user = User::factory()->create(['email' => 'saved@example.test', 'locale' => 'en']);
+
+        $this->post('/login', ['email' => 'saved@example.test', 'password' => 'password']);
+
+        $this->assertSame('en', $user->fresh()->locale);
+    }
 }

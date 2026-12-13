@@ -249,7 +249,7 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 - **Arabic is the default language** for the Yemen market.
 - Currencies: YER and USD.
 - Because connectivity is often limited, SMS alerts (in addition to push) and small sync payloads are priorities.
-- IBM Plex Sans Arabic, self-hosted in the web app (no font CDN), Hijri date display option, Arabic-Indic numerals option, per-user units (metric/imperial, feddan/dunam/hectare).
+- Almarai, self-hosted in the web app and the admin panels (no font CDN), Hijri date display option, Arabic-Indic numerals option, per-user units (metric/imperial, feddan/dunam/hectare).
 
 ## 12. Reports & analytics
 

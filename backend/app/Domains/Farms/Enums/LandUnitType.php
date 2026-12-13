@@ -34,6 +34,26 @@ enum LandUnitType: string implements HasLabel
         return $this === self::Row ? 'LineString' : 'Polygon';
     }
 
+    /**
+     * Suggested type for an area drawn inside one of this type, following the usual
+     * farm levels: field > block > section > bed. Null: no suggestion (uses Field).
+     */
+    public function childDefault(): ?self
+    {
+        return match ($this) {
+            self::Field => self::Block,
+            self::Block => self::Section,
+            self::Section, self::Greenhouse => self::Bed,
+            default => null,
+        };
+    }
+
+    /** Suggested type for a new area inside $parent (or directly on the farm). */
+    public static function defaultFor(?self $parent): self
+    {
+        return $parent?->childDefault() ?? self::Field;
+    }
+
     public function defaultColor(): string
     {
         return match ($this) {

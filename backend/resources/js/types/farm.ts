@@ -10,6 +10,8 @@ export interface Option {
 export interface LandUnitTypeOption extends Option {
     color: string;
     shape: 'Polygon' | 'LineString';
+    /** Suggested type for an area drawn inside one of this type. */
+    child_default: string;
 }
 
 export interface StatusOption extends Option {

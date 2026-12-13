@@ -37,24 +37,30 @@ final class PlanResourceSchema
                     ->options(['USD' => 'USD', 'YER' => 'YER', 'SAR' => 'SAR'])->default('USD')->required(),
                 Toggle::make('is_active')->label(__('fields.is_active'))->default(true),
             ]),
-            Section::make(__('sections.features'))->schema([
+            Section::make(__('sections.features'))->columnSpanFull()->schema([
                 Repeater::make('featureValues')
                     ->label(__('resources.feature.plural'))
                     ->relationship('featureValues')
-                    ->columns(3)
+                    ->columns(['default' => 1, 'md' => 4])
                     ->schema([
                         Select::make('feature_id')->label(__('resources.feature.singular'))
                             ->options(fn () => Feature::query()->orderBy('code')->get()
                                 ->mapWithKeys(fn (Feature $f) => [$f->id => $f->name.' ('.$f->code.')']))
-                            ->required()->searchable()->live()->distinct(),
+                            ->required()->searchable()->live()->distinct()->columnSpan(['md' => 2]),
                         Toggle::make('enabled')->label(__('fields.enabled'))->default(true),
                         TextInput::make('limit_value')->label(__('fields.limit_value'))->numeric()->minValue(0)
                             ->helperText(__('fields.limit_value_help'))
-                            ->visible(fn (Get $get): bool => Feature::query()->whereKey($get('feature_id'))
-                                ->value('type') === FeatureType::Limit->value),
+                            ->visible(fn (Get $get): bool => self::isLimit($get('feature_id'))),
                     ]),
             ]),
         ]);
+    }
+
+    /** Whether the chosen feature is a numeric limit (shows the limit field). */
+    public static function isLimit(mixed $featureId): bool
+    {
+        return filled($featureId)
+            && Feature::query()->whereKey($featureId)->where('type', FeatureType::Limit->value)->exists();
     }
 
     public static function table(Table $table): Table

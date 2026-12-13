@@ -26,6 +26,7 @@ class MapPresenter
                 'label' => $t->getLabel(),
                 'color' => $t->defaultColor(),
                 'shape' => $t->defaultShape(),
+                'child_default' => LandUnitType::defaultFor($t)->value,
             ], LandUnitType::cases()),
             'plant_statuses' => array_map(fn (PlantStatus $s) => [
                 'value' => $s->value,
