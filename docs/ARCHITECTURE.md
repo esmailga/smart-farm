@@ -1,6 +1,6 @@
 # Smart Farm Management System — Architecture & Data Model Plan
 
-Status: **Draft v4 for approval** · Date: 2026-12-13
+Status: **Draft v5 for approval** · Date: 2026-12-13
 
 Target market: **Yemen** (Arabic-first, low/unstable connectivity, no data residency requirement).
 
@@ -19,6 +19,7 @@ A multi-tenant SaaS that lets farms track everything, down to a single fruit on 
 - Weather APIs, photo uploads, satellite imagery (vegetation indices per field).
 - Arabic + English, full RTL.
 - Billing per farm with feature-based packages; payments handled manually and approved by the platform admin for now.
+- **Reports and analytics as a core product pillar**: standard reports in every base package, plus an **Advanced Analytics add-on** for deep analysis and computation on farm data.
 
 ## 2. Stack (versions checked 2026-12-13)
 
@@ -168,7 +169,7 @@ Three levels so it scales (a tree can have thousands of fruits):
 - `sensors` and `sensor_readings` (table design ready; IoT later).
 
 ### 6.11 Billing & packages
-- `packages` (Basic, Pro, Enterprise…), `package_features` (feature flags + limits: max plants, max users, imagery scenes/month, doctor module, fruit-level tracking, API access, custom roles).
+- `packages` (Basic, Pro, Enterprise…), `addons` (e.g. Advanced Analytics, extra crops, extra imagery), `subscription_addons` per farm, `package_features` (feature flags + limits: max plants, max users, imagery scenes/month, doctor module, fruit-level tracking, API access, custom roles).
 - `subscriptions` per **farm**; organisation is the billing account.
 - **Manual payments (launch)**:
   1. Org owner picks a package for a farm and gets an invoice (`invoices`, amount in YER and/or USD).
@@ -246,14 +247,67 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 - Because connectivity is often limited, SMS alerts (in addition to push) and small sync payloads are priorities.
 - Arabic-friendly fonts (e.g. IBM Plex Sans Arabic / Noto Kufi Arabic), Hijri date display option, Arabic-Indic numerals option, per-user units (metric/imperial, feddan/dunam/hectare).
 
-## 12. API & security
+## 12. Reports & analytics
+
+Reports and analytics are a main selling point, so data is captured from day one in a shape that can be analysed.
+
+### 12.1 Two tiers
+
+| Tier | Included in | Examples |
+|---|---|---|
+| **Standard reports** | Every base package | Plant/land-unit history; tasks done vs planned; fertilizer & pesticide applications (incl. PHI/REI compliance); inventory stock & consumption; health cases by status/condition; harvest by block/variety/season; costs by activity; weather summary; worker activity. Date/farm/section filters, charts, PDF & Excel export, Arabic & English. |
+| **Advanced Analytics add-on** (per farm) | Paid add-on | Fertilizer **effect analysis** (application → growth, health, fruit count, yield, per plant/row/variety, with control groups); yield per tree and per hectare, variance maps; **cost per kg** and profitability per block/crop; disease spread over time on the map and treatment effectiveness; NDVI vs yield and vs inputs; weather impact (GDD, chill hours, heat/frost) on yield; **yield forecasting**; water use efficiency; cross-farm **benchmarking** within an organisation; custom report builder; scheduled reports by email/WhatsApp-friendly PDF; raw data export / API. |
+
+### 12.2 Architecture
+
+```
+ OLTP tables (plants, events, applications, harvests, cases, costs, weather, imagery)
+        │  change events (sync_version / model events)
+        ▼
+ Queued ETL jobs (Horizon, incremental)
+        ▼
+ `analytics` schema in the same PostgreSQL (star schema)
+   facts: fact_applications, fact_measurements, fact_fruit_counts, fact_harvests,
+          fact_costs, fact_health_cases, fact_tasks, fact_weather_daily, fact_imagery_indices
+   dims:  dim_date, dim_season, dim_farm, dim_land_unit, dim_plant, dim_crop_variety,
+          dim_product, dim_condition, dim_user
+   + materialized views / summary tables (daily, per land unit, per season)
+        ▼
+ Report engine (Laravel)              Compute worker (Python: pandas, statsmodels, scikit-learn)
+   standard reports, caching,           effect analysis, forecasting, correlations,
+   exports, scheduling                  writes results back to analytics.* tables
+        ▼
+ Web app dashboards (React + Apache ECharts, RTL-capable) · Filament widgets · PDF/Excel
+```
+
+- **Same database first**: a separate `analytics` schema keeps reports fast and off the operational tables, with no extra infrastructure. Large tables (events, measurements, weather) are partitioned by month. A dedicated analytics store (e.g. TimescaleDB, ClickHouse or DuckDB) is only added if volume demands it; compatibility will be checked then.
+- **Python compute worker**: shares the service with the Sentinel-2 imagery worker (§10). Jobs are queued per farm, results stored and versioned so reports are reproducible.
+- **Report definitions** live in code (`app/Domains/Reports/...`), each with parameters, permissions, required feature flag, and output formats. `report_runs` caches results; heavy reports run in the background and notify when ready.
+- **Exports**: Excel via `openspout`; PDF rendered by headless Chromium (Gotenberg or Browsershot) because it handles Arabic shaping and RTL correctly. Exact packages are version-checked at implementation.
+- **Tenancy**: every fact row carries `organization_id` and `farm_id`; the same scoping and policies apply as in the app.
+
+### 12.3 Gating
+
+- Laravel Pennant features: `reports.standard` (all packages), `analytics.advanced` (add-on), plus limits (history depth, number of scheduled reports, forecast runs per month).
+- Without the add-on, advanced screens show a preview with a call to upgrade, so the add-on sells itself.
+- Data is collected for every farm regardless of package, so a farm that buys the add-on later gets analysis on its full history immediately.
+
+### 12.4 Data-quality rules that make analytics possible (enforced from Phase 0)
+
+- Store every quantity in a **canonical unit** (kg, L, m, m², °C) plus the originally entered value and unit.
+- All timestamps in UTC with the farm's timezone stored; every record linked to a **season**.
+- Every cost-bearing action (application, task, purchase, labour) records its cost, so cost per kg works without re-entry.
+- Catalogue-driven inputs (products, symptoms, conditions) instead of free text wherever possible.
+- Append-only event history (never overwrite the past), with the audit log.
+
+## 13. API & security
 
 - REST API v1 (JSON:API-style resources), Sanctum tokens for mobile, OpenAPI docs via Scribe.
 - Rate limits per tenant; per-package API access.
 - 2FA for owners/doctors, device management (revoke a lost phone), encrypted local DB on mobile (SQLCipher).
 - Backups, GDPR-style data export per organisation.
 
-## 13. Repository layout (monorepo)
+## 14. Repository layout (monorepo)
 
 ```
 /backend        Laravel 13 app (web app, Filament panels, API, sync)
@@ -263,11 +317,11 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 /infra          docker-compose, CI, deployment
 ```
 
-## 14. Phased roadmap
+## 15. Phased roadmap
 
 | Phase | Scope |
 |---|---|
-| **0. Foundations** | Repo, Docker, CI, Laravel + Postgres/PostGIS, tenancy, auth, roles, i18n/RTL skeleton, Filament admin + org panels. |
+| **0. Foundations** | Repo, Docker (local dev & testing), CI, Laravel + Postgres/PostGIS, tenancy, auth, roles, i18n/RTL skeleton, Filament admin + org panels. **Analytics groundwork**: canonical units, seasons, UUIDv7, sync_version, activity log, `analytics` schema skeleton, report engine skeleton, packages + add-ons model with Pennant flags. |
 | **1. Farm & map** | Farms, land unit hierarchy, map drawing, plant placement (single, grid generator, import), plant cards, QR tags. |
 | **2. Catalogue & operations** | Crops/varieties, products, inventory, tasks, plant events timeline, fertilization plans & applications. |
 | **3. Mobile MVP** | Flutter app: login, offline DB, sync engine, map with offline tiles, tasks, observations with photos, QR scan. |
@@ -275,11 +329,13 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 | **5. Fruit & harvest** | Fruit counts, sample fruit tracking, harvests, lots, yield reports. |
 | **6. Weather & imagery** | Weather provider, alerts, GDD/ET0; satellite indices, map overlays, alerts. |
 | **7. Billing & packages** | Packages, feature gating, per-farm subscriptions, invoices, manual payment approval. |
-| **8. Analytics** | Fertilizer effect analysis, cost per kg, dashboards, exports. |
+| **8. Advanced Analytics add-on** | Python compute worker, effect analysis, cost per kg, forecasting, benchmarking, custom report builder, scheduled reports. |
+
+**Standard reports ship with each phase** (e.g. Phase 2 ships inventory and application reports, Phase 4 health reports, Phase 5 harvest reports), not all at the end.
 
 (Billing can move earlier if you want paying pilots sooner.)
 
-## 15. Decisions so far
+## 16. Decisions so far
 
 | Question | Decision |
 |---|---|
@@ -287,6 +343,8 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 | Knowledge base | Global + per organisation. |
 | Agricultural doctor | One home organisation, can consult for others. |
 | Integrations now | Weather, image upload, satellite imagery. |
+| Reports & analytics | Standard reports in every package; Advanced Analytics as a per-farm add-on. |
+| Hosting | Deferred until launch; development and testing locally with Docker. |
 | Weather | Free only: MET Norway (forecast) + NASA POWER (history), self-hosted Open-Meteo as fallback. |
 | Satellite analysis | Free Sentinel-2 with own processing worker. |
 | Languages | Arabic (default) + English, RTL. |
@@ -296,6 +354,6 @@ Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to fie
 | Repository | `smart-farm`, private, monorepo. |
 | Market / hosting | Yemen, no data residency requirement. |
 
-## 16. Open questions
+## 17. Open questions
 
-1. Hosting provider/region: suggestion is a European region (e.g. Frankfurt) for good latency to Yemen at low cost.
+1. Which analyses matter most to you first in the Advanced Analytics add-on (e.g. fertilizer effect, cost per kg, yield forecast)?
