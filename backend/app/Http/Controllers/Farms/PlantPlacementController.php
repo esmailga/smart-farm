@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\LandUnitType;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
@@ -31,6 +32,7 @@ class PlantPlacementController extends Controller
         private readonly PlantPlacement $placement,
         private readonly MapPresenter $presenter,
         private readonly GeoJson $geo,
+        private readonly CropCatalogue $catalogue,
     ) {}
 
     public function grid(Request $request, Farm $farm, GridGenerator $grid): JsonResponse
@@ -47,8 +49,14 @@ class PlantPlacementController extends Controller
             'pattern' => ['nullable', Rule::in(GridGenerator::PATTERNS)],
             'create_rows' => ['sometimes', 'boolean'],
             'planted_at' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'crop_id' => ['nullable', 'uuid'],
+            'crop_variety_id' => ['nullable', 'uuid'],
+            'rootstock_id' => ['nullable', 'uuid'],
             'commit' => ['sometimes', 'boolean'],
         ]);
+
+        $crop = $this->catalogue->resolveSelection($farm->organization_id, $data['crop_id'] ?? null, $data['crop_variety_id'] ?? null, $data['rootstock_id'] ?? null);
+        $this->catalogue->assertCropAllowed($farm, $crop['crop_id']);
 
         $unit = null;
         if (! empty($data['land_unit_id'])) {
@@ -96,7 +104,7 @@ class PlantPlacementController extends Controller
             ]);
         }
 
-        $result = DB::transaction(function () use ($farm, $unit, $points, $data): array {
+        $result = DB::transaction(function () use ($farm, $unit, $points, $data, $crop): array {
             $rowUnits = [];
             if (($data['create_rows'] ?? false)) {
                 $rowUnits = $this->createRowUnits($farm, $unit, $points);
@@ -106,6 +114,7 @@ class PlantPlacementController extends Controller
                 ...$p,
                 'land_unit_id' => $rowUnits[$p['row_no']] ?? $unit?->id,
                 'planted_at' => $data['planted_at'] ?? null,
+                ...$crop,
             ], $points);
 
             return $this->placement->insert($farm, $rows, 'grid');
@@ -130,6 +139,7 @@ class PlantPlacementController extends Controller
         }
 
         $result = $importer->read($farm, $data['file']);
+        $this->catalogue->assertCropAllowed($farm, array_column($result['rows'], 'crop_id'), field: 'file');
         $badLines = count(array_unique(array_column($result['errors'], 'line')));
 
         if (! $request->boolean('commit')) {
@@ -162,8 +172,8 @@ class PlantPlacementController extends Controller
     {
         return response()->streamDownload(function (): void {
             echo "\xEF\xBB\xBF".implode(',', PlantImporter::TEMPLATE_COLUMNS)."\n";
-            echo "15.3547210,44.2066120,,1,1,healthy,2026-01-15,\n";
-            echo "15.3547480,44.2066650,,1,2,healthy,2026-01-15,\n";
+            echo "15.3547210,44.2066120,,1,1,healthy,2026-01-15,coffee,udaini,\n";
+            echo "15.3547480,44.2066650,,1,2,healthy,2026-01-15,coffee,udaini,\n";
         }, 'plants-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 

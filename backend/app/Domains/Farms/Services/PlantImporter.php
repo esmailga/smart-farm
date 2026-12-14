@@ -2,6 +2,7 @@
 
 namespace App\Domains\Farms\Services;
 
+use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Plant;
@@ -29,11 +30,16 @@ class PlantImporter
         'status' => ['status', 'الحالة'],
         'planted_at' => ['planted_at', 'planted', 'planting_date', 'تاريخ الزراعة'],
         'notes' => ['notes', 'note', 'description', 'name', 'ملاحظات', 'الوصف', 'الاسم'],
+        'crop' => ['crop', 'crop_code', 'species', 'المحصول', 'النوع'],
+        'variety' => ['variety', 'cultivar', 'الصنف'],
     ];
 
-    public const TEMPLATE_COLUMNS = ['latitude', 'longitude', 'tag_code', 'row_no', 'position_no', 'status', 'planted_at', 'notes'];
+    public const TEMPLATE_COLUMNS = ['latitude', 'longitude', 'tag_code', 'row_no', 'position_no', 'status', 'planted_at', 'crop', 'variety', 'notes'];
 
-    public function __construct(private readonly GeoFileReader $reader) {}
+    public function __construct(
+        private readonly GeoFileReader $reader,
+        private readonly CropCatalogue $catalogue,
+    ) {}
 
     /**
      * @return array{rows: list<array<string, mixed>>, errors: list<array{line: int, message: string}>, total: int}
@@ -204,6 +210,18 @@ class PlantImporter
                 }
             }
 
+            $crop = ['crop_id' => null, 'crop_variety_id' => null];
+            if (filled($v['crop'] ?? null)) {
+                $match = $this->catalogue->match($farm->organization_id, (string) $v['crop'], isset($v['variety']) ? (string) $v['variety'] : null);
+                if (is_string($match)) {
+                    $errors[] = ['line' => $line, 'message' => $match];
+                } else {
+                    $crop = $match;
+                }
+            } elseif (filled($v['variety'] ?? null)) {
+                $fail('crop_required_for_variety');
+            }
+
             if (count($errors) > $before) {
                 continue;
             }
@@ -217,6 +235,7 @@ class PlantImporter
                 'position_no' => $numbers['position_no'],
                 'status' => $status,
                 'planted_at' => $plantedAt,
+                ...$crop,
                 'notes' => filled($v['notes'] ?? null) ? mb_substr((string) $v['notes'], 0, 2000) : null,
             ];
         }

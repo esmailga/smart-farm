@@ -52,7 +52,9 @@ class PlantPlacement
     }
 
     /**
-     * @param  list<array{longitude: float, latitude: float, tag_code?: string|null, land_unit_id?: string|null,
+     * Crop ids must already be checked (CropCatalogue) by the caller.
+     *
+     * @param  list<array{longitude: float, latitude: float, tag_code?: string|null, land_unit_id?: string|null, crop_id?: string|null, crop_variety_id?: string|null, rootstock_id?: string|null,
      *     row_no?: int|null, position_no?: int|null, status?: string|null, planted_at?: string|null, notes?: string|null}>  $rows
      * @return array{batch_id: string, count: int}
      */
@@ -83,6 +85,9 @@ class PlantPlacement
                         'organization_id' => $farm->organization_id,
                         'farm_id' => $farm->getKey(),
                         'land_unit_id' => $row['land_unit_id'] ?? $defaultLandUnitId,
+                        'crop_id' => $row['crop_id'] ?? null,
+                        'crop_variety_id' => $row['crop_variety_id'] ?? null,
+                        'rootstock_id' => $row['rootstock_id'] ?? null,
                         'tag_code' => blank($row['tag_code'] ?? null) ? array_shift($codes) : TagCodeGenerator::normalize($row['tag_code']),
                         // Floats only (cast above), so the expression cannot carry user text.
                         'location' => DB::raw(sprintf('ST_SetSRID(ST_MakePoint(%.8F, %.8F), 4326)', $lon, $lat)),

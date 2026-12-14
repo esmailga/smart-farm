@@ -31,4 +31,12 @@ return [
     'import_bad_date' => 'تاريخ الزراعة ":value" يجب أن يُكتب بالصيغة YYYY-MM-DD.',
     'import_bad_number' => '":value" ليس رقم صف أو موقع صحيحًا.',
     'import_has_errors' => 'في الملف :count سطرًا فيها أخطاء. صحّحها أو اختر تخطيها.',
+    'catalogue_reset_confirm' => 'تُحذف تعديلاتك على هذا العنصر وتظهر نسخة المنصة مرة أخرى. تبقى النباتات مرتبطة به.',
+    'catalogue_in_use' => 'توجد نباتات تستخدم هذا العنصر. قم بإخفائه بدلاً من حذفه.',
+    'crop_required_for_variety' => 'اختر المحصول أولاً.',
+    'crop_unknown' => 'هذا المحصول غير متاح.',
+    'crop_part_mismatch' => 'هذا الاختيار لا يتبع المحصول المحدد.',
+    'crop_limit_reached' => 'باقة هذه المزرعة تسمح بـ :limit محاصيل مختلفة.',
+    'import_unknown_crop' => 'محصول غير معروف ":value".',
+    'import_unknown_variety' => 'صنف غير معروف ":value" للمحصول :crop.',
 ];

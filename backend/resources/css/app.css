@@ -52,6 +52,18 @@
     height: 8px;
     border-radius: 9999px;
 }
+.plant-summary-crop {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    font-weight: 600;
+}
+.plant-summary-crop img {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
 .plant-summary dl {
     display: grid;
     grid-template-columns: auto 1fr;

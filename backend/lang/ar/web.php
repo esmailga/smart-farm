@@ -179,7 +179,7 @@ return [
         'plants_intro' => 'ملف CSV فيه نبتة في كل سطر، أو نقاط ملف GeoJSON أو KML أو KMZ (مثلًا من Google Earth أو تطبيق GPS).',
         'areas_intro' => 'تتحول الأشكال في ملف GeoJSON أو KML أو KMZ إلى مساحات، وتؤخذ الأسماء من الملف.',
         'template' => 'نزّل نموذج CSV',
-        'columns' => 'الأعمدة: latitude و longitude و tag_code و row_no و position_no و status و planted_at (YYYY-MM-DD) و notes. تُقبل أسماء الأعمدة بالعربية أيضًا.',
+        'columns' => 'الأعمدة: latitude و longitude و tag_code و row_no و position_no و status و planted_at (YYYY-MM-DD) و crop و variety و notes. يقبل المحصول والصنف الرمز أو الاسم بالعربية أو الإنجليزية. تُقبل أسماء الأعمدة بالعربية أيضًا.',
         'choose_file' => 'اختر ملفًا',
         'no_file' => 'لم تختر ملفًا بعد',
         'file' => 'الملف',
@@ -206,6 +206,8 @@ return [
         'status_changed' => 'تم تغيير حالة :count نبتة.',
         'moved' => 'تم نقل :count نبتة.',
         'deleted' => 'تم حذف :count نبتة.',
+        'set_crop' => 'تغيير المحصول إلى…',
+        'crop_changed' => 'تم تغيير المحصول لـ :count نبتة.',
     ],
     'labels' => [
         'title' => 'البطاقات · :farm',
@@ -217,5 +219,15 @@ return [
         'print' => 'اطبع',
         'back' => '‹ العودة إلى الخريطة',
         'row_position' => 'الصف :row · الموقع :position',
+    ],
+    'crop' => [
+        'crop' => 'المحصول',
+        'no_crop' => 'بدون محصول',
+        'none_available' => 'لا توجد محاصيل في الدليل بعد.',
+        'variety' => 'الصنف',
+        'any_variety' => 'غير محدد',
+        'no_varieties' => 'لا توجد أصناف مسجلة',
+        'rootstock' => 'الأصل',
+        'no_rootstock' => 'غير محدد',
     ],
 ];

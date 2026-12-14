@@ -24,6 +24,7 @@ enum Permission: string implements HasLabel
     case PrescriptionsSign = 'prescriptions.sign';
     case ActivityView = 'activity.view';
     case UnitsManage = 'units.manage';
+    case CatalogueManage = 'catalogue.manage';
 
     public static function translationKey(): string
     {

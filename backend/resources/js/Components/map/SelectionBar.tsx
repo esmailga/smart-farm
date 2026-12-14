@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { formatNumber } from '../../lib/format';
 import { http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
-import type { LandUnit, StatusOption } from '../../types/farm';
+import type { CropOption, CropSelection, LandUnit, StatusOption } from '../../types/farm';
+import { CompactCropPicker, EMPTY_CROP } from '../CropFields';
 import { Button } from '../ui';
 
 interface Props {
     ids: string[];
     units: LandUnit[];
     statuses: StatusOption[];
+    crops: CropOption[];
     canEdit: boolean;
     bulkUrl: string;
     labelsUrl: string;
@@ -18,10 +20,11 @@ interface Props {
 }
 
 /** Actions for plants chosen by drawing around them. */
-export default function SelectionBar({ ids, units, statuses, canEdit, bulkUrl, labelsUrl, onClear, onDone, onError }: Props) {
+export default function SelectionBar({ ids, units, statuses, crops, canEdit, bulkUrl, labelsUrl, onClear, onDone, onError }: Props) {
     const { t, locale } = useTranslation();
     const [status, setStatus] = useState('');
     const [unitId, setUnitId] = useState('');
+    const [crop, setCrop] = useState<CropSelection>(EMPTY_CROP);
     const [confirming, setConfirming] = useState(false);
     const [busy, setBusy] = useState(false);
     const count = formatNumber(ids.length, locale);
@@ -74,6 +77,14 @@ export default function SelectionBar({ ids, units, statuses, canEdit, bulkUrl, l
                         <Button disabled={!unitId || busy} onClick={() => run({ action: 'land_unit', land_unit_id: unitId }, t('selection.moved', { count }))}>
                             {t('selection.apply')}
                         </Button>
+                        {crops.length > 0 && (
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                                <CompactCropPicker crops={crops} value={crop} onChange={setCrop} noneLabel={t('selection.set_crop')} />
+                                <Button disabled={!crop.crop_id || busy} onClick={() => run({ action: 'crop', ...crop }, t('selection.crop_changed', { count }))}>
+                                    {t('selection.apply')}
+                                </Button>
+                            </span>
+                        )}
                         {confirming ? (
                             <Button variant="danger" disabled={busy} onClick={() => run({ action: 'delete' }, t('selection.deleted', { count }))}>
                                 {t('selection.confirm_delete', { count })}

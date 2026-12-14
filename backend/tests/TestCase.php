@@ -13,6 +13,7 @@ use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 use Database\Seeders\AccessSeeder;
 use Database\Seeders\BillingSeeder;
+use Database\Seeders\CropCatalogueSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -30,7 +31,7 @@ abstract class TestCase extends BaseTestCase
 
     protected function seedReferenceData(): void
     {
-        $this->seed([ReferenceDataSeeder::class, AccessSeeder::class, BillingSeeder::class]);
+        $this->seed([ReferenceDataSeeder::class, AccessSeeder::class, BillingSeeder::class, CropCatalogueSeeder::class]);
     }
 
     protected function memberOf(Organization $organization, Role $role, array $attributes = [], array $membership = []): User

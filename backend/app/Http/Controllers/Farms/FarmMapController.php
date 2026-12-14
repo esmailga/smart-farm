@@ -37,7 +37,7 @@ class FarmMapController extends Controller
             'tree' => $hierarchy->tree($units),
             'bounds' => $presenter->bounds($farm),
             'options' => [
-                ...$presenter->options(),
+                ...$presenter->options($farm->organization_id),
                 'grid_patterns' => array_map(fn (string $p) => ['value' => $p, 'label' => __('web.grid.patterns.'.$p)], GridGenerator::PATTERNS),
                 'import_extensions' => PlantImporter::EXTENSIONS,
                 'max_batch' => PlantPlacement::MAX_BATCH,

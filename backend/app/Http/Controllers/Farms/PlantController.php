@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
@@ -31,6 +32,7 @@ class PlantController extends Controller
         private readonly MapPresenter $presenter,
         private readonly PlantPlacement $placement,
         private readonly GeoJson $geo,
+        private readonly CropCatalogue $catalogue,
     ) {}
 
     /** The plant card as a full page (also where a scanned QR tag lands). */
@@ -124,7 +126,7 @@ class PlantController extends Controller
         return response()->json(['moved' => $this->placement->move($farm, array_values($data['positions']))]);
     }
 
-    /** Change status / land unit of, or delete, many plants at once. */
+    /** Change status, land unit or crop of, or delete, many plants at once. */
     public function bulk(Request $request, Farm $farm): JsonResponse
     {
         Gate::authorize('update', $farm);
@@ -132,24 +134,34 @@ class PlantController extends Controller
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:'.PlantPlacement::MAX_BATCH],
             'ids.*' => ['uuid'],
-            'action' => ['required', Rule::in(['status', 'land_unit', 'delete'])],
+            'action' => ['required', Rule::in(['status', 'land_unit', 'crop', 'delete'])],
             'status' => ['required_if:action,status', 'nullable', Rule::enum(PlantStatus::class)],
             'land_unit_id' => ['nullable', 'uuid', $this->unitOfFarm($farm)],
+            'crop_id' => ['required_if:action,crop', 'nullable', 'uuid'],
+            'crop_variety_id' => ['nullable', 'uuid'],
+            'rootstock_id' => ['nullable', 'uuid'],
         ]);
+
+        $crop = [];
+        if ($data['action'] === 'crop') {
+            $crop = $this->catalogue->resolveSelection($farm->organization_id, $data['crop_id'], $data['crop_variety_id'] ?? null, $data['rootstock_id'] ?? null);
+            $this->catalogue->assertCropAllowed($farm, $crop['crop_id'], $data['ids']);
+        }
 
         $query = Plant::query()->where('farm_id', $farm->id)->whereIn('id', $data['ids']);
 
-        $count = DB::transaction(function () use ($query, $data, $farm): int {
+        $count = DB::transaction(function () use ($query, $data, $farm, $crop): int {
             $count = match ($data['action']) {
                 'delete' => $query->update(['deleted_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
                 'status' => $query->update(['status' => $data['status'], 'updated_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
                 'land_unit' => $query->update(['land_unit_id' => $data['land_unit_id'] ?? null, 'updated_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
+                'crop' => $query->update([...$crop, 'updated_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
             };
 
             activity('model')
                 ->performedOn($farm)
                 ->causedBy(auth()->user())
-                ->withProperties(['action' => $data['action'], 'ids' => $data['ids'], 'status' => $data['status'] ?? null, 'land_unit_id' => $data['land_unit_id'] ?? null])
+                ->withProperties(['action' => $data['action'], 'ids' => $data['ids'], 'status' => $data['status'] ?? null, 'land_unit_id' => $data['land_unit_id'] ?? null, ...$crop])
                 ->event('plants_bulk_'.$data['action'])
                 ->log('plants_bulk_'.$data['action']);
 
@@ -230,7 +242,12 @@ class PlantController extends Controller
             'canopy_diameter_cm' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
             'trunk_circumference_cm' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'crop_id' => ['sometimes', 'nullable', 'uuid'],
+            'crop_variety_id' => ['sometimes', 'nullable', 'uuid'],
+            'rootstock_id' => ['sometimes', 'nullable', 'uuid'],
         ]);
+
+        $data = $this->withCrop($data, $farm, $plant);
 
         // A tag cannot be cleared: an empty value keeps the current (or a generated) tag.
         if (array_key_exists('tag_code', $data) && blank($data['tag_code'])) {
@@ -255,6 +272,42 @@ class PlantController extends Controller
         unset($data['longitude'], $data['latitude']);
 
         return $data;
+    }
+
+    /**
+     * Checks the crop, variety and rootstock together. Changing the crop clears a
+     * variety or rootstock that is not sent again. A plant keeps a hidden item it
+     * already has.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withCrop(array $data, Farm $farm, ?Plant $plant): array
+    {
+        $fields = ['crop_id', 'crop_variety_id', 'rootstock_id'];
+        if (! array_intersect($fields, array_keys($data))) {
+            return $data;
+        }
+
+        $cropChanged = array_key_exists('crop_id', $data) && $data['crop_id'] !== $plant?->crop_id;
+        $current = fn (string $field) => $cropChanged ? null : $plant?->getAttribute($field);
+        $selection = [
+            'crop_id' => array_key_exists('crop_id', $data) ? $data['crop_id'] : $plant?->crop_id,
+            'crop_variety_id' => array_key_exists('crop_variety_id', $data) ? $data['crop_variety_id'] : $current('crop_variety_id'),
+            'rootstock_id' => array_key_exists('rootstock_id', $data) ? $data['rootstock_id'] : $current('rootstock_id'),
+        ];
+
+        $unchanged = $plant !== null && $selection === [
+            'crop_id' => $plant->crop_id, 'crop_variety_id' => $plant->crop_variety_id, 'rootstock_id' => $plant->rootstock_id,
+        ];
+        $resolved = $this->catalogue->resolveSelection(
+            $farm->organization_id, $selection['crop_id'], $selection['crop_variety_id'], $selection['rootstock_id'], allowHidden: $unchanged,
+        );
+        if ($cropChanged) {
+            $this->catalogue->assertCropAllowed($farm, $resolved['crop_id'], $plant ? [$plant->id] : []);
+        }
+
+        return [...$data, ...$resolved];
     }
 
     private function unitOfFarm(Farm $farm): Exists

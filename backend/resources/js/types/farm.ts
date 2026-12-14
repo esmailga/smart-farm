@@ -18,7 +18,29 @@ export interface StatusOption extends Option {
     color: string;
 }
 
+export interface CatalogueItem {
+    id: string;
+    name: string;
+    /** Hidden items are kept for plants that already use them, but not offered. */
+    active: boolean;
+}
+
+export interface CropOption extends CatalogueItem {
+    code: string;
+    category: string;
+    image_url: string | null;
+    varieties: CatalogueItem[];
+    rootstocks: CatalogueItem[];
+}
+
+export interface CropSelection {
+    crop_id: string | null;
+    crop_variety_id: string | null;
+    rootstock_id: string | null;
+}
+
 export interface MapOptions {
+    crops: CropOption[];
     land_unit_types: LandUnitTypeOption[];
     plant_statuses: StatusOption[];
     grid_patterns: Option[];
@@ -53,6 +75,12 @@ export interface Plant {
     status_label: string;
     status_color: string;
     land_unit_id: string | null;
+    crop_id: string | null;
+    crop_variety_id: string | null;
+    rootstock_id: string | null;
+    crop: { id: string; code: string; name: string; image_url: string | null } | null;
+    variety_name: string | null;
+    rootstock_name: string | null;
     land_unit_path: { id: string; name: string; type: string }[];
     longitude: number | null;
     latitude: number | null;
@@ -91,6 +119,8 @@ export interface PlantFeatureProperties {
     status: string;
     color: string;
     land_unit_id: string | null;
+    crop: string | null;
+    variety: string | null;
     row: number | null;
     pos: number | null;
     planted: string | null;

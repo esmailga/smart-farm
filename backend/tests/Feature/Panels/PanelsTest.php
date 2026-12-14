@@ -4,6 +4,7 @@ namespace Tests\Feature\Panels;
 
 use App\Domains\Access\Enums\Role;
 use App\Domains\Billing\Models\Package;
+use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\FarmResource\Pages\CreateFarm;
 use App\Filament\Org\Resources\SeasonResource\Pages\CreateSeason;
@@ -52,6 +53,7 @@ class PanelsTest extends TestCase
             '/admin/units', '/admin/units/create',
             '/admin/unit-overrides', '/admin/unit-overrides/create',
             '/admin/activities', "/admin/activities/{$activity->id}",
+            '/admin/crops', '/admin/crops/create', '/admin/crops/'.Crop::query()->where('code', 'coffee')->value('id').'/edit',
         ];
 
         foreach ($urls as $url) {
@@ -76,6 +78,9 @@ class PanelsTest extends TestCase
             "{$base}/memberships",
             "{$base}/unit-overrides", "{$base}/unit-overrides/create",
             "{$base}/activities",
+            "{$base}/crops", "{$base}/crops/create",
+            "{$base}/crop-varieties", "{$base}/crop-varieties/create",
+            "{$base}/rootstocks", "{$base}/rootstocks/create",
         ];
 
         foreach ($urls as $url) {

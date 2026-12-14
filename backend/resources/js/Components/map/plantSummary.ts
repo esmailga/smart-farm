@@ -1,5 +1,6 @@
 import { formatDate, formatNumber } from '../../lib/format';
-import type { PlantFeatureProperties, StatusOption } from '../../types/farm';
+import { cropArtworkUrl } from '../../lib/crops';
+import type { CropOption, PlantFeatureProperties, StatusOption } from '../../types/farm';
 
 type Translate = (key: string, replacements?: Record<string, string | number>) => string;
 
@@ -7,6 +8,7 @@ interface Context {
     t: Translate;
     locale: string;
     statuses: StatusOption[];
+    crops: Record<string, CropOption>;
     unitName: (id: string | null) => string | null;
 }
 
@@ -14,7 +16,7 @@ interface Context {
  * The small box shown when hovering a plant on the map. Built with DOM nodes and
  * textContent only, so names and notes from the database are never read as HTML.
  */
-export function plantSummary(plant: PlantFeatureProperties, { t, locale, statuses, unitName }: Context): HTMLElement {
+export function plantSummary(plant: PlantFeatureProperties, { t, locale, statuses, crops, unitName }: Context): HTMLElement {
     const box = document.createElement('div');
     box.className = 'plant-summary';
 
@@ -30,6 +32,26 @@ export function plantSummary(plant: PlantFeatureProperties, { t, locale, statuse
     status.append(dot, statuses.find((s) => s.value === plant.status)?.label ?? plant.status);
     head.append(tag, status);
     box.append(head);
+
+    const crop = plant.crop ? crops[plant.crop] : undefined;
+    if (crop) {
+        const line = document.createElement('div');
+        line.className = 'plant-summary-crop';
+        const icon = document.createElement('img');
+        icon.src = crop.image_url || cropArtworkUrl(crop.code);
+        icon.onerror = () => {
+            icon.onerror = null;
+            icon.src = cropArtworkUrl(null);
+        };
+        icon.alt = '';
+        icon.width = 28;
+        icon.height = 28;
+        const name = document.createElement('bdi');
+        const variety = plant.variety ? crop.varieties.find((v) => v.id === plant.variety)?.name : undefined;
+        name.textContent = variety ? `${crop.name} · ${variety}` : crop.name;
+        line.append(icon, name);
+        box.append(line);
+    }
 
     // Map tiles drop null properties, so missing values arrive as undefined: test with != null.
     const rows: [string, string | null][] = [

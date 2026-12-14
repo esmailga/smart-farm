@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
-import type { Geometry, LandUnit, Option } from '../../types/farm';
+import type { CropOption, CropSelection, Geometry, LandUnit, Option } from '../../types/farm';
+import CropFields, { EMPTY_CROP } from '../CropFields';
 import { Alert, Button, Modal, SelectField, TextField } from '../ui';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
     /** ...or a polygon drawn just for the grid. */
     geometry: Geometry | null;
     patterns: Option[];
+    crops: CropOption[];
     url: string;
     onPreview: (points: [number, number][] | null) => void;
     onClose: () => void;
@@ -19,9 +21,10 @@ interface Props {
 }
 
 /** Plants a whole orchard from row and tree spacing. Shows a preview on the map before saving. */
-export default function GridDialog({ open, unit, geometry, patterns, url, onPreview, onClose, onSaved }: Props) {
+export default function GridDialog({ open, unit, geometry, patterns, crops, url, onPreview, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
     const [data, setData] = useState({ row_spacing: '6', plant_spacing: '5', bearing: '0', margin: '2', pattern: 'rectangular', create_rows: true, planted_at: '' });
+    const [crop, setCrop] = useState<CropSelection>(EMPTY_CROP);
     const [preview, setPreview] = useState<{ count: number; rows: number } | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failed, setFailed] = useState<string | null>(null);
@@ -42,6 +45,7 @@ export default function GridDialog({ open, unit, geometry, patterns, url, onPrev
         pattern: data.pattern,
         create_rows: data.create_rows,
         planted_at: data.planted_at || null,
+        ...crop,
         commit,
     });
 
@@ -108,6 +112,7 @@ export default function GridDialog({ open, unit, geometry, patterns, url, onPrev
                     </option>
                 ))}
             </SelectField>
+            <CropFields crops={crops} value={crop} onChange={setCrop} errors={errors} />
             <TextField label={t('plant.planted_at')} type="date" value={data.planted_at} onChange={(e) => change('planted_at', e.target.value)} error={errors.planted_at} />
             <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={data.create_rows} onChange={(e) => change('create_rows', e.target.checked)} />

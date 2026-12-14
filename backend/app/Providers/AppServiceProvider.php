@@ -6,6 +6,11 @@ use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Enums\FeatureType;
 use App\Domains\Billing\Services\Entitlements;
+use App\Domains\Catalogue\Models\Crop;
+use App\Domains\Catalogue\Models\CropVariety;
+use App\Domains\Catalogue\Models\Rootstock;
+use App\Domains\Catalogue\Policies\CatalogueItemPolicy;
+use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
@@ -41,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(Entitlements::class);
         $this->app->scoped(UnitConverter::class);
+        $this->app->scoped(CropCatalogue::class);
         $this->app->singleton(AccessManager::class);
         $this->app->singleton(ReportRegistry::class, function (): ReportRegistry {
             $registry = new ReportRegistry;
@@ -61,6 +67,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Plant::class, PlantPolicy::class);
         Gate::policy(Membership::class, MembershipPolicy::class);
         Gate::policy(UnitOverride::class, UnitOverridePolicy::class);
+        Gate::policy(Crop::class, CatalogueItemPolicy::class);
+        Gate::policy(CropVariety::class, CatalogueItemPolicy::class);
+        Gate::policy(Rootstock::class, CatalogueItemPolicy::class);
 
         // UUID route parameters: a malformed id is a 404, not a database error.
         foreach (['farm', 'plant', 'landUnit'] as $parameter) {
@@ -98,13 +107,14 @@ class AppServiceProvider extends ServiceProvider
 
             $organizationId = tenancy()->initialized ? tenant()->getTenantKey() : null;
             if ($subject instanceof Model) {
-                $organizationId = $subject->getAttribute('organization_id') ?? $organizationId;
+                // Read raw attributes: not every model has these columns (strict mode throws on missing ones).
+                $organizationId = $subject->getAttributes()['organization_id'] ?? $organizationId;
                 if ($subject instanceof Organization) {
                     $organizationId = $subject->getKey();
                 }
                 $activity->setAttribute('farm_id', $subject instanceof Farm
                     ? $subject->getKey()
-                    : $subject->getAttribute('farm_id'));
+                    : ($subject->getAttributes()['farm_id'] ?? null));
             }
 
             $activity->setAttribute('organization_id', $organizationId);

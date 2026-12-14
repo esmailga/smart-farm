@@ -31,4 +31,12 @@ return [
     'import_bad_date' => 'Planting date ":value" must be written as YYYY-MM-DD.',
     'import_bad_number' => '":value" is not a valid row or position number.',
     'import_has_errors' => 'The file has :count rows with errors. Fix them or choose to skip them.',
+    'catalogue_reset_confirm' => 'Your changes to this item are removed and the platform version is shown again. Plants keep it.',
+    'catalogue_in_use' => 'Plants use this item. Hide it instead of deleting it.',
+    'crop_required_for_variety' => 'Choose the crop first.',
+    'crop_unknown' => 'This crop is not available.',
+    'crop_part_mismatch' => 'This choice does not belong to the selected crop.',
+    'crop_limit_reached' => 'This farm\'s package allows :limit different crops.',
+    'import_unknown_crop' => 'Unknown crop ":value".',
+    'import_unknown_variety' => 'Unknown variety ":value" for :crop.',
 ];
