@@ -67,4 +67,6 @@ return [
     'stage_not_of_crop' => 'This stage does not belong to the chosen crop.',
     'calendar_farm_not_allowed' => 'You can\'t set the calendar for this farm.',
     'saved' => 'Saved.',
+    'note_empty' => 'Write a note or add a photo.',
+    'photo_upload_failed' => 'The photo could not be saved. Try again.',
 ];
