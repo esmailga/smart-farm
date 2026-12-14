@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/plants', [PlantController::class, 'store'])->name('plants.store');
             Route::post('/plants/select', [PlantController::class, 'select'])->name('plants.select');
             Route::post('/plants/bulk', [PlantController::class, 'bulk'])->name('plants.bulk');
+            Route::post('/plants/move', [PlantController::class, 'move'])->name('plants.move');
             Route::post('/plants/grid', [PlantPlacementController::class, 'grid'])->name('plants.grid');
             Route::post('/plants/import', [PlantPlacementController::class, 'import'])->name('plants.import');
             Route::get('/plants/import/template', [PlantPlacementController::class, 'template'])->name('plants.import-template');

@@ -14,6 +14,7 @@ return [
         'plants_bulk_status' => 'تغيير حالة نباتات بالجملة',
         'plants_bulk_land_unit' => 'نقل نباتات بالجملة',
         'plants_bulk_delete' => 'حذف نباتات بالجملة',
+        'plants_moved' => 'تعديل مواقع نباتات على الخريطة',
     ],
     'channels' => [
         'web' => 'الويب',

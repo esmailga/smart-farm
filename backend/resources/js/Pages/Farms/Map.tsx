@@ -7,6 +7,7 @@ import LandUnitForm from '../../Components/map/LandUnitForm';
 import LandUnitTree from '../../Components/map/LandUnitTree';
 import PlantDetails from '../../Components/map/PlantDetails';
 import PlantForm from '../../Components/map/PlantForm';
+import { plantSummary } from '../../Components/map/plantSummary';
 import SelectionBar from '../../Components/map/SelectionBar';
 import { Alert, Button } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
@@ -14,7 +15,7 @@ import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
-import type { Bounds, Geometry, LandUnit, MapConfig, MapFeatures, MapOptions, Plant, TreeNode } from '../../types/farm';
+import type { Bounds, Geometry, LandUnit, MapConfig, MapFeatures, MapOptions, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
 
 interface Props {
     farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null };
@@ -25,7 +26,7 @@ interface Props {
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
     can: { edit: boolean };
-    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms', string>;
+    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms', string>;
 }
 
 /** What the next click on the map is for. */
@@ -37,7 +38,8 @@ type Task =
     | { kind: 'add-plants' }
     | { kind: 'move-plant'; plantId: string }
     | { kind: 'grid-area' }
-    | { kind: 'select' };
+    | { kind: 'select' }
+    | { kind: 'move-plants' };
 
 function geometryBounds(geometry: Geometry): Bounds {
     const coords: number[][] = [];
@@ -99,6 +101,11 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
 
     const unitsById = useMemo(() => Object.fromEntries(landUnits.map((u) => [u.id, u])), [landUnits]);
     const selectedUnit = selectedUnitId ? (unitsById[selectedUnitId] ?? null) : null;
+    const describePlant = useCallback(
+        (plant: PlantFeatureProperties) =>
+            plantSummary(plant, { t, locale, statuses: options.plant_statuses, unitName: (id) => (id ? (unitsById[id]?.name ?? null) : null) }),
+        [t, locale, options.plant_statuses, unitsById],
+    );
     const unitGeometry = useCallback((id: string) => features?.land_units.features.find((f) => f.properties.id === id)?.geometry ?? null, [features]);
 
     const loadFeatures = useCallback(async () => {
@@ -263,6 +270,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
         'move-plant': 'point',
         'grid-area': 'polygon',
         select: 'polygon',
+        'move-plants': 'drag',
     }[task.kind] as DrawMode;
 
     const editGeometry = task.kind === 'edit-shape' ? unitGeometry(task.unitId) : null;
@@ -276,6 +284,18 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
         'move-plant': t('map.help.move_plant'),
         'grid-area': t('map.help.grid_area'),
         select: t('map.help.select'),
+        'move-plants': t('map.help.move_plants'),
+    };
+
+    // Plants dragged in "Move plants" mode: saved straight away.
+    const onPlantsMoved = async (positions: { id: string; longitude: number; latitude: number }[]) => {
+        try {
+            const { moved } = await http.post<{ moved: number }>(urls.plants_move, { positions });
+            setNotice({ tone: 'success', text: t('map.plants_moved', { count: formatNumber(moved, locale) }) });
+        } catch (error) {
+            fail(error);
+        }
+        await refresh();
     };
 
     const startTask = (next: Task) => {
@@ -312,6 +332,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                             <Button onClick={() => startTask({ kind: 'grid-area' })}>{t('map.tools.grid')}</Button>
                             <Button onClick={() => setImportOpen(true)}>{t('map.tools.import')}</Button>
                             <Button onClick={() => startTask({ kind: 'select' })}>{t('map.tools.select')}</Button>
+                            <Button onClick={() => startTask({ kind: 'move-plants' })}>{t('map.tools.move_plants')}</Button>
                         </div>
                     )}
 
@@ -477,6 +498,8 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                         onEditChange={setEditedShape}
                         onPlantClick={openPlant}
                         onUnitClick={selectUnit}
+                        describePlant={describePlant}
+                        onPlantsMoved={onPlantsMoved}
                     />
 
                     {task.kind !== 'browse' && (
@@ -487,7 +510,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                                     {t('common.save')}
                                 </Button>
                             )}
-                            <Button onClick={() => startTask({ kind: 'browse' })}>{task.kind === 'add-plants' ? t('common.done') : t('common.cancel')}</Button>
+                            <Button onClick={() => startTask({ kind: 'browse' })}>{task.kind === 'add-plants' || task.kind === 'move-plants' ? t('common.done') : t('common.cancel')}</Button>
                         </div>
                     )}
 
@@ -525,7 +548,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                     )}
 
                     {(notice || loadError) && (
-                        <div className="absolute inset-x-0 bottom-20 z-20 mx-auto w-fit max-w-[90%]">
+                        <div className={`absolute inset-x-0 z-20 mx-auto w-fit max-w-[90%] ${selectedIds.length > 0 ? 'bottom-40' : 'bottom-20'}`}>
                             {loadError ? <Alert>{t('map.load_failed')}</Alert> : notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
                         </div>
                     )}

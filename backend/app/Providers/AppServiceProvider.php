@@ -23,6 +23,7 @@ use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Tenancy\Policies\MembershipPolicy;
 use App\Models\User;
+use App\Support\Localization\Locales;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -129,7 +130,16 @@ class AppServiceProvider extends ServiceProvider
     {
         Event::listen(Login::class, function (Login $event): void {
             if ($event->user instanceof User) {
-                $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
+                $attributes = ['last_login_at' => now()];
+
+                // A language picked on the sign-in page (?lang=) wins over the saved one
+                // and becomes the account's language.
+                $picked = request()->hasSession() ? request()->session()->get('locale') : null;
+                if (is_string($picked) && Locales::isSupported($picked)) {
+                    $attributes['locale'] = $picked;
+                }
+
+                $event->user->forceFill($attributes)->saveQuietly();
                 activity('auth')->causedBy($event->user)->event('login')->log('login');
             }
         });

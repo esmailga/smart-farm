@@ -59,6 +59,7 @@ class FarmMapController extends Controller
                 'plants' => route('farms.plants.store', $farm),
                 'plants_select' => route('farms.plants.select', $farm),
                 'plants_bulk' => route('farms.plants.bulk', $farm),
+                'plants_move' => route('farms.plants.move', $farm),
                 'grid' => route('farms.plants.grid', $farm),
                 'import' => route('farms.plants.import', $farm),
                 'import_template' => route('farms.plants.import-template', $farm),

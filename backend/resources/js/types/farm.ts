@@ -10,6 +10,8 @@ export interface Option {
 export interface LandUnitTypeOption extends Option {
     color: string;
     shape: 'Polygon' | 'LineString';
+    /** Suggested type for an area drawn inside one of this type. */
+    child_default: string;
 }
 
 export interface StatusOption extends Option {
@@ -83,9 +85,21 @@ export interface MapConfig {
     default_zoom: number;
 }
 
+export interface PlantFeatureProperties {
+    id: string;
+    tag: string;
+    status: string;
+    color: string;
+    land_unit_id: string | null;
+    row: number | null;
+    pos: number | null;
+    planted: string | null;
+    health: number | null;
+}
+
 export interface MapFeatures {
     land_units: FeatureCollection<Geometry, { id: string; parent_id: string | null; type: string; name: string; color: string; label_point: [number, number] | null }>;
-    plants: FeatureCollection<Point, { id: string; tag: string; status: string; color: string; land_unit_id: string | null; row: number | null; pos: number | null }>;
+    plants: FeatureCollection<Point, PlantFeatureProperties>;
 }
 
 export type Bounds = [number, number, number, number];
