@@ -5,6 +5,8 @@ namespace Tests\Feature\Panels;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Billing\Models\Package;
 use App\Domains\Catalogue\Models\Crop;
+use App\Domains\Equipment\Models\Equipment;
+use App\Domains\Equipment\Models\EquipmentType;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\FarmResource\Pages\CreateFarm;
 use App\Filament\Org\Resources\SeasonResource\Pages\CreateSeason;
@@ -70,6 +72,12 @@ class PanelsTest extends TestCase
         $farm = $this->farmFor($organization);
         $membership = $organization->memberships()->firstOrFail();
         $base = "/org/{$organization->slug}";
+        tenancy()->initialize($organization);
+        $equipment = Equipment::query()->create([
+            'name' => 'Tractor 1', 'farm_id' => $farm->id, 'tracks_hours' => true, 'current_hours' => 120, 'service_interval_hours' => 250,
+            'equipment_type_id' => EquipmentType::query()->where('code', 'tractor')->value('id'),
+        ]);
+        tenancy()->end();
 
         $urls = [
             $base,
@@ -86,6 +94,9 @@ class PanelsTest extends TestCase
             "{$base}/stock-movements", "{$base}/stock-movements/create",
             "{$base}/inventory-balances",
             "{$base}/harvest-grades", "{$base}/harvest-grades/create",
+            "{$base}/equipment", "{$base}/equipment/create",
+            "{$base}/equipment/{$equipment->id}", "{$base}/equipment/{$equipment->id}/edit",
+            "{$base}/equipment-types", "{$base}/equipment-types/create",
         ];
 
         foreach ($urls as $url) {

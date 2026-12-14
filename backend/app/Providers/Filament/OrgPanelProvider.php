@@ -36,6 +36,8 @@ class OrgPanelProvider extends PanelProvider
             ->id('org')
             ->path('org')
             ->login()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('60s')
             ->brandName(fn () => __('app.name'))
             ->colors([
                 'primary' => Color::Green,

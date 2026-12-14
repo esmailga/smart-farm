@@ -7,4 +7,7 @@ return [
     'features' => 'الميزات',
     'product_details' => 'تفاصيل المنتج',
     'harvested_crop' => 'المحصول المحصود',
+    'equipment_details' => 'البيانات',
+    'engine_hours' => 'ساعات التشغيل والخدمة',
+    'costs' => 'التكاليف',
 ];

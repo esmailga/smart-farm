@@ -45,6 +45,11 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'equipment' => [
+            'view' => 'View equipment',
+            'manage' => 'Manage equipment',
+            'log' => 'Record equipment hours and maintenance',
+        ],
         'inventory' => [
             'view' => 'View stock',
             'manage' => 'Manage stock',
@@ -147,5 +152,15 @@ return [
         'spoilage' => 'Spoilage / loss',
         'adjustment_out' => 'Stock count decrease',
         'transfer_out' => 'Transfer out',
+    ],
+    'equipment_status' => [
+        'active' => 'In use',
+        'in_repair' => 'In repair',
+        'retired' => 'Retired',
+    ],
+    'maintenance_kind' => [
+        'service' => 'Regular service',
+        'repair' => 'Repair',
+        'inspection' => 'Inspection',
     ],
 ];

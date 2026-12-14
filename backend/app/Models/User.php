@@ -11,6 +11,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasDefaultTenant;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,7 +35,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $is_active
  * @property string|null $current_organization_id
  */
-class User extends Authenticatable implements FilamentUser, HasDefaultTenant, HasTenants
+class User extends Authenticatable implements FilamentUser, HasDefaultTenant, HasLocalePreference, HasTenants
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, HasUuids, LogsAllActivity, Notifiable, SoftDeletes;
@@ -130,6 +131,12 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
         return $this->currentOrganization && $this->canAccessTenant($this->currentOrganization)
             ? $this->currentOrganization
             : $this->usableOrganizations()->first();
+    }
+
+    /** Mail and notifications go out in the user's language. */
+    public function preferredLocale(): string
+    {
+        return $this->locale ?: config('app.locale');
     }
 
     public function isRtl(): bool

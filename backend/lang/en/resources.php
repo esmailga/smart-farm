@@ -7,6 +7,7 @@ return [
         'customers' => 'Customers',
         'billing' => 'Billing',
         'catalogue' => 'Catalogue',
+        'equipment' => 'Equipment',
         'inventory' => 'Inventory',
         'system' => 'System',
     ],
@@ -57,5 +58,21 @@ return [
     'inventory_balance' => [
         'singular' => 'Stock level',
         'plural' => 'Stock levels',
+    ],
+    'equipment' => [
+        'singular' => 'Equipment',
+        'plural' => 'Equipment',
+    ],
+    'equipment_type' => [
+        'singular' => 'Equipment type',
+        'plural' => 'Equipment types',
+    ],
+    'maintenance_log' => [
+        'singular' => 'Maintenance record',
+        'plural' => 'Maintenance',
+    ],
+    'hour_reading' => [
+        'singular' => 'Hour meter reading',
+        'plural' => 'Hour meter readings',
     ],
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Domains\Inventory\Models;
 
+use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Inventory\Enums\MovementType;
 use App\Domains\Tenancy\Concerns\BelongsToOrganization;
@@ -41,7 +42,7 @@ class StockMovement extends Model
     protected $fillable = [
         'organization_id', 'warehouse_id', 'item_id', 'farm_id', 'season_id', 'type', 'quantity', 'unit',
         'quantity_base', 'unit_cost', 'total_cost', 'unit_price', 'total_price', 'currency', 'balance_after',
-        'occurred_at', 'counterparty', 'reference', 'notes', 'transfer_id', 'harvest_lot_id', 'created_by',
+        'occurred_at', 'counterparty', 'reference', 'notes', 'transfer_id', 'harvest_lot_id', 'equipment_id', 'created_by',
     ];
 
     protected function casts(): array
@@ -69,6 +70,12 @@ class StockMovement extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(InventoryItem::class, 'item_id')->withTrashed();
+    }
+
+    /** @return BelongsTo<Equipment, $this> */
+    public function equipment(): BelongsTo
+    {
+        return $this->belongsTo(Equipment::class);
     }
 
     /** @return BelongsTo<Season, $this> */

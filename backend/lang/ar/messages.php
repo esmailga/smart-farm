@@ -55,4 +55,12 @@ return [
     'harvest_warehouse_not_available' => 'لا يمكن استخدام هذا المخزن لهذه المزرعة.',
     'harvest_grade_unknown' => 'درجة غير معروفة.',
     'harvest_choose_crop' => 'اختر المحصول: هذه النباتات بدون محصول أو بها أكثر من محصول.',
+    'equipment_no_hours' => 'هذه المعدة لا تتتبع ساعات التشغيل.',
+    'equipment_hours_lower' => 'لا يمكن أن يرجع العداد للخلف. آخر قراءة :hours.',
+    'equipment_hours_invalid' => 'أدخل قراءة العداد رقمًا.',
+    'equipment_hours_saved' => 'تم تسجيل الساعات.',
+    'maintenance_saved' => 'تم تسجيل الصيانة.',
+    'maintenance_saved_body' => 'التكلفة الكلية: :cost',
+    'date_in_future' => 'لا يمكن أن يكون التاريخ في المستقبل.',
+    'warehouse_not_available' => 'هذا المخزن غير متاح لمزرعة هذه المعدة.',
 ];
