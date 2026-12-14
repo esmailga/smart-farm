@@ -118,8 +118,8 @@ Flexible, self-referencing hierarchy so any farm layout fits:
 ### 6.3 Crop catalogue (global + per organisation)
 - `crops` (species: olive, date palm, citrus, tomato…), `crop_varieties`, `rootstocks`, `growth_stages` (BBCH scale codes), `crop_requirements` (water, nutrients per stage).
 - Every catalogue table has `organization_id NULL = global` and `is_custom`. Orgs can **override** a global item (copy-on-write) without changing the global one.
-- **Launch catalogue: 5 fruits + 5 vegetables + coffee and qat**, fully seeded (varieties, growth stages, common diseases/pests, typical treatments, fertilization guides). More crops are unlocked by package (`package_features.crop_limit` / crop bundles).
-- Launch crops (confirmed): fruits: mango, banana, date palm, grape, pomegranate; vegetables: tomato, potato, onion, cucumber, sweet pepper; cash crops: coffee (Arabica) and qat. Qat is a leaf crop, so it is tracked by harvest cuts and leaf yield instead of fruit counts.
+- **Launch catalogue: 7 fruits + 5 vegetables + coffee and qat**, fully seeded (varieties, growth stages, common diseases/pests, typical treatments, fertilization guides). More crops are unlocked by package (`package_features.crop_limit` / crop bundles).
+- Launch crops (confirmed): fruits: mango, banana, orange, tangerine, date palm, grape, pomegranate; vegetables: tomato, potato, onion, cucumber, sweet pepper; cash crops: coffee (Arabica) and qat. Qat is a leaf crop, so it is tracked by harvest cuts and leaf yield instead of fruit counts.
 
 ### 6.4 Plant life & observations
 - `plant_events` — the timeline. One row per thing that happened to a plant or group: `type (planting | pruning | grafting | thinning | irrigation | fertilization | treatment | observation | measurement | harvest | damage | death | replant), occurred_at, actor_id, task_id, details jsonb`.
@@ -361,7 +361,7 @@ Reports and analytics are a main selling point, so data is captured from day one
 | Satellite analysis | Free Sentinel-2 with own processing worker. |
 | Languages | Arabic (default) + English, RTL. |
 | Billing | Per farm, feature packages, manual payments approved by platform admin. |
-| Crops at launch | 5 fruits + 5 vegetables + coffee and qat, more by package. |
+| Crops at launch | 7 fruits + 5 vegetables + coffee and qat, more by package. |
 | Tenancy | One shared database for all customers. |
 | Repository | `smart-farm`, private, monorepo. |
 | Market / hosting | Yemen, no data residency requirement. |
