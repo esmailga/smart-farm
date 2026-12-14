@@ -33,7 +33,7 @@ class VarietiesRelationManager extends RelationManager
         return $table
             ->modelLabel(__('resources.crop_variety.singular'))
             ->pluralModelLabel(__('resources.crop_variety.plural'))
-            ->modifyQueryUsing(fn (Builder $q) => $q->withoutGlobalScopes()->whereNull('organization_id')->whereNull('deleted_at'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->withoutGlobalScopes()->whereNull('organization_id')->whereNull('deleted_at'))
             ->columns(array_values(array_filter([
                 TextColumn::make('name')->label(__('fields.name')),
                 TextColumn::make('code')->label(__('fields.code')),

@@ -13,6 +13,9 @@ use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Tenancy\Models\Organization;
+use App\Filament\Admin\Resources\CropResource\Pages\EditCrop;
+use App\Filament\Admin\Resources\CropResource\Pages\ListCrops as AdminListCrops;
+use App\Filament\Admin\Resources\CropResource\RelationManagers\VarietiesRelationManager;
 use App\Filament\Org\Resources\CropResource\Pages\CreateCrop;
 use App\Filament\Org\Resources\CropResource\Pages\ListCrops;
 use App\Models\User;
@@ -260,6 +263,22 @@ class CropCatalogueTest extends TestCase
     }
 
     #[Test]
+    public function the_admin_sees_global_varieties_of_a_crop(): void
+    {
+        $this->actingAs(User::factory()->platformAdmin()->create());
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $coffee = $this->crop('coffee');
+        $own = CropVariety::query()->create(['organization_id' => $this->organization->id, 'crop_id' => $coffee->id, 'name_translations' => ['ar' => 'خاص', 'en' => 'Own']]);
+
+        Livewire::test(VarietiesRelationManager::class, ['ownerRecord' => $coffee, 'pageClass' => EditCrop::class])
+            ->assertCanSeeTableRecords([$this->variety('coffee', 'udaini')])
+            ->assertCanNotSeeTableRecords([$own]);
+
+        Livewire::test(AdminListCrops::class)->searchTable('Coffee')
+            ->assertCanSeeTableRecords([$coffee])->assertCanNotSeeTableRecords([$this->crop('mango')]);
+    }
+
+    #[Test]
     public function owners_add_their_own_crops_and_workers_cannot(): void
     {
         $this->actingAs($this->owner);
@@ -281,6 +300,10 @@ class CropCatalogueTest extends TestCase
             ->assertCanSeeTableRecords([$this->crop('qat'), $this->crop('mango')])
             ->callTableAction('customize', $this->crop('qat'));
         $this->assertDatabaseHas('crops', ['base_id' => $this->crop('qat')->id, 'organization_id' => $this->organization->id]);
+
+        // Search works in Arabic.
+        Livewire::test(ListCrops::class)->searchTable('موز')
+            ->assertCanSeeTableRecords([$this->crop('banana')])->assertCanNotSeeTableRecords([$this->crop('mango')]);
 
         $worker = $this->memberOf($this->organization, Role::Worker);
         $this->actingAs($worker)->get("/org/{$this->organization->slug}/crops/create")->assertForbidden();

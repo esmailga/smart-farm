@@ -65,7 +65,7 @@ class RootstockResource extends Resource
 
         return $table
             ->columns(array_values(array_filter([
-                TextColumn::make('name')->label(__('fields.name'))->searchable(query: fn (Builder $q, string $search) => $q->whereRaw($q->getModel()->getTable().'.name::text ILIKE ?', ['%'.$search.'%'])),
+                TextColumn::make('name')->label(__('fields.name'))->searchable(query: fn (Builder $query, string $search) => $query->whereRaw($query->getModel()->getTable().'.name::text ILIKE ?', ['%'.$search.'%'])),
                 TextColumn::make('crop_id')->label(__('fields.crop'))->formatStateUsing(fn (?string $state) => $crops[$state] ?? ''),
                 false ? TextColumn::make('origin')->label(__('fields.variety_origin')) : null,
                 CatalogueSchema::sourceColumn(),

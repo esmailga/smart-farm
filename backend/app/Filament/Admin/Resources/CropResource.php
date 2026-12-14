@@ -56,7 +56,7 @@ class CropResource extends Resource
         return $table
             ->columns([
                 CatalogueSchema::imageColumn(),
-                TextColumn::make('name')->label(__('fields.name'))->searchable(query: fn (Builder $q, string $search) => $q->whereRaw('name::text ILIKE ?', ['%'.$search.'%'])),
+                TextColumn::make('name')->label(__('fields.name'))->searchable(query: fn (Builder $query, string $search) => $query->whereRaw('name::text ILIKE ?', ['%'.$search.'%'])),
                 TextColumn::make('code')->label(__('fields.code'))->searchable(),
                 TextColumn::make('category')->label(__('fields.crop_category'))->badge(),
                 TextColumn::make('lifecycle')->label(__('fields.crop_lifecycle')),
