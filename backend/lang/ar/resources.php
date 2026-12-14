@@ -7,6 +7,7 @@ return [
         'customers' => 'العملاء',
         'billing' => 'الفوترة',
         'catalogue' => 'الكتالوج',
+        'equipment' => 'المعدات',
         'inventory' => 'المخزون',
         'system' => 'النظام',
     ],
@@ -57,5 +58,21 @@ return [
     'inventory_balance' => [
         'singular' => 'رصيد',
         'plural' => 'أرصدة المخزون',
+    ],
+    'equipment' => [
+        'singular' => 'معدة',
+        'plural' => 'المعدات',
+    ],
+    'equipment_type' => [
+        'singular' => 'نوع معدة',
+        'plural' => 'أنواع المعدات',
+    ],
+    'maintenance_log' => [
+        'singular' => 'سجل صيانة',
+        'plural' => 'الصيانة',
+    ],
+    'hour_reading' => [
+        'singular' => 'قراءة عداد الساعات',
+        'plural' => 'قراءات عداد الساعات',
     ],
 ];

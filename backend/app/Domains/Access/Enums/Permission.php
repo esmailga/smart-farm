@@ -28,6 +28,9 @@ enum Permission: string implements HasLabel
     case InventoryView = 'inventory.view';
     case InventoryManage = 'inventory.manage';
     case HarvestsRecord = 'harvests.record';
+    case EquipmentView = 'equipment.view';
+    case EquipmentManage = 'equipment.manage';
+    case EquipmentLog = 'equipment.log';
 
     public static function translationKey(): string
     {

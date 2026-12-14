@@ -55,4 +55,12 @@ return [
     'harvest_warehouse_not_available' => 'This warehouse cannot be used for this farm.',
     'harvest_grade_unknown' => 'Unknown grade.',
     'harvest_choose_crop' => 'Choose the crop: these plants have no crop or several crops.',
+    'equipment_no_hours' => 'This equipment does not track engine hours.',
+    'equipment_hours_lower' => 'The hour meter cannot go back. The last reading is :hours.',
+    'equipment_hours_invalid' => 'Enter the hour meter reading as a number.',
+    'equipment_hours_saved' => 'Hours recorded.',
+    'maintenance_saved' => 'Maintenance recorded.',
+    'maintenance_saved_body' => 'Total cost: :cost',
+    'date_in_future' => 'The date cannot be in the future.',
+    'warehouse_not_available' => 'This warehouse is not available for this equipment\'s farm.',
 ];

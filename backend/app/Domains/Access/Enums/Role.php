@@ -37,23 +37,26 @@ enum Role: string implements HasLabel
                 Permission::TasksManage, Permission::HealthCasesView, Permission::ActivityView,
                 Permission::UnitsManage, Permission::CatalogueManage,
                 Permission::InventoryView, Permission::InventoryManage, Permission::HarvestsRecord,
+                Permission::EquipmentView, Permission::EquipmentManage, Permission::EquipmentLog,
             ],
             self::AgriDoctor => [
                 Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesView,
                 Permission::HealthCasesManage, Permission::PrescriptionsSign, Permission::TasksManage,
-                Permission::InventoryView,
+                Permission::InventoryView, Permission::EquipmentView,
             ],
             self::Supervisor => [
                 Permission::FarmsView, Permission::ReportsView, Permission::TasksManage,
                 Permission::TasksExecute, Permission::HealthCasesView,
                 Permission::InventoryView, Permission::HarvestsRecord,
+                Permission::EquipmentView, Permission::EquipmentLog,
             ],
             self::Worker => [
                 Permission::FarmsView, Permission::TasksExecute, Permission::HarvestsRecord,
+                Permission::EquipmentView, Permission::EquipmentLog,
             ],
             self::Viewer => [
                 Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesView,
-                Permission::InventoryView,
+                Permission::InventoryView, Permission::EquipmentView,
             ],
         };
     }

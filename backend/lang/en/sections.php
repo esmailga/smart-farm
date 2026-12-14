@@ -7,4 +7,7 @@ return [
     'features' => 'Features',
     'product_details' => 'Product details',
     'harvested_crop' => 'Harvested crop',
+    'equipment_details' => 'Details',
+    'engine_hours' => 'Engine hours and service',
+    'costs' => 'Costs',
 ];

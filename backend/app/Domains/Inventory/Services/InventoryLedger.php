@@ -120,6 +120,7 @@ class InventoryLedger
                 'notes' => $data['notes'] ?? null,
                 'transfer_id' => $data['transfer_id'] ?? null,
                 'harvest_lot_id' => $data['harvest_lot_id'] ?? null,
+                'equipment_id' => $data['equipment_id'] ?? null,
                 'created_by' => auth()->id(),
             ]);
         });

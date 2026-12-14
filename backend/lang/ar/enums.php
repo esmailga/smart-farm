@@ -45,6 +45,11 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'equipment' => [
+            'view' => 'عرض المعدات',
+            'manage' => 'إدارة المعدات',
+            'log' => 'تسجيل ساعات التشغيل والصيانة',
+        ],
         'inventory' => [
             'view' => 'عرض المخزون',
             'manage' => 'إدارة المخزون',
@@ -147,5 +152,15 @@ return [
         'spoilage' => 'تلف / فقد',
         'adjustment_out' => 'تسوية بالنقص',
         'transfer_out' => 'نقل صادر',
+    ],
+    'equipment_status' => [
+        'active' => 'قيد الاستخدام',
+        'in_repair' => 'في الصيانة',
+        'retired' => 'خارج الخدمة',
+    ],
+    'maintenance_kind' => [
+        'service' => 'خدمة دورية',
+        'repair' => 'إصلاح',
+        'inspection' => 'فحص',
     ],
 ];
