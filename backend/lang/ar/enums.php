@@ -46,7 +46,7 @@ return [
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
         'stages' => [
-            'record' => 'تسجيل مراحل النمو',
+            'record' => 'تسجيل مراحل النمو والملاحظات والصور',
         ],
         'equipment' => [
             'view' => 'عرض المعدات',

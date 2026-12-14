@@ -8,6 +8,7 @@ use App\Http\Controllers\Farms\HarvestController;
 use App\Http\Controllers\Farms\IrrigationAssetController;
 use App\Http\Controllers\Farms\LandUnitController;
 use App\Http\Controllers\Farms\PlantController;
+use App\Http\Controllers\Farms\PlantNoteController;
 use App\Http\Controllers\Farms\PlantPlacementController;
 use App\Http\Controllers\Farms\StageObservationController;
 use App\Http\Controllers\Farms\TagController;
@@ -54,6 +55,10 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/plants/{plant}/qr.svg', [PlantController::class, 'qr'])->name('plants.qr');
             Route::patch('/plants/{plant}', [PlantController::class, 'update'])->name('plants.update');
             Route::delete('/plants/{plant}', [PlantController::class, 'destroy'])->name('plants.destroy');
+            Route::get('/plants/{plant}/timeline', [PlantNoteController::class, 'timeline'])->name('plants.timeline');
+            Route::post('/plants/{plant}/notes', [PlantNoteController::class, 'store'])->name('plants.notes.store');
+            Route::delete('/plants/{plant}/notes/{note}', [PlantNoteController::class, 'destroy'])->name('plants.notes.destroy')->withoutScopedBindings();
+            Route::get('/plant-photos/{photo}', [PlantNoteController::class, 'photo'])->name('plant-photos.show')->withoutScopedBindings();
 
             Route::get('/labels', [PlantController::class, 'labels'])->name('labels');
 

@@ -1,20 +1,26 @@
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import PlantDetails from '../../Components/map/PlantDetails';
+import PlantTimeline from '../../Components/plant/PlantTimeline';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDateTime } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
-import type { Plant } from '../../types/farm';
+import type { Plant, TimelineEntry } from '../../types/farm';
 
 interface Props {
     farm: { id: string; name: string; organization: string; map_url: string };
     plant: Plant;
     qrSvg: string;
-    can: { edit: boolean };
+    timeline: TimelineEntry[];
+    can: { edit: boolean; note: boolean };
+    urls: { notes: string; timeline: string };
+    limits: { photos: number; photo_mb: number };
 }
 
-/** The plant card: what a scanned tag opens. Its history arrives with the events timeline (Phase 2). */
-export default function PlantShow({ farm, plant, qrSvg }: Props) {
+/** The plant card: what a scanned tag opens, with the plant's full history. */
+export default function PlantShow({ farm, plant, qrSvg, timeline, can, urls, limits }: Props) {
     const { t, locale } = useTranslation();
+    const [entries, setEntries] = useState(timeline);
 
     return (
         <AppLayout title={t('plant.card_title', { tag: plant.tag_code })}>
@@ -46,7 +52,7 @@ export default function PlantShow({ farm, plant, qrSvg }: Props) {
                     <p className="mt-4 text-xs text-stone-500">
                         {plant.updated_at && t('plant.updated_at', { date: formatDateTime(plant.updated_at, locale) })}
                     </p>
-                    <div className="mt-4 rounded-md border border-dashed border-stone-300 p-3 text-sm text-stone-600">{t('plant.history_soon')}</div>
+                    <PlantTimeline entries={entries} canNote={can.note} notesUrl={urls.notes} maxPhotos={limits.photos} maxPhotoMb={limits.photo_mb} onChange={setEntries} />
                 </section>
 
                 <aside className="space-y-3">

@@ -180,3 +180,38 @@ export interface IrrigationAsset {
 }
 
 export type Bounds = [number, number, number, number];
+
+interface TimelineBase {
+    id: string;
+    date: string;
+    at: string;
+    by: string | null;
+}
+
+export type TimelineEntry =
+    | (TimelineBase & { type: 'added'; planted_at: string | null })
+    | (TimelineBase & { type: 'changed'; changes: { field: string; from: string | null; to: string | null }[]; with_others?: number })
+    | (TimelineBase & {
+          type: 'stage';
+          stage: string;
+          deviation_days: number | null;
+          expected_from: string | null;
+          expected_to: string | null;
+          with_others: number;
+          body: string | null;
+      })
+    | (TimelineBase & {
+          type: 'harvest';
+          crop: string | null;
+          area: string | null;
+          with_others: number;
+          lots: { code: string; grade: string | null; quantity: number; unit: string }[];
+          body: string | null;
+      })
+    | (TimelineBase & {
+          type: 'note';
+          note_id: string;
+          body: string | null;
+          photos: { id: string; url: string }[];
+          can_delete: boolean;
+      });

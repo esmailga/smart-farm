@@ -7,9 +7,11 @@ use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Models\PlantNote;
 use App\Domains\Farms\Services\GeoJson;
 use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Farms\Services\PlantPlacement;
+use App\Domains\Farms\Services\PlantTimeline;
 use App\Domains\Farms\Services\QrCodes;
 use App\Domains\Farms\Services\TagCodeGenerator;
 use App\Domains\Tenancy\Models\Organization;
@@ -47,7 +49,13 @@ class PlantController extends Controller
             'farm' => ['id' => $farm->id, 'name' => $farm->name, 'organization' => $organization->name, 'map_url' => route('farms.map', $farm)],
             'plant' => $this->presenter->plant($plant),
             'qrSvg' => app(QrCodes::class)->svg($plant->tagUrl()),
-            'can' => ['edit' => Gate::allows('update', $plant)],
+            'timeline' => app(PlantTimeline::class)->for($plant),
+            'can' => ['edit' => Gate::allows('update', $plant), 'note' => Gate::allows('create', [PlantNote::class, $farm])],
+            'urls' => [
+                'notes' => route('farms.plants.notes.store', ['farm' => $farm, 'plant' => $plant->id]),
+                'timeline' => route('farms.plants.timeline', ['farm' => $farm, 'plant' => $plant->id]),
+            ],
+            'limits' => ['photos' => PlantNoteController::MAX_PHOTOS, 'photo_mb' => intdiv(PlantNoteController::MAX_PHOTO_KB, 1024)],
         ]);
     }
 

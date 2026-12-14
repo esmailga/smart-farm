@@ -8,6 +8,7 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Tenancy\Concerns\BelongsToOrganization;
+use App\Models\User;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -72,6 +73,12 @@ class Harvest extends Model
     public function lots(): HasMany
     {
         return $this->hasMany(HarvestLot::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /** @return BelongsToMany<Plant, $this> */
