@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Services\GridGenerator;
@@ -37,6 +38,7 @@ class FarmMapController extends Controller
             ],
             'landUnits' => $presenter->landUnits($farm, $units),
             'tree' => $hierarchy->tree($units),
+            'irrigationAssets' => $presenter->irrigationAssets($farm),
             'bounds' => $presenter->bounds($farm),
             'options' => [
                 ...$presenter->options($farm->organization_id),
@@ -44,6 +46,8 @@ class FarmMapController extends Controller
                 'import_extensions' => PlantImporter::EXTENSIONS,
                 'max_batch' => PlantPlacement::MAX_BATCH,
                 'harvest' => HarvestController::options($farm),
+                'pumps' => Equipment::query()->forFarm($farm->id)->orderBy('name')->get(['id', 'name'])
+                    ->map(fn (Equipment $e) => ['id' => $e->id, 'name' => $e->name])->values()->all(),
             ],
             'map' => [
                 'basemaps' => config('map.basemaps'),
@@ -68,6 +72,7 @@ class FarmMapController extends Controller
                 'import' => route('farms.plants.import', $farm),
                 'import_template' => route('farms.plants.import-template', $farm),
                 'labels' => route('farms.labels', $farm),
+                'irrigation_assets' => route('farms.irrigation-assets.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
                 'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),

@@ -53,6 +53,9 @@ export interface MapOptions {
     grid_patterns: Option[];
     import_extensions: string[];
     max_batch: number;
+    irrigation_types: IrrigationTypeOption[];
+    asset_conditions: StatusOption[];
+    pumps: { id: string; name: string }[];
 }
 
 export interface LandUnit {
@@ -137,6 +140,35 @@ export interface PlantFeatureProperties {
 export interface MapFeatures {
     land_units: FeatureCollection<Geometry, { id: string; parent_id: string | null; type: string; name: string; color: string; label_point: [number, number] | null }>;
     plants: FeatureCollection<Point, PlantFeatureProperties>;
+    irrigation: FeatureCollection<Geometry, { id: string; type: string; name: string; color: string; condition: string }>;
+}
+
+export interface IrrigationTypeOption {
+    value: string;
+    label: string;
+    color: string;
+    shape: 'Point' | 'LineString';
+    fields: string[];
+}
+
+export interface IrrigationAsset {
+    id: string;
+    type: string;
+    type_label: string;
+    name: string;
+    code: string | null;
+    condition: string;
+    condition_label: string;
+    depth_m: number | null;
+    capacity_m3: number | null;
+    flow_rate_m3h: number | null;
+    diameter_mm: number | null;
+    length_m: number | null;
+    equipment_id: string | null;
+    equipment_name: string | null;
+    land_unit_ids: string[];
+    notes: string | null;
+    geometry: Geometry | null;
 }
 
 export type Bounds = [number, number, number, number];

@@ -8,6 +8,9 @@ use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Irrigation\Enums\AssetCondition;
+use App\Domains\Irrigation\Enums\IrrigationAssetType;
+use App\Domains\Irrigation\Models\IrrigationAsset;
 use Clickbar\Magellan\Data\Geometries\Geometry;
 use Clickbar\Magellan\IO\Generator\Geojson\GeojsonGenerator;
 use Illuminate\Support\Collection;
@@ -33,6 +36,18 @@ class MapPresenter
                 'shape' => $t->defaultShape(),
                 'child_default' => LandUnitType::defaultFor($t)->value,
             ], LandUnitType::cases()),
+            'irrigation_types' => array_map(fn (IrrigationAssetType $t) => [
+                'value' => $t->value,
+                'label' => $t->getLabel(),
+                'color' => $t->color(),
+                'shape' => $t->shape(),
+                'fields' => $t->fields(),
+            ], IrrigationAssetType::cases()),
+            'asset_conditions' => array_map(fn (AssetCondition $c) => [
+                'value' => $c->value,
+                'label' => $c->getLabel(),
+                'color' => $c->color(),
+            ], AssetCondition::cases()),
             'plant_statuses' => array_map(fn (PlantStatus $s) => [
                 'value' => $s->value,
                 'label' => $s->getLabel(),
@@ -163,6 +178,13 @@ class MapPresenter
             WHERE farm_id = ? AND deleted_at IS NULL AND location IS NOT NULL
             SQL, [$farm->id]);
 
+        $assets = DB::select(<<<'SQL'
+            SELECT id, type, name, condition, ST_AsGeoJSON(geometry, 7) AS geometry
+            FROM irrigation_assets
+            WHERE farm_id = ? AND deleted_at IS NULL AND geometry IS NOT NULL
+            ORDER BY type
+            SQL, [$farm->id]);
+
         $colors = collect(PlantStatus::cases())->mapWithKeys(fn (PlantStatus $s) => [$s->value => $s->color()]);
 
         return [
@@ -203,7 +225,56 @@ class MapPresenter
                     ],
                 ], $plants),
             ],
+            'irrigation' => [
+                'type' => 'FeatureCollection',
+                'features' => array_map(fn ($a) => [
+                    'type' => 'Feature',
+                    'id' => $a->id,
+                    'geometry' => json_decode($a->geometry, true),
+                    'properties' => [
+                        'id' => $a->id,
+                        'type' => $a->type,
+                        'name' => $a->name,
+                        'color' => IrrigationAssetType::from($a->type)->color(),
+                        'condition' => $a->condition,
+                    ],
+                ], $assets),
+            ],
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public function irrigationAsset(IrrigationAsset $asset): array
+    {
+        $asset->loadMissing(['landUnits:id,name', 'equipment:id,name']);
+
+        return [
+            'id' => $asset->id,
+            'type' => $asset->type->value,
+            'type_label' => $asset->type->getLabel(),
+            'name' => $asset->name,
+            'code' => $asset->code,
+            'condition' => $asset->condition->value,
+            'condition_label' => $asset->condition->getLabel(),
+            'depth_m' => $asset->depth_m !== null ? (float) $asset->depth_m : null,
+            'capacity_m3' => $asset->capacity_m3 !== null ? (float) $asset->capacity_m3 : null,
+            'flow_rate_m3h' => $asset->flow_rate_m3h !== null ? (float) $asset->flow_rate_m3h : null,
+            'diameter_mm' => $asset->diameter_mm,
+            'length_m' => $asset->length_m !== null ? (float) $asset->length_m : null,
+            'equipment_id' => $asset->equipment_id,
+            'equipment_name' => $asset->equipment?->name,
+            'land_unit_ids' => $asset->landUnits->pluck('id')->values()->all(),
+            'notes' => $asset->notes,
+            'geometry' => $this->geometry($asset->geometry),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function irrigationAssets(Farm $farm): array
+    {
+        return IrrigationAsset::query()->where('farm_id', $farm->id)->with(['landUnits:id,name', 'equipment:id,name'])
+            ->orderBy('type')->orderBy('name')->get()
+            ->map(fn (IrrigationAsset $a) => $this->irrigationAsset($a))->values()->all();
     }
 
     /** Bounding box [west, south, east, north] of everything on the farm map, or null. */
@@ -214,11 +285,12 @@ class MapPresenter
                 SELECT ST_Extent(g) AS e FROM (
                     SELECT geometry AS g FROM land_units WHERE farm_id = ? AND deleted_at IS NULL AND geometry IS NOT NULL
                     UNION ALL SELECT location FROM plants WHERE farm_id = ? AND deleted_at IS NULL AND location IS NOT NULL
+                    UNION ALL SELECT geometry FROM irrigation_assets WHERE farm_id = ? AND deleted_at IS NULL AND geometry IS NOT NULL
                     UNION ALL SELECT boundary FROM farms WHERE id = ? AND boundary IS NOT NULL
                     UNION ALL SELECT location FROM farms WHERE id = ? AND location IS NOT NULL
                 ) parts
             ) extent
-            SQL, [$farm->id, $farm->id, $farm->id, $farm->id]);
+            SQL, [$farm->id, $farm->id, $farm->id, $farm->id, $farm->id]);
 
         return $box?->w !== null ? [(float) $box->w, (float) $box->s, (float) $box->e, (float) $box->n] : null;
     }

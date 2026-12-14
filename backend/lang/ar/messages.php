@@ -63,4 +63,5 @@ return [
     'maintenance_saved_body' => 'التكلفة الكلية: :cost',
     'date_in_future' => 'لا يمكن أن يكون التاريخ في المستقبل.',
     'warehouse_not_available' => 'هذا المخزن غير متاح لمزرعة هذه المعدة.',
+    'irrigation_equipment_unknown' => 'اختر آلة من هذه المزرعة أو مشتركة في المؤسسة.',
 ];

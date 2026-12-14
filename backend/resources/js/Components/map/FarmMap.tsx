@@ -33,6 +33,9 @@ interface Props {
     /** Shape loaded for editing when drawMode is "edit". */
     editGeometry: Geometry | null;
     highlightUnitId: string | null;
+    /** Areas shown as related to the selected item (e.g. the areas a valve waters). */
+    relatedUnitIds: string[];
+    activeAssetId: string | null;
     activePlantId: string | null;
     selectedPlantIds: string[];
     preview: [number, number][] | null;
@@ -42,6 +45,7 @@ interface Props {
     onEditChange: (geometry: Geometry) => void;
     onPlantClick: (id: string) => void;
     onUnitClick: (id: string) => void;
+    onAssetClick: (id: string) => void;
     /** Content of the small box shown while hovering a plant. */
     describePlant: (plant: PlantFeatureProperties) => HTMLElement;
     /** Plants dropped at new positions in "drag" mode. */
@@ -104,6 +108,7 @@ export default function FarmMap(props: Props) {
         map.on('load', () => {
             map.addSource('units', { type: 'geojson', data: EMPTY, promoteId: 'id' });
             map.addSource('plants', { type: 'geojson', data: EMPTY });
+            map.addSource('irrigation', { type: 'geojson', data: EMPTY, promoteId: 'id' });
             map.addSource('selection', { type: 'geojson', data: EMPTY });
             map.addSource('preview', { type: 'geojson', data: EMPTY });
 
@@ -121,6 +126,30 @@ export default function FarmMap(props: Props) {
                 paint: {
                     'line-color': ['get', 'color'],
                     'line-width': ['case', ['boolean', ['feature-state', 'highlight'], false], 4, ['==', ['geometry-type'], 'LineString'], 3, 2],
+                },
+            });
+            map.addLayer({
+                id: 'irrigation-line',
+                type: 'line',
+                source: 'irrigation',
+                filter: ['==', ['geometry-type'], 'LineString'],
+                layout: { 'line-cap': 'round' },
+                paint: {
+                    'line-color': ['case', ['boolean', ['feature-state', 'active'], false], DRAW_COLOR, ['get', 'color']],
+                    'line-width': ['case', ['boolean', ['feature-state', 'active'], false], 6, 4],
+                    'line-dasharray': ['literal', [2, 1]],
+                },
+            });
+            map.addLayer({
+                id: 'irrigation-point',
+                type: 'circle',
+                source: 'irrigation',
+                filter: ['==', ['geometry-type'], 'Point'],
+                paint: {
+                    'circle-color': ['get', 'color'],
+                    'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 17, 7, 20, 10],
+                    'circle-stroke-color': ['case', ['boolean', ['feature-state', 'active'], false], DRAW_COLOR, ['==', ['get', 'condition'], 'working'], '#ffffff', '#dc2626'],
+                    'circle-stroke-width': ['case', ['boolean', ['feature-state', 'active'], false], 4, 2],
                 },
             });
             map.addLayer({
@@ -209,6 +238,11 @@ export default function FarmMap(props: Props) {
                 [event.point.x - 6, event.point.y - 6],
                 [event.point.x + 6, event.point.y + 6],
             ];
+            const asset = map.queryRenderedFeatures(box, { layers: ['irrigation-point', 'irrigation-line'] })[0];
+            if (asset) {
+                latest.current.onAssetClick(String(asset.properties.id));
+                return;
+            }
             const plant = map.queryRenderedFeatures(box, { layers: ['plants'] })[0];
             if (plant) {
                 latest.current.onPlantClick(String(plant.properties.id));
@@ -237,7 +271,7 @@ export default function FarmMap(props: Props) {
                 [event.point.x + 4, event.point.y + 4],
             ];
             const plant = map.queryRenderedFeatures(box, { layers: ['plants'] })[0];
-            const hit = plant !== undefined || map.queryRenderedFeatures(event.point, { layers: ['units-fill', 'units-line'] }).length > 0;
+            const hit = plant !== undefined || map.queryRenderedFeatures(box, { layers: ['irrigation-point', 'irrigation-line'] }).length > 0 || map.queryRenderedFeatures(event.point, { layers: ['units-fill', 'units-line'] }).length > 0;
             map.getCanvas().style.cursor = hit ? 'pointer' : '';
 
             if (!plant) {
@@ -336,6 +370,7 @@ export default function FarmMap(props: Props) {
         if (!ready || !map || !props.features) return;
         (map.getSource('units') as GeoJSONSource).setData(props.features.land_units);
         (map.getSource('plants') as GeoJSONSource).setData(props.features.plants);
+        (map.getSource('irrigation') as GeoJSONSource).setData(props.features.irrigation ?? EMPTY);
 
         labelsRef.current.forEach((marker) => marker.remove());
         labelsRef.current = props.features.land_units.features
@@ -379,16 +414,28 @@ export default function FarmMap(props: Props) {
         if (props.drawMode !== 'none' && props.drawMode !== 'drag') map.getCanvas().style.cursor = 'crosshair';
     }, [ready, props.drawMode, props.editGeometry]);
 
-    // Highlighted land unit
+    // Highlighted land units: the selected one and any related to the selected item
+    const highlighted = [props.highlightUnitId, ...props.relatedUnitIds].filter((id): id is string => !!id).join(',');
     useEffect(() => {
         const map = mapRef.current;
-        const id = props.highlightUnitId;
-        if (!ready || !map || !id) return;
-        map.setFeatureState({ source: 'units', id }, { highlight: true });
+        if (!ready || !map || !highlighted) return;
+        const ids = highlighted.split(',');
+        ids.forEach((id) => map.setFeatureState({ source: 'units', id }, { highlight: true }));
         return () => {
-            if (map.getSource('units')) map.setFeatureState({ source: 'units', id }, { highlight: false });
+            if (map.getSource('units')) ids.forEach((id) => map.setFeatureState({ source: 'units', id }, { highlight: false }));
         };
-    }, [ready, props.highlightUnitId, props.features]);
+    }, [ready, highlighted, props.features]);
+
+    // Selected irrigation asset
+    useEffect(() => {
+        const map = mapRef.current;
+        const id = props.activeAssetId;
+        if (!ready || !map || !id) return;
+        map.setFeatureState({ source: 'irrigation', id }, { active: true });
+        return () => {
+            if (map.getSource('irrigation')) map.setFeatureState({ source: 'irrigation', id }, { active: false });
+        };
+    }, [ready, props.activeAssetId, props.features]);
 
     // Selected and active plants
     useEffect(() => {

@@ -163,4 +163,16 @@ return [
         'repair' => 'إصلاح',
         'inspection' => 'فحص',
     ],
+    'irrigation_asset_type' => [
+        'well' => 'بئر',
+        'pump' => 'مضخة',
+        'tank' => 'خزان',
+        'valve' => 'محبس',
+        'pipe' => 'خط أنابيب',
+    ],
+    'asset_condition' => [
+        'working' => 'يعمل',
+        'needs_repair' => 'يحتاج إصلاح',
+        'out_of_service' => 'متوقف',
+    ],
 ];

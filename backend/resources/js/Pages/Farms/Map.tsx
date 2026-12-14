@@ -5,6 +5,7 @@ import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
 import HarvestDialog from '../../Components/map/HarvestDialog';
 import ImportDialog from '../../Components/map/ImportDialog';
+import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
 import LandUnitForm from '../../Components/map/LandUnitForm';
 import LandUnitTree from '../../Components/map/LandUnitTree';
 import PlantDetails from '../../Components/map/PlantDetails';
@@ -17,18 +18,19 @@ import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
-import type { Bounds, CropSelection, Geometry, LandUnit, MapConfig, MapFeatures, MapOptions, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
+import type { Bounds, CropSelection, Geometry, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
 
 interface Props {
     farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null };
     landUnits: LandUnit[];
     tree: TreeNode[];
+    irrigationAssets: IrrigationAsset[];
     bounds: Bounds | null;
     options: MapOptions;
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
     can: { edit: boolean; harvest: boolean };
-    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests', string> & { warehouses_manage: string | null };
+    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'irrigation_assets', string> & { warehouses_manage: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -41,7 +43,9 @@ type Task =
     | { kind: 'move-plant'; plantId: string }
     | { kind: 'grid-area' }
     | { kind: 'select' }
-    | { kind: 'move-plants' };
+    | { kind: 'move-plants' }
+    | { kind: 'draw-asset'; type: string }
+    | { kind: 'redraw-asset'; assetId: string; type: string };
 
 function geometryBounds(geometry: Geometry): Bounds {
     const coords: number[][] = [];
@@ -82,7 +86,7 @@ function containingUnitId(point: number[], features: MapFeatures | null, exclude
     return best?.id ?? null;
 }
 
-export default function FarmMapPage({ farm, landUnits, tree, bounds, options, map, plantUsage, can, urls }: Props) {
+export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, bounds, options, map, plantUsage, can, urls }: Props) {
     const { t, locale, dir } = useTranslation();
     const [features, setFeatures] = useState<MapFeatures | null>(null);
     const [loadError, setLoadError] = useState(false);
@@ -101,7 +105,9 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
     const [importOpen, setImportOpen] = useState(false);
     const [preview, setPreview] = useState<[number, number][] | null>(null);
     const [editedShape, setEditedShape] = useState<Geometry | null>(null);
-    const [confirmDelete, setConfirmDelete] = useState<'unit' | 'plant' | null>(null);
+    const [confirmDelete, setConfirmDelete] = useState<'unit' | 'plant' | 'asset' | null>(null);
+    const [activeAssetId, setActiveAssetId] = useState<string | null>(null);
+    const [assetForm, setAssetForm] = useState<{ asset: IrrigationAsset | null; type: string; geometry: Geometry | null } | null>(null);
     const [notice, setNotice] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
 
     const unitsById = useMemo(() => Object.fromEntries(landUnits.map((u) => [u.id, u])), [landUnits]);
@@ -121,6 +127,9 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
         const [variety] = [...varieties];
         return { crop_id: crop, crop_variety_id: varieties.size === 1 && variety ? variety : null, rootstock_id: null };
     };
+    const activeAsset = activeAssetId ? (irrigationAssets.find((a) => a.id === activeAssetId) ?? null) : null;
+    const assetType = (type: string) => options.irrigation_types.find((o) => o.value === type) ?? options.irrigation_types[0];
+    const assetShape = (type: string): 'point' | 'linestring' => (assetType(type).shape === 'LineString' ? 'linestring' : 'point');
     const selectedUnit = selectedUnitId ? (unitsById[selectedUnitId] ?? null) : null;
     const describePlant = useCallback(
         (plant: PlantFeatureProperties) =>
@@ -150,7 +159,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
 
     const refresh = useCallback(async () => {
         await loadFeatures();
-        router.reload({ only: ['landUnits', 'tree', 'plantUsage', 'bounds'] });
+        router.reload({ only: ['landUnits', 'tree', 'plantUsage', 'bounds', 'irrigationAssets'] });
     }, [loadFeatures]);
 
     const fail = (error: unknown) => {
@@ -162,6 +171,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
         try {
             const { plant } = await http.get<{ plant: Plant }>(`${urls.plants}/${id}/panel`);
             setActivePlant(plant);
+            setActiveAssetId(null);
             setEditingPlant(false);
             setConfirmDelete(null);
         } catch (error) {
@@ -169,9 +179,17 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
         }
     };
 
+    const selectAsset = (id: string) => {
+        setActiveAssetId(id);
+        setActivePlant(null);
+        setSelectedUnitId(null);
+        setConfirmDelete(null);
+    };
+
     const selectUnit = (id: string) => {
         setSelectedUnitId(id);
         setActivePlant(null);
+        setActiveAssetId(null);
         setConfirmDelete(null);
         const geometry = unitGeometry(id);
         if (geometry) setFocus({ key: Date.now(), bounds: geometryBounds(geometry) });
@@ -230,6 +248,20 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                 setGrid({ unit: null, geometry });
                 setTask({ kind: 'browse' });
                 break;
+            case 'draw-asset':
+                setAssetForm({ asset: null, type: task.type, geometry });
+                setTask({ kind: 'browse' });
+                break;
+            case 'redraw-asset':
+                try {
+                    await http.patch(`${urls.irrigation_assets}/${task.assetId}`, { geometry });
+                    setNotice({ tone: 'success', text: t('map.shape_saved') });
+                    await refresh();
+                } catch (error) {
+                    fail(error);
+                }
+                setTask({ kind: 'browse' });
+                break;
             case 'select':
                 try {
                     const { ids } = await http.post<{ ids: string[] }>(urls.plants_select, { geometry });
@@ -270,6 +302,19 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
         }
     };
 
+    const deleteAsset = async () => {
+        if (!activeAsset) return;
+        try {
+            await http.delete(`${urls.irrigation_assets}/${activeAsset.id}`);
+            setNotice({ tone: 'success', text: t('irrigation.deleted', { name: activeAsset.name }) });
+            setActiveAssetId(null);
+            setConfirmDelete(null);
+            await refresh();
+        } catch (error) {
+            fail(error);
+        }
+    };
+
     const deletePlant = async () => {
         if (!activePlant) return;
         try {
@@ -293,6 +338,8 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
         'grid-area': 'polygon',
         select: 'polygon',
         'move-plants': 'drag',
+        'draw-asset': task.kind === 'draw-asset' ? assetShape(task.type) : 'point',
+        'redraw-asset': task.kind === 'redraw-asset' ? assetShape(task.type) : 'point',
     }[task.kind] as DrawMode;
 
     const editGeometry = task.kind === 'edit-shape' ? unitGeometry(task.unitId) : null;
@@ -307,6 +354,8 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
         'grid-area': t('map.help.grid_area'),
         select: t('map.help.select'),
         'move-plants': t('map.help.move_plants'),
+        'draw-asset': task.kind === 'draw-asset' && assetShape(task.type) === 'linestring' ? t('irrigation.help_line') : t('irrigation.help_point'),
+        'redraw-asset': task.kind === 'redraw-asset' && assetShape(task.type) === 'linestring' ? t('irrigation.help_line') : t('irrigation.help_point'),
     };
 
     // Plants dragged in "Move plants" mode: saved straight away.
@@ -358,11 +407,103 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                             <Button onClick={() => setImportOpen(true)}>{t('map.tools.import')}</Button>
                             <Button onClick={() => startTask({ kind: 'select' })}>{t('map.tools.select')}</Button>
                             <Button onClick={() => startTask({ kind: 'move-plants' })}>{t('map.tools.move_plants')}</Button>
+                            <Button onClick={() => startTask({ kind: 'draw-asset', type: options.irrigation_types[0]?.value ?? 'well' })}>{t('irrigation.add')}</Button>
                         </div>
                     )}
 
                     <div className="min-h-0 flex-1 overflow-y-auto">
-                        {activePlant ? (
+                        {activeAsset && !activePlant ? (
+                            <section className="p-4" aria-label={activeAsset.name}>
+                                <div className="mb-3 flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <p className="flex items-center gap-1.5 text-xs text-stone-500">
+                                            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: assetType(activeAsset.type).color }} />
+                                            {activeAsset.type_label}
+                                        </p>
+                                        <h2 className="truncate text-lg font-semibold">{activeAsset.name}</h2>
+                                    </div>
+                                    <Button variant="ghost" onClick={() => setActiveAssetId(null)} aria-label={t('common.close')}>
+                                        ✕
+                                    </Button>
+                                </div>
+                                <dl className="space-y-1 text-sm">
+                                    <div className="flex justify-between gap-3">
+                                        <dt className="text-stone-500">{t('irrigation.condition')}</dt>
+                                        <dd style={{ color: options.asset_conditions.find((c) => c.value === activeAsset.condition)?.color }}>{activeAsset.condition_label}</dd>
+                                    </div>
+                                    {activeAsset.code && (
+                                        <div className="flex justify-between gap-3">
+                                            <dt className="text-stone-500">{t('irrigation.code')}</dt>
+                                            <dd dir="ltr">{activeAsset.code}</dd>
+                                        </div>
+                                    )}
+                                    {(
+                                        [
+                                            ['depth_m', activeAsset.depth_m],
+                                            ['flow_rate_m3h', activeAsset.flow_rate_m3h],
+                                            ['capacity_m3', activeAsset.capacity_m3],
+                                            ['diameter_mm', activeAsset.diameter_mm],
+                                        ] as const
+                                    )
+                                        .filter(([, value]) => value !== null)
+                                        .map(([field, value]) => (
+                                            <div key={field} className="flex justify-between gap-3">
+                                                <dt className="text-stone-500">{t(`irrigation.${field}`)}</dt>
+                                                <dd>{formatNumber(value as number, locale)}</dd>
+                                            </div>
+                                        ))}
+                                    {activeAsset.length_m !== null && (
+                                        <div className="flex justify-between gap-3">
+                                            <dt className="text-stone-500">{t('land_unit.length')}</dt>
+                                            <dd>{formatLength(activeAsset.length_m, locale, t)}</dd>
+                                        </div>
+                                    )}
+                                    {activeAsset.equipment_name && (
+                                        <div className="flex justify-between gap-3">
+                                            <dt className="text-stone-500">{t('irrigation.equipment')}</dt>
+                                            <dd>{activeAsset.equipment_name}</dd>
+                                        </div>
+                                    )}
+                                </dl>
+                                {activeAsset.type === 'valve' && (
+                                    <div className="mt-3 text-sm">
+                                        <p className="text-stone-500">{t('irrigation.waters')}</p>
+                                        {activeAsset.land_unit_ids.length === 0 ? (
+                                            <p className="text-amber-700">{t('irrigation.waters_none')}</p>
+                                        ) : (
+                                            <ul className="mt-1 flex flex-wrap gap-1">
+                                                {activeAsset.land_unit_ids.map((id) => (
+                                                    <li key={id} className="rounded bg-sky-50 px-2 py-0.5 text-sky-800">
+                                                        {unitsById[id]?.name ?? '—'}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
+                                )}
+                                {activeAsset.notes && <p className="mt-2 whitespace-pre-line text-sm text-stone-600">{activeAsset.notes}</p>}
+                                {can.edit && (
+                                    <div className="mt-4 flex flex-wrap gap-1.5">
+                                        <Button onClick={() => setAssetForm({ asset: activeAsset, type: activeAsset.type, geometry: null })}>{t('common.edit')}</Button>
+                                        <Button onClick={() => startTask({ kind: 'redraw-asset', assetId: activeAsset.id, type: activeAsset.type })}>{t('irrigation.redraw')}</Button>
+                                        <Button variant="danger-ghost" onClick={() => setConfirmDelete('asset')}>
+                                            {t('common.delete')}
+                                        </Button>
+                                    </div>
+                                )}
+                                {confirmDelete === 'asset' && (
+                                    <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm">
+                                        <p>{t('irrigation.confirm_delete', { name: activeAsset.name })}</p>
+                                        <div className="mt-2 flex gap-2">
+                                            <Button variant="danger" onClick={deleteAsset}>
+                                                {t('common.delete')}
+                                            </Button>
+                                            <Button onClick={() => setConfirmDelete(null)}>{t('common.cancel')}</Button>
+                                        </div>
+                                    </div>
+                                )}
+                            </section>
+                        ) : activePlant ? (
                             <section className="p-4" aria-label={t('plant.panel_title')}>
                                 <div className="mb-3 flex items-start justify-between gap-2">
                                     <div>
@@ -514,6 +655,29 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                                 )}
                                 <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('map.areas')}</h2>
                                 <LandUnitTree tree={tree} units={unitsById} selectedId={selectedUnitId} onSelect={selectUnit} />
+                                {irrigationAssets.length > 0 && (
+                                    <>
+                                        <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('irrigation.title')}</h2>
+                                        <ul className="px-2 pb-3">
+                                            {irrigationAssets.map((asset) => (
+                                                <li key={asset.id}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            selectAsset(asset.id);
+                                                            if (asset.geometry) setFocus({ key: Date.now(), bounds: geometryBounds(asset.geometry) });
+                                                        }}
+                                                        className="flex w-full items-center gap-2 rounded px-2 py-1 text-start text-sm hover:bg-stone-50"
+                                                    >
+                                                        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: assetType(asset.type).color }} />
+                                                        <span className="truncate">{asset.name}</span>
+                                                        <span className="ms-auto shrink-0 text-xs text-stone-500">{asset.type_label}</span>
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </>
+                                )}
                             </>
                         )}
                     </div>
@@ -528,6 +692,8 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                         drawMode={drawMode}
                         editGeometry={editGeometry}
                         highlightUnitId={selectedUnitId}
+                        relatedUnitIds={activeAsset?.land_unit_ids ?? []}
+                        activeAssetId={activeAssetId}
                         activePlantId={activePlant?.id ?? null}
                         selectedPlantIds={selectedIds}
                         preview={preview}
@@ -537,6 +703,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                         onEditChange={setEditedShape}
                         onPlantClick={openPlant}
                         onUnitClick={selectUnit}
+                        onAssetClick={selectAsset}
                         describePlant={describePlant}
                         onPlantsMoved={onPlantsMoved}
                     />
@@ -544,6 +711,20 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                     {task.kind !== 'browse' && (
                         <div className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[90%] flex-wrap items-center gap-3 rounded-lg bg-white/95 px-4 py-2 text-sm shadow-md">
                             <span>{instructions[task.kind]}</span>
+                            {task.kind === 'draw-asset' && (
+                                <select
+                                    aria-label={t('irrigation.type')}
+                                    value={task.type}
+                                    onChange={(e) => setTask({ kind: 'draw-asset', type: e.target.value })}
+                                    className="rounded-md border border-stone-300 px-2 py-1 text-sm"
+                                >
+                                    {options.irrigation_types.map((o) => (
+                                        <option key={o.value} value={o.value}>
+                                            {o.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
                             {task.kind === 'add-plants' && options.crops.length > 0 && <CompactCropPicker crops={options.crops} value={newPlantCrop} onChange={setNewPlantCrop} noneLabel={t('crop.no_crop')} />}
                             {task.kind === 'edit-shape' && (
                                 <Button variant="primary" onClick={saveShape} disabled={!editedShape}>
@@ -612,6 +793,28 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                         setSelectedUnitId(unit.id);
                         setNotice({ tone: 'success', text: t('common.saved') });
                         await refresh();
+                    }}
+                />
+            )}
+
+            {assetForm && (
+                <IrrigationAssetForm
+                    asset={assetForm.asset}
+                    type={assetForm.type}
+                    geometry={assetForm.geometry}
+                    types={options.irrigation_types}
+                    conditions={options.asset_conditions}
+                    units={landUnits}
+                    pumps={options.pumps}
+                    url={urls.irrigation_assets}
+                    onClose={() => setAssetForm(null)}
+                    onSaved={async (asset) => {
+                        setAssetForm(null);
+                        setNotice({ tone: 'success', text: t('common.saved') });
+                        await refresh();
+                        setActiveAssetId(asset.id);
+                        setActivePlant(null);
+                        setSelectedUnitId(null);
                     }}
                 />
             )}
