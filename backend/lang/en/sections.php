@@ -10,4 +10,5 @@ return [
     'equipment_details' => 'Details',
     'engine_hours' => 'Engine hours and service',
     'costs' => 'Costs',
+    'plan' => 'Plan',
 ];

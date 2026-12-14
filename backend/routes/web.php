@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Farms\FarmController;
 use App\Http\Controllers\Farms\FarmMapController;
+use App\Http\Controllers\Farms\FertilizerApplicationController;
 use App\Http\Controllers\Farms\HarvestController;
 use App\Http\Controllers\Farms\IrrigationAssetController;
 use App\Http\Controllers\Farms\LandUnitController;
@@ -67,6 +68,8 @@ Route::middleware('auth')->group(function (): void {
             Route::delete('/irrigation-assets/{irrigationAsset}', [IrrigationAssetController::class, 'destroy'])->name('irrigation-assets.destroy');
 
             Route::post('/stage-observations', [StageObservationController::class, 'store'])->name('stage-observations.store');
+
+            Route::post('/fertilizer-applications', [FertilizerApplicationController::class, 'store'])->name('fertilizer-applications.store');
 
             Route::get('/harvests', [HarvestController::class, 'index'])->name('harvests.index');
             Route::post('/harvests', [HarvestController::class, 'store'])->name('harvests.store');

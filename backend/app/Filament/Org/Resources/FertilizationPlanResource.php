@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Filament\Org\Resources;
+
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\Season;
+use App\Domains\Fertilization\Enums\ApplicationMethod;
+use App\Domains\Fertilization\Models\FertilizationPlan;
+use App\Domains\Inventory\Enums\ItemType;
+use App\Domains\Inventory\Models\InventoryItem;
+use App\Filament\Concerns\CalendarSchema;
+use App\Filament\Concerns\InventorySchema;
+use App\Filament\Concerns\TranslatedResource;
+use App\Filament\Org\Resources\FertilizationPlanResource\Pages;
+use App\Models\User;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Fertilization plans: for a crop on a farm, each line is a fertilizer, a method and a time
+ * (crop calendar stage), with a fixed amount for each section, or for the whole farm when it
+ * has no sections. Approval by an agricultural doctor or engineer can be added at any time.
+ */
+class FertilizationPlanResource extends Resource
+{
+    use TranslatedResource;
+
+    protected static ?string $model = FertilizationPlan::class;
+
+    protected static string $translationKey = 'fertilization_plan';
+
+    protected static ?string $navigationGroupKey = 'operations';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBeaker;
+
+    protected static ?int $navigationSort = 1;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $ids = array_keys(static::visibleFarms());
+
+        return parent::getEloquentQuery()->whereIn('farm_id', $ids);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->columns(2)->components([
+            Section::make(__('sections.plan'))->columns(2)->columnSpanFull()->schema([
+                TextInput::make('name')->label(__('fields.name'))->required()->maxLength(255),
+                Select::make('farm_id')->label(__('fields.farm'))->options(fn () => static::manageableFarms())->required()->live()
+                    ->in(fn () => array_keys(static::manageableFarms()))->disabledOn('edit')
+                    ->afterStateUpdated(fn ($set) => $set('season_id', null)),
+                Select::make('crop_id')->label(__('fields.crop'))->options(fn () => CalendarSchema::crops())->required()->searchable()->live()
+                    ->afterStateUpdated(fn ($set) => $set('crop_variety_id', null)),
+                Select::make('crop_variety_id')->label(__('fields.variety'))->placeholder(__('fields.calendar_all_varieties'))
+                    ->options(fn (Get $get) => CalendarSchema::varieties($get('crop_id'))),
+                Select::make('season_id')->label(__('fields.season'))->placeholder(__('fields.any_season'))
+                    ->options(fn (Get $get) => $get('farm_id') ? Season::query()->where(fn ($q) => $q->where('farm_id', $get('farm_id'))->orWhereNull('farm_id'))
+                        ->orderByDesc('starts_on')->pluck('name', 'id')->all() : []),
+                Toggle::make('is_active')->label(__('fields.is_active'))->default(true)->inline(false),
+                Textarea::make('notes')->label(__('fields.notes'))->maxLength(5000)->columnSpanFull(),
+            ]),
+            Repeater::make('lines')->relationship()->label(__('fields.plan_lines'))->columnSpanFull()
+                ->orderColumn('sort')->defaultItems(1)->addActionLabel(__('actions.add_plan_line'))->columns(4)
+                ->itemLabel(fn (array $state) => isset($state['item_id']) ? InventoryItem::query()->find($state['item_id'])?->name : null)
+                ->schema([
+                    Select::make('item_id')->label(__('fields.fertilizer'))->required()->searchable()->live()
+                        ->options(fn () => static::fertilizers())
+                        ->helperText(fn () => static::fertilizers() === [] ? __('fields.no_fertilizers') : null),
+                    Select::make('method')->label(__('fields.application_method'))->options(ApplicationMethod::class)->required(),
+                    Select::make('growth_stage_id')->label(__('fields.growth_stage'))->placeholder(__('fields.no_stage'))
+                        ->options(fn (Get $get) => CalendarSchema::stages($get('../../crop_id'))),
+                    TextInput::make('timing')->label(__('fields.timing'))->maxLength(255)->placeholder(__('fields.timing_hint')),
+                    Repeater::make('amounts')->relationship()->label(__('fields.plan_amounts'))->columnSpanFull()
+                        ->defaultItems(1)->addActionLabel(__('actions.add_section_amount'))->columns(3)
+                        ->schema([
+                            Select::make('land_unit_id')->label(__('fields.section'))
+                                ->options(fn (Get $get) => static::sections($get('../../../../farm_id')))
+                                ->placeholder(__('fields.whole_farm'))
+                                ->required(fn (Get $get) => static::sections($get('../../../../farm_id')) !== [])
+                                ->distinct(),
+                            TextInput::make('quantity')->label(__('fields.quantity'))->numeric()->required()->minValue(0.000001),
+                            Select::make('unit')->label(__('fields.unit'))->required()
+                                ->options(fn (Get $get) => InventorySchema::units(InventoryItem::query()->find($get('../../item_id'))?->dimension?->value)),
+                        ]),
+                    Textarea::make('notes')->label(__('fields.notes'))->rows(2)->maxLength(2000)->columnSpanFull(),
+                ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        $crops = CalendarSchema::crops();
+
+        return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['farm', 'variety'])->withCount('lines'))
+            ->columns([
+                TextColumn::make('name')->label(__('fields.name'))->searchable()
+                    ->description(fn (FertilizationPlan $record) => $record->farm?->name),
+                TextColumn::make('crop_id')->label(__('fields.crop'))->formatStateUsing(fn (?string $state) => $crops[$state] ?? '')
+                    ->description(fn (FertilizationPlan $record) => $record->crop_variety_id ? (string) $record->variety?->name : null),
+                TextColumn::make('lines_count')->label(__('fields.plan_lines')),
+                TextColumn::make('approval')->label(__('fields.approval'))->badge()
+                    ->state(fn (FertilizationPlan $record) => __('enums.approval_state.'.$record->approvalState()))
+                    ->color(fn (FertilizationPlan $record) => match ($record->approvalState()) {
+                        'approved' => 'success', 'changed' => 'warning', default => 'gray',
+                    }),
+                IconColumn::make('is_active')->label(__('fields.is_active'))->boolean(),
+            ])
+            ->filters([
+                SelectFilter::make('farm_id')->label(__('fields.farm'))->options(fn () => static::visibleFarms()),
+            ])
+            ->recordActions([static::approveAction(), EditAction::make(), DeleteAction::make()])
+            ->defaultSort('created_at', 'desc');
+    }
+
+    public static function approveAction(): Action
+    {
+        return Action::make('approve')
+            ->label(fn (FertilizationPlan $record) => $record->approvalState() === 'approved' ? __('actions.approve_again') : __('actions.approve'))
+            ->icon(Heroicon::OutlinedCheckBadge)
+            ->color('success')
+            ->visible(fn (FertilizationPlan $record) => $record->approvalState() !== 'approved' && Gate::allows('approve', $record))
+            ->schema([Textarea::make('approval_note')->label(__('fields.approval_note'))->maxLength(2000)])
+            ->action(function (FertilizationPlan $record, array $data): void {
+                /** @var User $user */
+                $user = auth()->user();
+                $record->approve($user, $data['approval_note'] ?? null);
+                Notification::make()->success()->title(__('messages.plan_approved'))->send();
+            });
+    }
+
+    /** @return array<string, string> fertilizers in stock items */
+    public static function fertilizers(): array
+    {
+        return InventoryItem::query()->where('type', ItemType::Fertilizer)->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /** @return array<string, string> sections of a farm */
+    public static function sections(?string $farmId): array
+    {
+        return $farmId ? LandUnit::query()->where('farm_id', $farmId)->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all() : [];
+    }
+
+    /** @return array<string, string> */
+    public static function manageableFarms(): array
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? Farm::query()->orderBy('name')->get()
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('manageFarm', [FertilizationPlan::class, $farm]))
+            ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all() : [];
+    }
+
+    /** @return array<string, string> */
+    public static function visibleFarms(): array
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? Farm::query()->orderBy('name')->get()
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('view', $farm))
+            ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all() : [];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListFertilizationPlans::route('/'),
+            'create' => Pages\CreateFertilizationPlan::route('/create'),
+            'edit' => Pages\EditFertilizationPlan::route('/{record}/edit'),
+        ];
+    }
+}

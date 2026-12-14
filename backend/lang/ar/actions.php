@@ -11,4 +11,8 @@ return [
     'add_stage' => 'إضافة مرحلة',
     'calendar_copy' => 'نسخ للتعديل',
     'calendar_alerts' => 'إعدادات التنبيه',
+    'add_plan_line' => 'إضافة عملية',
+    'add_section_amount' => 'إضافة قطعة',
+    'approve' => 'اعتماد',
+    'approve_again' => 'اعتماد مرة أخرى',
 ];

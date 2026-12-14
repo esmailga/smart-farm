@@ -17,6 +17,7 @@ enum Role: string implements HasLabel
     case OrgOwner = 'org_owner';
     case FarmManager = 'farm_manager';
     case AgriDoctor = 'agri_doctor';
+    case AgriEngineer = 'agri_engineer';
     case Supervisor = 'supervisor';
     case Worker = 'worker';
     case Viewer = 'viewer';
@@ -38,22 +39,28 @@ enum Role: string implements HasLabel
                 Permission::UnitsManage, Permission::CatalogueManage,
                 Permission::InventoryView, Permission::InventoryManage, Permission::HarvestsRecord,
                 Permission::EquipmentView, Permission::EquipmentManage, Permission::EquipmentLog,
-                Permission::StagesRecord,
+                Permission::StagesRecord, Permission::FertilizationManage, Permission::FertilizationApply,
             ],
             self::AgriDoctor => [
                 Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesView,
                 Permission::HealthCasesManage, Permission::PrescriptionsSign, Permission::TasksManage,
                 Permission::InventoryView, Permission::EquipmentView, Permission::StagesRecord,
+                Permission::FertilizationManage, Permission::FertilizationApprove, Permission::FertilizationApply,
+            ],
+            self::AgriEngineer => [
+                Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesView, Permission::TasksManage,
+                Permission::InventoryView, Permission::EquipmentView, Permission::StagesRecord,
+                Permission::FertilizationManage, Permission::FertilizationApprove, Permission::FertilizationApply,
             ],
             self::Supervisor => [
                 Permission::FarmsView, Permission::ReportsView, Permission::TasksManage,
                 Permission::TasksExecute, Permission::HealthCasesView,
                 Permission::InventoryView, Permission::HarvestsRecord,
-                Permission::EquipmentView, Permission::EquipmentLog, Permission::StagesRecord,
+                Permission::EquipmentView, Permission::EquipmentLog, Permission::StagesRecord, Permission::FertilizationApply,
             ],
             self::Worker => [
                 Permission::FarmsView, Permission::TasksExecute, Permission::HarvestsRecord,
-                Permission::EquipmentView, Permission::EquipmentLog, Permission::StagesRecord,
+                Permission::EquipmentView, Permission::EquipmentLog, Permission::StagesRecord, Permission::FertilizationApply,
             ],
             self::Viewer => [
                 Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesView,

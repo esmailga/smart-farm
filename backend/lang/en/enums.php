@@ -39,12 +39,18 @@ return [
         'org_owner' => 'Organization owner',
         'farm_manager' => 'Farm manager',
         'agri_doctor' => 'Agricultural doctor',
+        'agri_engineer' => 'Agricultural engineer',
         'supervisor' => 'Supervisor',
         'worker' => 'Worker',
         'viewer' => 'Viewer',
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'fertilization' => [
+            'manage' => 'Write and change fertilization plans',
+            'approve' => 'Approve fertilization plans',
+            'apply' => 'Record fertilizer applications',
+        ],
         'stages' => [
             'record' => 'Record growth stages, notes and photos',
         ],
@@ -185,5 +191,15 @@ return [
     'calendar_reference' => [
         'planting' => 'Planting date',
         'season' => 'Season start',
+    ],
+    'application_method' => [
+        'soil' => 'Soil',
+        'fertigation' => 'Fertigation (with irrigation)',
+        'foliar' => 'Foliar spray',
+    ],
+    'approval_state' => [
+        'approved' => 'Approved',
+        'changed' => 'Changed after approval',
+        'not_approved' => 'Not approved',
     ],
 ];

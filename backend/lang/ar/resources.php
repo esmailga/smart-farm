@@ -2,6 +2,7 @@
 
 return [
     'groups' => [
+        'operations' => 'العمليات',
         'farms' => 'المزارع',
         'organization' => 'المؤسسة',
         'customers' => 'العملاء',
@@ -78,5 +79,13 @@ return [
     'crop_calendar' => [
         'singular' => 'تقويم زراعي',
         'plural' => 'التقاويم الزراعية',
+    ],
+    'fertilization_plan' => [
+        'singular' => 'خطة تسميد',
+        'plural' => 'خطط التسميد',
+    ],
+    'fertilizer_application' => [
+        'singular' => 'عملية تسميد',
+        'plural' => 'عمليات التسميد',
     ],
 ];

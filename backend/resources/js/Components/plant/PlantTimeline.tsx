@@ -36,6 +36,7 @@ const DOT: Record<TimelineEntry['type'], string> = {
     changed: 'bg-stone-400',
     stage: 'bg-amber-500',
     harvest: 'bg-orange-600',
+    fertilizer: 'bg-lime-600',
     note: 'bg-sky-600',
 };
 
@@ -167,6 +168,17 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
                             ))}
                         </ul>
                         {others(entry)}
+                        {entry.body && <p className="mt-1 whitespace-pre-line text-stone-700">{entry.body}</p>}
+                    </div>
+                );
+            case 'fertilizer':
+                return (
+                    <div className="text-sm">
+                        <p className="font-medium">{t('fertilizer.history', { item: entry.item ?? '' })}</p>
+                        <p className="text-stone-700">
+                            {t('fertilizer.history_area', { area: entry.area ?? t('fertilizer.whole_farm'), amount: `${formatNumber(entry.quantity, locale, 3)} ${entry.unit}` })} · {entry.method}
+                            {entry.plan && <span className="text-stone-500"> · <bdi>{entry.plan}</bdi></span>}
+                        </p>
                         {entry.body && <p className="mt-1 whitespace-pre-line text-stone-700">{entry.body}</p>}
                     </div>
                 );

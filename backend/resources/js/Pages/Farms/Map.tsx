@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/FarmMap';
 import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
+import FertilizerDialog from '../../Components/map/FertilizerDialog';
 import HarvestDialog from '../../Components/map/HarvestDialog';
 import ImportDialog from '../../Components/map/ImportDialog';
 import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
@@ -30,8 +31,8 @@ interface Props {
     options: MapOptions;
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
-    can: { edit: boolean; harvest: boolean; stages: boolean };
-    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'irrigation_assets' | 'stage_observations', string> & { warehouses_manage: string | null };
+    can: { edit: boolean; harvest: boolean; stages: boolean; fertilizer: boolean };
+    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications', string> & { warehouses_manage: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -100,6 +101,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     // Crop given to each plant added by clicking on the map.
     const [newPlantCrop, setNewPlantCrop] = useState<CropSelection>(EMPTY_CROP);
+    const [fertilizer, setFertilizer] = useState<{ landUnitId: string | null } | null>(null);
     const [harvest, setHarvest] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
     const [unitForm, setUnitForm] = useState<{ unit: LandUnit | null; geometry: Geometry | null; parentId: string | null } | null>(null);
     const [grid, setGrid] = useState<{ unit: LandUnit | null; geometry: Geometry | null } | null>(null);
@@ -395,9 +397,16 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         <p className="text-xs text-stone-500">
                             <bdi>{farm.organization}</bdi> · {usageText}
                         </p>
-                        <Link href={urls.harvests} className="mt-1 inline-block text-xs font-medium text-green-700 hover:underline">
-                            {t('harvest.list_link')}
-                        </Link>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Link href={urls.harvests} className="text-xs font-medium text-green-700 hover:underline">
+                                {t('harvest.list_link')}
+                            </Link>
+                            {can.fertilizer && (
+                                <button type="button" onClick={() => setFertilizer({ landUnitId: null })} className="text-xs font-medium text-green-700 hover:underline">
+                                    {t('fertilizer.record')}
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     {can.edit && task.kind === 'browse' && (
@@ -639,6 +648,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                             </a>
                                             {can.harvest && selectedUnit.plants > 0 && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('harvest.log')}</Button>}
                                             {can.stages && selectedUnit.plants > 0 && <Button onClick={() => setStage({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('stage.record')}</Button>}
+                                            {can.fertilizer && <Button onClick={() => setFertilizer({ landUnitId: selectedUnit.id })}>{t('fertilizer.record')}</Button>}
                                             {can.edit && (
                                                 <>
                                                     <Button onClick={() => setUnitForm({ unit: selectedUnit, geometry: null, parentId: null })}>{t('common.edit')}</Button>
@@ -846,6 +856,22 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         setStage(null);
                         setNotice({ tone: result.deviation_days !== null && result.deviation_days !== 0 ? 'info' : 'success', text: stageResultText(result, t, locale) });
                         if (activePlant) await openPlant(activePlant.id);
+                    }}
+                />
+            )}
+
+            {fertilizer && (
+                <FertilizerDialog
+                    landUnitId={fertilizer.landUnitId}
+                    units={landUnits}
+                    options={options.fertilizer}
+                    warehouses={options.harvest.warehouses}
+                    url={urls.fertilizer_applications}
+                    manageUrl={urls.warehouses_manage}
+                    onClose={() => setFertilizer(null)}
+                    onSaved={() => {
+                        setFertilizer(null);
+                        setNotice({ tone: 'success', text: t('fertilizer.saved') });
                     }}
                 />
             )}
