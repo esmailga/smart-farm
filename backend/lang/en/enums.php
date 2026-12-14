@@ -45,6 +45,9 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'catalogue' => [
+            'manage' => 'Manage crop catalogue',
+        ],
         'farms' => [
             'view' => 'View farms',
             'manage' => 'Manage farms',
@@ -98,5 +101,23 @@ return [
         'dead' => 'Dead',
         'removed' => 'Removed',
         'replanted' => 'Replanted',
+    ],
+    'crop_category' => [
+        'fruit' => 'Fruit',
+        'vegetable' => 'Vegetable',
+        'cash_crop' => 'Cash crop',
+        'field_crop' => 'Field crop',
+        'other' => 'Other',
+    ],
+    'crop_lifecycle' => [
+        'perennial' => 'Perennial',
+        'annual' => 'Annual',
+    ],
+    'harvest_part' => [
+        'fruit' => 'Fruit',
+        'leaf' => 'Leaves',
+        'tuber' => 'Tubers',
+        'bulb' => 'Bulbs',
+        'other' => 'Other',
     ],
 ];

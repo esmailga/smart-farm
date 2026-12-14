@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
-import type { LandUnit, Plant, StatusOption } from '../../types/farm';
+import type { CropOption, CropSelection, LandUnit, Plant, StatusOption } from '../../types/farm';
+import CropFields from '../CropFields';
 import { Alert, Button, SelectField, TextArea, TextField } from '../ui';
 
 interface Props {
@@ -11,6 +12,9 @@ interface Props {
     defaultLandUnitId: string | null;
     units: LandUnit[];
     statuses: StatusOption[];
+    crops: CropOption[];
+    /** Crop chosen for the previous new plant, so planting a row needs no repeat. */
+    defaultCrop?: CropSelection;
     url: string;
     onCancel: () => void;
     onSaved: (plant: Plant) => void;
@@ -19,7 +23,7 @@ interface Props {
 const numberOrNull = (value: string) => (value.trim() === '' ? null : Number(value));
 
 /** Create or edit one plant. Leaving the area empty lets the server pick the area around the plant. */
-export default function PlantForm({ plant, position, defaultLandUnitId, units, statuses, url, onCancel, onSaved }: Props) {
+export default function PlantForm({ plant, position, defaultLandUnitId, units, statuses, crops, defaultCrop, url, onCancel, onSaved }: Props) {
     const { t } = useTranslation();
     const [data, setData] = useState({
         tag_code: plant?.tag_code ?? '',
@@ -35,6 +39,9 @@ export default function PlantForm({ plant, position, defaultLandUnitId, units, s
         trunk_circumference_cm: plant?.trunk_circumference_cm?.toString() ?? '',
         notes: plant?.notes ?? '',
     });
+    const [crop, setCrop] = useState<CropSelection>(
+        plant ? { crop_id: plant.crop_id, crop_variety_id: plant.crop_variety_id, rootstock_id: plant.rootstock_id } : (defaultCrop ?? { crop_id: null, crop_variety_id: null, rootstock_id: null }),
+    );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failed, setFailed] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -59,6 +66,7 @@ export default function PlantForm({ plant, position, defaultLandUnitId, units, s
             canopy_diameter_cm: numberOrNull(data.canopy_diameter_cm),
             trunk_circumference_cm: numberOrNull(data.trunk_circumference_cm),
             notes: data.notes.trim() || null,
+            ...crop,
         };
         try {
             const result = plant ? await http.patch<{ plant: Plant }>(`${url}/${plant.id}`, payload) : await http.post<{ plant: Plant }>(url, payload);
@@ -76,6 +84,7 @@ export default function PlantForm({ plant, position, defaultLandUnitId, units, s
             {failed && <Alert>{failed}</Alert>}
             {(errors.longitude || errors.latitude) && <Alert>{errors.longitude ?? errors.latitude}</Alert>}
             <TextField label={t('plant.tag_code')} value={data.tag_code} onChange={set('tag_code')} error={errors.tag_code} maxLength={32} dir="ltr" hint={plant ? undefined : t('plant.tag_code_hint')} />
+            <CropFields crops={crops} value={crop} onChange={setCrop} errors={errors} />
             <SelectField label={t('plant.status')} value={data.status} onChange={set('status')} error={errors.status}>
                 {statuses.map((status) => (
                     <option key={status.value} value={status.value}>

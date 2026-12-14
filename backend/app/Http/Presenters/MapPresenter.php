@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters;
 
+use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\LandUnitType;
 use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
@@ -15,12 +16,16 @@ use Illuminate\Support\Facades\DB;
 /** Shapes farms, land units and plants for the web app (labels already translated). */
 class MapPresenter
 {
-    public function __construct(private readonly GeojsonGenerator $geojson) {}
+    public function __construct(
+        private readonly GeojsonGenerator $geojson,
+        private readonly CropCatalogue $catalogue,
+    ) {}
 
     /** @return array<string, mixed> */
-    public function options(): array
+    public function options(?string $organizationId = null): array
     {
         return [
+            'crops' => $organizationId ? $this->catalogue->options($organizationId) : [],
             'land_unit_types' => array_map(fn (LandUnitType $t) => [
                 'value' => $t->value,
                 'label' => $t->getLabel(),
@@ -80,6 +85,7 @@ class MapPresenter
             'status_label' => $plant->status->getLabel(),
             'status_color' => $plant->status->color(),
             'land_unit_id' => $plant->land_unit_id,
+            ...$this->crop($plant),
             'land_unit_path' => $this->path($plant->land_unit_id, $units),
             'longitude' => $plant->location?->getLongitude(),
             'latitude' => $plant->location?->getLatitude(),
@@ -97,6 +103,26 @@ class MapPresenter
             'tag_url' => $plant->tagUrl(),
             'qr_url' => route('farms.plants.qr', ['farm' => $plant->farm_id, 'plant' => $plant->id]),
             'card_url' => route('farms.plants.show', ['farm' => $plant->farm_id, 'plant' => $plant->id]),
+        ];
+    }
+
+    /**
+     * Crop, variety and rootstock of a plant, named as its organization sees them.
+     *
+     * @return array<string, mixed>
+     */
+    public function crop(Plant $plant): array
+    {
+        $crop = $plant->crop_id ? $this->catalogue->byId($plant->organization_id)->get($plant->crop_id) : null;
+        $find = fn (string $list, ?string $id) => $crop && $id ? collect($crop[$list])->firstWhere('id', $id) : null;
+
+        return [
+            'crop_id' => $plant->crop_id,
+            'crop_variety_id' => $plant->crop_variety_id,
+            'rootstock_id' => $plant->rootstock_id,
+            'crop' => $crop ? ['id' => $crop['id'], 'code' => $crop['code'], 'name' => $crop['name'], 'image_url' => $crop['image_url']] : null,
+            'variety_name' => $find('varieties', $plant->crop_variety_id)['name'] ?? null,
+            'rootstock_name' => $find('rootstocks', $plant->rootstock_id)['name'] ?? null,
         ];
     }
 
@@ -131,7 +157,7 @@ class MapPresenter
             SQL, [$farm->id]);
 
         $plants = DB::select(<<<'SQL'
-            SELECT id, tag_code, status, land_unit_id, row_no, position_no, planted_at, health_score,
+            SELECT id, tag_code, status, land_unit_id, crop_id, crop_variety_id, row_no, position_no, planted_at, health_score,
                    ST_X(location) AS lon, ST_Y(location) AS lat
             FROM plants
             WHERE farm_id = ? AND deleted_at IS NULL AND location IS NOT NULL
@@ -167,6 +193,8 @@ class MapPresenter
                         'status' => $p->status,
                         'color' => $colors[$p->status] ?? '#16a34a',
                         'land_unit_id' => $p->land_unit_id,
+                        'crop' => $p->crop_id,
+                        'variety' => $p->crop_variety_id,
                         'row' => $p->row_no,
                         'pos' => $p->position_no,
                         // For the hover summary.

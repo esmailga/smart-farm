@@ -22,6 +22,9 @@ use Illuminate\Support\Carbon;
  * @property string $organization_id
  * @property string $farm_id
  * @property string|null $land_unit_id
+ * @property string|null $crop_id
+ * @property string|null $crop_variety_id
+ * @property string|null $rootstock_id
  * @property string $tag_code
  * @property Point|null $location
  * @property int|null $row_no
@@ -44,7 +47,7 @@ class Plant extends Model
     use BelongsToOrganization, HasSyncVersion, HasUuids, LogsAllActivity, SoftDeletes;
 
     protected $fillable = [
-        'organization_id', 'farm_id', 'land_unit_id', 'tag_code', 'location', 'row_no', 'position_no',
+        'organization_id', 'farm_id', 'land_unit_id', 'crop_id', 'crop_variety_id', 'rootstock_id', 'tag_code', 'location', 'row_no', 'position_no',
         'planted_at', 'source', 'status', 'health_score', 'height_cm', 'canopy_diameter_cm',
         'trunk_circumference_cm', 'notes', 'metadata', 'import_batch_id',
     ];

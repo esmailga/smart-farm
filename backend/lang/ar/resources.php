@@ -21,4 +21,20 @@ return [
     'unit' => ['singular' => 'وحدة', 'plural' => 'وحدات القياس'],
     'user' => ['singular' => 'مستخدم', 'plural' => 'المستخدمون'],
     'unit_override' => ['singular' => 'حجم وحدة محلية', 'plural' => 'أحجام الوحدات المحلية'],
+    'crop' => [
+        'singular' => 'محصول',
+        'plural' => 'المحاصيل',
+    ],
+    'crop_variety' => [
+        'singular' => 'صنف',
+        'plural' => 'الأصناف',
+    ],
+    'rootstock' => [
+        'singular' => 'أصل',
+        'plural' => 'الأصول',
+    ],
+    'growth_stage' => [
+        'singular' => 'مرحلة نمو',
+        'plural' => 'مراحل النمو',
+    ],
 ];

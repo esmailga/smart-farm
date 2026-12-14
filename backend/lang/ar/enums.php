@@ -45,6 +45,9 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'catalogue' => [
+            'manage' => 'إدارة دليل المحاصيل',
+        ],
         'farms' => [
             'view' => 'عرض المزارع',
             'manage' => 'إدارة المزارع',
@@ -98,5 +101,23 @@ return [
         'dead' => 'ميتة',
         'removed' => 'مُزالة',
         'replanted' => 'أُعيدت زراعتها',
+    ],
+    'crop_category' => [
+        'fruit' => 'فاكهة',
+        'vegetable' => 'خضروات',
+        'cash_crop' => 'محصول نقدي',
+        'field_crop' => 'محصول حقلي',
+        'other' => 'أخرى',
+    ],
+    'crop_lifecycle' => [
+        'perennial' => 'معمّر',
+        'annual' => 'حولي',
+    ],
+    'harvest_part' => [
+        'fruit' => 'الثمار',
+        'leaf' => 'الأوراق',
+        'tuber' => 'الدرنات',
+        'bulb' => 'الأبصال',
+        'other' => 'أخرى',
     ],
 ];

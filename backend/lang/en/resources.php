@@ -21,4 +21,20 @@ return [
     'unit' => ['singular' => 'Unit', 'plural' => 'Units of measure'],
     'user' => ['singular' => 'User', 'plural' => 'Users'],
     'unit_override' => ['singular' => 'Local unit size', 'plural' => 'Local unit sizes'],
+    'crop' => [
+        'singular' => 'Crop',
+        'plural' => 'Crops',
+    ],
+    'crop_variety' => [
+        'singular' => 'Variety',
+        'plural' => 'Varieties',
+    ],
+    'rootstock' => [
+        'singular' => 'Rootstock',
+        'plural' => 'Rootstocks',
+    ],
+    'growth_stage' => [
+        'singular' => 'Growth stage',
+        'plural' => 'Growth stages',
+    ],
 ];

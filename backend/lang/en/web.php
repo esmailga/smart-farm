@@ -179,7 +179,7 @@ return [
         'plants_intro' => 'A CSV file with one plant per line, or the points of a GeoJSON, KML or KMZ file (e.g. from Google Earth or a GPS app).',
         'areas_intro' => 'The shapes in a GeoJSON, KML or KMZ file become areas. Names are taken from the file.',
         'template' => 'Download a CSV template',
-        'columns' => 'Columns: latitude, longitude, tag_code, row_no, position_no, status, planted_at (YYYY-MM-DD), notes. Arabic column names work too.',
+        'columns' => 'Columns: latitude, longitude, tag_code, row_no, position_no, status, planted_at (YYYY-MM-DD), crop, variety, notes. Crop and variety accept the code or the name in Arabic or English. Arabic column names work too.',
         'choose_file' => 'Choose file',
         'no_file' => 'No file chosen',
         'file' => 'File',
@@ -206,6 +206,8 @@ return [
         'status_changed' => 'Status changed for :count plants.',
         'moved' => ':count plants moved.',
         'deleted' => ':count plants deleted.',
+        'set_crop' => 'Change crop to…',
+        'crop_changed' => 'Crop changed for :count plants.',
     ],
     'labels' => [
         'title' => 'Labels · :farm',
@@ -217,5 +219,15 @@ return [
         'print' => 'Print',
         'back' => '‹ Back to the map',
         'row_position' => 'Row :row · Position :position',
+    ],
+    'crop' => [
+        'crop' => 'Crop',
+        'no_crop' => 'No crop',
+        'none_available' => 'No crops in the catalogue yet.',
+        'variety' => 'Variety',
+        'any_variety' => 'Not specified',
+        'no_varieties' => 'No varieties listed',
+        'rootstock' => 'Rootstock',
+        'no_rootstock' => 'Not specified',
     ],
 ];

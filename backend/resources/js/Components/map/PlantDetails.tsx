@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { formatDate, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
 import type { Plant } from '../../types/farm';
+import { CropIcon } from '../CropIcon';
 
 /** Read-only plant facts, shared by the map side panel and the plant card page. */
 export default function PlantDetails({ plant }: { plant: Plant }) {
@@ -19,6 +20,8 @@ export default function PlantDetails({ plant }: { plant: Plant }) {
         : dash;
 
     const rows: [string, ReactNode][] = [
+        [t('crop.variety'), plant.variety_name ? <bdi>{plant.variety_name}</bdi> : dash],
+        ...(plant.rootstock_name ? ([[t('crop.rootstock'), <bdi key="rootstock">{plant.rootstock_name}</bdi>]] as [string, ReactNode][]) : []),
         [t('plant.land_unit'), path],
         [t('plant.row_no'), plant.row_no === null ? dash : formatNumber(plant.row_no, locale)],
         [t('plant.position_no'), plant.position_no === null ? dash : formatNumber(plant.position_no, locale)],
@@ -33,6 +36,15 @@ export default function PlantDetails({ plant }: { plant: Plant }) {
 
     return (
         <div>
+            <div className="mb-3 flex items-center gap-3 rounded-lg bg-stone-50 p-2">
+                <CropIcon code={plant.crop?.code} src={plant.crop?.image_url} label={plant.crop?.name ?? t('crop.no_crop')} size={44} decorative />
+                <div>
+                    <p className="text-xs text-stone-500">{t('crop.crop')}</p>
+                    <p className="font-semibold">
+                        <bdi>{plant.crop?.name ?? t('crop.no_crop')}</bdi>
+                    </p>
+                </div>
+            </div>
             <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full" style={{ backgroundColor: plant.status_color }} />
                 <span className="font-medium">{plant.status_label}</span>

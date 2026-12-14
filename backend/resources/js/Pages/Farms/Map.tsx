@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/FarmMap';
+import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
 import ImportDialog from '../../Components/map/ImportDialog';
 import LandUnitForm from '../../Components/map/LandUnitForm';
@@ -15,7 +16,7 @@ import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
-import type { Bounds, Geometry, LandUnit, MapConfig, MapFeatures, MapOptions, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
+import type { Bounds, CropSelection, Geometry, LandUnit, MapConfig, MapFeatures, MapOptions, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
 
 interface Props {
     farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null };
@@ -91,6 +92,8 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
     const [activePlant, setActivePlant] = useState<Plant | null>(null);
     const [editingPlant, setEditingPlant] = useState(false);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    // Crop given to each plant added by clicking on the map.
+    const [newPlantCrop, setNewPlantCrop] = useState<CropSelection>(EMPTY_CROP);
     const [unitForm, setUnitForm] = useState<{ unit: LandUnit | null; geometry: Geometry | null; parentId: string | null } | null>(null);
     const [grid, setGrid] = useState<{ unit: LandUnit | null; geometry: Geometry | null } | null>(null);
     const [importOpen, setImportOpen] = useState(false);
@@ -100,11 +103,12 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
     const [notice, setNotice] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
 
     const unitsById = useMemo(() => Object.fromEntries(landUnits.map((u) => [u.id, u])), [landUnits]);
+    const cropsById = useMemo(() => Object.fromEntries(options.crops.map((c) => [c.id, c])), [options.crops]);
     const selectedUnit = selectedUnitId ? (unitsById[selectedUnitId] ?? null) : null;
     const describePlant = useCallback(
         (plant: PlantFeatureProperties) =>
-            plantSummary(plant, { t, locale, statuses: options.plant_statuses, unitName: (id) => (id ? (unitsById[id]?.name ?? null) : null) }),
-        [t, locale, options.plant_statuses, unitsById],
+            plantSummary(plant, { t, locale, statuses: options.plant_statuses, crops: cropsById, unitName: (id) => (id ? (unitsById[id]?.name ?? null) : null) }),
+        [t, locale, options.plant_statuses, cropsById, unitsById],
     );
     const unitGeometry = useCallback((id: string) => features?.land_units.features.find((f) => f.properties.id === id)?.geometry ?? null, [features]);
 
@@ -181,6 +185,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                         longitude: geometry.coordinates[0],
                         latitude: geometry.coordinates[1],
                         land_unit_id: null,
+                        ...newPlantCrop,
                     });
                     setActivePlant(plant);
                     setEditingPlant(false);
@@ -358,6 +363,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                                         defaultLandUnitId={null}
                                         units={landUnits}
                                         statuses={options.plant_statuses}
+                                        crops={options.crops}
                                         url={urls.plants}
                                         onCancel={() => setEditingPlant(false)}
                                         onSaved={async (plant) => {
@@ -505,6 +511,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                     {task.kind !== 'browse' && (
                         <div className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[90%] flex-wrap items-center gap-3 rounded-lg bg-white/95 px-4 py-2 text-sm shadow-md">
                             <span>{instructions[task.kind]}</span>
+                            {task.kind === 'add-plants' && options.crops.length > 0 && <CompactCropPicker crops={options.crops} value={newPlantCrop} onChange={setNewPlantCrop} noneLabel={t('crop.no_crop')} />}
                             {task.kind === 'edit-shape' && (
                                 <Button variant="primary" onClick={saveShape} disabled={!editedShape}>
                                     {t('common.save')}
@@ -534,6 +541,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                             ids={selectedIds}
                             units={landUnits}
                             statuses={options.plant_statuses}
+                            crops={options.crops}
                             canEdit={can.edit}
                             bulkUrl={urls.plants_bulk}
                             labelsUrl={urls.labels}
@@ -580,6 +588,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                     unit={grid.unit}
                     geometry={grid.geometry}
                     patterns={options.grid_patterns}
+                    crops={options.crops}
                     url={urls.grid}
                     onPreview={setPreview}
                     onClose={() => setGrid(null)}
