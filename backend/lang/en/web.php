@@ -68,6 +68,7 @@ return [
         'satellite' => 'Satellite',
         'streets' => 'Streets',
         'shape_saved' => 'Shape saved.',
+        'plants_moved' => 'Moved: :count.',
         'load_failed' => 'The map data could not be loaded. Check your connection and reload the page.',
         'tools' => [
             'draw_area' => 'Draw area',
@@ -76,6 +77,7 @@ return [
             'grid' => 'Plant a grid',
             'import' => 'Import file',
             'select' => 'Select plants',
+            'move_plants' => 'Move plants',
         ],
         'help' => [
             'draw_area' => 'Click each corner of the area. Click the first corner again to finish.',
@@ -85,6 +87,7 @@ return [
             'move_plant' => 'Click the plant\'s new position.',
             'grid_area' => 'Draw the area to fill with plants.',
             'select' => 'Draw around the plants you want to select.',
+            'move_plants' => 'Drag a plant to where it really stands. If plants are selected, dragging one of them moves them all. Each move is saved when you let go.',
         ],
     ],
     'land_unit' => [

@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Http\Middleware\SetLocale;
 use App\Support\Filament\LanguageSwitcher;
+use App\Support\Filament\PanelAppearance;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -28,12 +29,11 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return LanguageSwitcher::register($panel)
+        return PanelAppearance::apply(LanguageSwitcher::register($panel))
             ->id('admin')
             ->path('admin')
             ->login()
             ->brandName(fn () => __('app.admin_panel'))
-            ->font('IBM Plex Sans Arabic')
             ->colors([
                 'primary' => Color::Emerald,
             ])
@@ -56,7 +56,10 @@ class AdminPanelProvider extends PanelProvider
                 AuthenticateSession::class,
                 SubstituteBindings::class,
                 DispatchServingFilamentEvent::class,
-            ], isPersistent: true)
+                // Not persistent: Livewire update requests already run the web group
+                // (cookies, session, locale). Re-running EncryptCookies/StartSession there
+                // starts a second, empty session and signs the user out on the next request.
+            ])
             ->authMiddleware([
                 Authenticate::class,
             ]);

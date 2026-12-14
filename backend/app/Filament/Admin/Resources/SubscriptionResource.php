@@ -4,6 +4,8 @@ namespace App\Filament\Admin\Resources;
 
 use App\Domains\Billing\Enums\BillingCycle;
 use App\Domains\Billing\Enums\SubscriptionStatus;
+use App\Domains\Billing\Models\Addon;
+use App\Domains\Billing\Models\Package;
 use App\Domains\Billing\Models\Subscription;
 use App\Domains\Billing\Services\SubscriptionApprover;
 use App\Domains\Farms\Models\Farm;
@@ -49,9 +51,11 @@ class SubscriptionResource extends Resource
                     ->where('organization_id', $get('organization_id'))->pluck('name', 'id'))
                 ->required()->searchable(),
             Select::make('package_id')->label(__('resources.package.singular'))
-                ->relationship('package', 'code')->required(),
+                ->relationship('package', 'code')->required()
+                ->getOptionLabelFromRecordUsing(fn (Package $record): string => $record->name),
             Select::make('addons')->label(__('resources.addon.plural'))
-                ->relationship('addons', 'code')->multiple()->preload(),
+                ->relationship('addons', 'code')->multiple()->preload()
+                ->getOptionLabelFromRecordUsing(fn (Addon $record): string => $record->name),
             Select::make('billing_cycle')->label(__('fields.billing_cycle'))
                 ->options(BillingCycle::class)->default(BillingCycle::Monthly)->required(),
             Select::make('status')->label(__('fields.status'))
@@ -71,7 +75,7 @@ class SubscriptionResource extends Resource
             ->columns([
                 TextColumn::make('organization.name')->label(__('resources.organization.singular'))->searchable(),
                 TextColumn::make('farm.name')->label(__('fields.farm')),
-                TextColumn::make('package.code')->label(__('resources.package.singular')),
+                TextColumn::make('package.name')->label(__('resources.package.singular')),
                 TextColumn::make('status')->label(__('fields.status'))->badge(),
                 TextColumn::make('ends_at')->label(__('fields.ends_at'))->dateTime()->sortable(),
                 TextColumn::make('approvedBy.name')->label(__('fields.approved_by'))->placeholder('-'),

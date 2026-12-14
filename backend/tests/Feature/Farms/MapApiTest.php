@@ -275,6 +275,53 @@ class MapApiTest extends TestCase
     }
 
     #[Test]
+    public function dragged_plants_are_saved_and_change_area_when_they_leave_it(): void
+    {
+        $geo = app(GeoJson::class);
+        $west = LandUnit::query()->create(['organization_id' => $this->organization->id, 'farm_id' => $this->farm->id, 'type' => 'block', 'name' => 'W',
+            'geometry' => $geo->toGeometry(self::square(44.2, 15.35, 0.001, 0.001), ['Polygon'])]);
+        $east = LandUnit::query()->create(['organization_id' => $this->organization->id, 'farm_id' => $this->farm->id, 'type' => 'block', 'name' => 'E',
+            'geometry' => $geo->toGeometry(self::square(44.202, 15.35, 0.001, 0.001), ['Polygon'])]);
+
+        $this->actingAs($this->owner);
+        $a = $this->postJson($this->url('/plants'), ['longitude' => 44.2003, 'latitude' => 15.3503])->json('plant');
+        $b = $this->postJson($this->url('/plants'), ['longitude' => 44.2005, 'latitude' => 15.3505])->json('plant');
+        $this->assertSame($west->id, $a['land_unit_id']);
+
+        // A small nudge inside the block, and a move into the other block.
+        $this->postJson($this->url('/plants/move'), ['positions' => [
+            ['id' => $a['id'], 'longitude' => 44.20031, 'latitude' => 15.35032],
+            ['id' => $b['id'], 'longitude' => 44.2025, 'latitude' => 15.3505],
+        ]])->assertOk()->assertJsonPath('moved', 2);
+
+        $a = Plant::query()->withoutGlobalScopes()->findOrFail($a['id']);
+        $b = Plant::query()->withoutGlobalScopes()->findOrFail($b['id']);
+        $this->assertEqualsWithDelta(44.20031, $a->location->getLongitude(), 1e-7);
+        $this->assertEqualsWithDelta(15.35032, $a->location->getLatitude(), 1e-7);
+        $this->assertSame($west->id, $a->land_unit_id);
+        $this->assertSame($east->id, $b->land_unit_id);
+        $this->assertDatabaseHas('activity_log', ['event' => 'plants_moved']);
+    }
+
+    #[Test]
+    public function plants_cannot_be_dragged_by_workers_or_into_another_farm(): void
+    {
+        $plant = Plant::query()->create(['organization_id' => $this->organization->id, 'farm_id' => $this->farm->id]);
+        $worker = $this->memberOf($this->organization, Role::Worker);
+        $worker->farms()->attach($this->farm->id, ['id' => (string) Str::uuid7()]);
+
+        $this->actingAs($worker)->postJson($this->url('/plants/move'), ['positions' => [['id' => $plant->id, 'longitude' => 44.2, 'latitude' => 15.35]]])
+            ->assertForbidden();
+
+        $other = $this->farmFor($this->organization);
+        $this->actingAs($this->owner)->postJson("/farms/{$other->id}/plants/move", ['positions' => [['id' => $plant->id, 'longitude' => 44.2, 'latitude' => 15.35]]])
+            ->assertOk()->assertJsonPath('moved', 0);
+
+        $this->actingAs($this->owner)->postJson($this->url('/plants/move'), ['positions' => [['id' => $plant->id, 'longitude' => 200, 'latitude' => 15.35]]])
+            ->assertUnprocessable();
+    }
+
+    #[Test]
     public function the_map_features_hold_areas_and_plants(): void
     {
         $this->actingAs($this->owner);
@@ -286,7 +333,8 @@ class MapApiTest extends TestCase
             ->assertJsonCount(1, 'land_units.features')
             ->assertJsonCount(1, 'plants.features')
             ->assertJsonPath('plants.features.0.properties.status', 'dead')
-            ->assertJsonPath('plants.features.0.properties.color', '#dc2626');
+            ->assertJsonPath('plants.features.0.properties.color', '#dc2626')
+            ->assertJsonPath('plants.features.0.properties.health', null);
     }
 
     #[Test]

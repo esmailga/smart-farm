@@ -20,10 +20,16 @@ interface Props {
 export default function LandUnitForm({ open, unit, geometry, defaultParentId, units, types, createUrl, onClose, onSaved }: Props) {
     const { t } = useTranslation();
     const shape = geometry?.type === 'LineString' ? 'LineString' : 'Polygon';
-    const fallbackType = types.find((type) => type.shape === shape)?.value ?? types[0].value;
+    // A new area follows its parent's level (field > block > section > bed); a line is a row.
+    const suggestedType = (parentId: string) => {
+        if (shape === 'LineString') return 'row';
+        const parentType = units.find((u) => u.id === parentId)?.type;
+        return types.find((type) => type.value === parentType)?.child_default ?? 'field';
+    };
+    const [typeTouched, setTypeTouched] = useState(false);
 
     const [data, setData] = useState({
-        type: unit?.type ?? (shape === 'LineString' ? 'row' : fallbackType),
+        type: unit?.type ?? suggestedType(defaultParentId ?? ''),
         name: unit?.name ?? '',
         code: unit?.code ?? '',
         parent_id: unit?.parent_id ?? defaultParentId ?? '',
@@ -95,7 +101,15 @@ export default function LandUnitForm({ open, unit, geometry, defaultParentId, un
                 {failed && <Alert>{failed}</Alert>}
                 {errors.geometry && <Alert>{errors.geometry}</Alert>}
                 {!unit && !geometry && <Alert tone="info">{t('land_unit.no_shape_hint')}</Alert>}
-                <SelectField label={t('land_unit.type')} value={data.type} onChange={(e) => setData({ ...data, type: e.target.value })} error={errors.type}>
+                <SelectField
+                    label={t('land_unit.type')}
+                    value={data.type}
+                    onChange={(e) => {
+                        setTypeTouched(true);
+                        setData({ ...data, type: e.target.value });
+                    }}
+                    error={errors.type}
+                >
                     {types.map((type) => (
                         <option key={type.value} value={type.value}>
                             {type.label}
@@ -104,7 +118,20 @@ export default function LandUnitForm({ open, unit, geometry, defaultParentId, un
                 </SelectField>
                 <TextField label={t('land_unit.name')} value={data.name} onChange={(e) => setData({ ...data, name: e.target.value })} error={errors.name} required maxLength={255} autoFocus />
                 <TextField label={t('land_unit.code')} value={data.code} onChange={(e) => setData({ ...data, code: e.target.value })} error={errors.code} maxLength={32} dir="ltr" hint={t('land_unit.code_hint')} />
-                <SelectField label={t('land_unit.parent')} value={data.parent_id} onChange={(e) => setData({ ...data, parent_id: e.target.value })} error={errors.parent_id}>
+                <SelectField
+                    label={t('land_unit.parent')}
+                    value={data.parent_id}
+                    onChange={(e) => {
+                        const parentId = e.target.value;
+                        // Keep the suggestion in step with the parent until the user picks a type.
+                        setData({
+                            ...data,
+                            parent_id: parentId,
+                            type: unit || typeTouched ? data.type : suggestedType(parentId),
+                        });
+                    }}
+                    error={errors.parent_id}
+                >
                     <option value="">{t('land_unit.no_parent')}</option>
                     {parentOptions.map((u) => (
                         <option key={u.id} value={u.id}>

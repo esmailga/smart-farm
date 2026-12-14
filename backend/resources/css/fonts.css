@@ -1,0 +1,15 @@
+/*
+ * Self-hosted interface font, Almarai (no external CDN): works on slow or offline networks.
+ * Used by the web app (imported in app.css) and by the Filament panels
+ * (loaded on its own, see App\Support\Filament\PanelAppearance).
+ * Almarai comes in 300, 400, 700 and 800: medium (500) text uses 400 and
+ * semibold (600) uses 700.
+ */
+@import '@fontsource/almarai/arabic-300.css';
+@import '@fontsource/almarai/arabic-400.css';
+@import '@fontsource/almarai/arabic-700.css';
+@import '@fontsource/almarai/arabic-800.css';
+@import '@fontsource/almarai/latin-300.css';
+@import '@fontsource/almarai/latin-400.css';
+@import '@fontsource/almarai/latin-700.css';
+@import '@fontsource/almarai/latin-800.css';

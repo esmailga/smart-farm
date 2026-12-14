@@ -115,6 +115,55 @@ class PlantPlacement
     }
 
     /**
+     * Moves plants to new positions (dragged on the map). A plant that leaves the
+     * area it belongs to joins the smallest area around its new spot; plants on a
+     * row (a line) stay on that row. Returns the number of plants moved.
+     *
+     * @param  list<array{id: string, longitude: float|int|string, latitude: float|int|string}>  $positions
+     */
+    public function move(Farm $farm, array $positions): int
+    {
+        if ($positions === []) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($farm, $positions): int {
+            $values = implode(', ', array_fill(0, count($positions), '(?::uuid, ?::double precision, ?::double precision)'));
+            $bindings = [];
+            foreach ($positions as $position) {
+                array_push($bindings, $position['id'], (float) $position['longitude'], (float) $position['latitude']);
+            }
+
+            $moved = DB::update(<<<SQL
+                UPDATE plants p
+                SET location = ST_SetSRID(ST_MakePoint(v.lon, v.lat), 4326),
+                    updated_at = now(),
+                    sync_version = nextval('sync_version_seq')
+                FROM (VALUES {$values}) AS v(id, lon, lat)
+                WHERE p.id = v.id AND p.farm_id = ? AND p.deleted_at IS NULL
+                SQL, [...$bindings, $farm->getKey()]);
+
+            // Left their (area-shaped) unit: find the new one.
+            DB::update(<<<'SQL'
+                UPDATE plants p SET land_unit_id = NULL
+                FROM land_units lu
+                WHERE lu.id = p.land_unit_id AND p.farm_id = ? AND p.id = ANY(?::uuid[])
+                  AND ST_Dimension(lu.geometry) = 2 AND NOT ST_Covers(lu.geometry, p.location)
+                SQL, [$farm->getKey(), '{'.implode(',', array_column($positions, 'id')).'}']);
+            $this->assignContainingUnits($farm);
+
+            activity('model')
+                ->performedOn($farm)
+                ->causedBy(auth()->user())
+                ->withProperties(['ids' => array_column($positions, 'id'), 'count' => $moved])
+                ->event('plants_moved')
+                ->log('plants_moved');
+
+            return $moved;
+        });
+    }
+
+    /**
      * Plants without a land unit get the smallest area that contains them
      * (e.g. the block rather than the field).
      */

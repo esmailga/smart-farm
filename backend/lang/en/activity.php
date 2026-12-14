@@ -14,6 +14,7 @@ return [
         'plants_bulk_status' => 'Plant status changed in bulk',
         'plants_bulk_land_unit' => 'Plants moved in bulk',
         'plants_bulk_delete' => 'Plants deleted in bulk',
+        'plants_moved' => 'Plant positions changed on the map',
     ],
     'channels' => [
         'web' => 'Web',
