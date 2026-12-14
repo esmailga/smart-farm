@@ -50,5 +50,5 @@ The test suite checks, among others: tenant isolation, permissions per organizat
 ```
 backend/   Laravel app (web app, Filament panels, API)
 docs/      architecture and decisions
-mobile/    Flutter app (Phase 3)
+mobile/    Flutter app (Phase 8, the last phase)
 ```

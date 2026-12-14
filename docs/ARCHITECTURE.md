@@ -82,21 +82,21 @@ A modular monolith: one Laravel app split into domain modules (`app/Domains/<Dom
 | Organisation owner | Organisation | **Org panel**: farms, users, billing, packages. |
 | Farm manager | One or more farms | **Web app** (map, plants, tasks, reports) + Org panel. |
 | Agricultural doctor | Belongs to one home organisation, and can be invited as a **consultant** to other organisations | **Doctor panel/workspace**: cases, diagnoses, prescriptions, follow-ups, with an organisation switcher. |
-| Supervisor / foreman | Farm or sections | Web app + mobile: assign and review tasks. |
-| Worker | Assigned sections/tasks | **Mobile app** only (offline). |
+| Supervisor / foreman | Farm or sections | Web app (on a phone in the field), and the mobile app from Phase 8: assign and review tasks. |
+| Worker | Assigned sections/tasks | Web app on a phone (online) until Phase 8, then the **mobile app** (offline). |
 | Viewer / auditor | Read-only | Web app. |
 
 Permissions via `spatie/laravel-permission` with teams = organisation, plus Laravel Policies scoping by farm/section assignment. Custom roles per organisation are allowed on higher packages.
 
 ### Agricultural doctor logic
 
-1. **Case opened** by a worker (photo + symptoms from mobile), a manager, an automated alert (e.g. NDVI drop, weather risk), or the doctor on a field visit.
+1. **Case opened** by a worker (photo + symptoms from a phone: the web app, then the mobile app from Phase 8), a manager, an automated alert (e.g. NDVI drop, weather risk), or the doctor on a field visit.
 2. Case targets one plant, many plants, a row, a block or a whole field (polymorphic target, plus a map polygon).
 3. **Examination**: doctor records observed symptoms (from catalogue), severity, affected parts, % plants affected, photos, lab samples.
 4. **Diagnosis**: one or more diseases/pests/deficiencies with confidence level; can be provisional until lab results arrive.
 5. **Prescription**: one or more treatment lines: product/medication, active ingredient, dose per plant / per litre / per hectare, method (spray, drench, injection, fertigation), repetitions and interval, **pre-harvest interval (PHI)** and **re-entry interval (REI)**, safety notes.
 6. Prescription approved by the doctor → **generates tasks** for workers, deducts from inventory when executed.
-7. Workers execute and log (mobile, offline), with actual quantity, time, weather at application.
+7. Workers execute and log (on a phone: web app online, then the mobile app offline from Phase 8), with actual quantity, time, weather at application.
 8. **Follow-up** visits scheduled automatically; doctor records outcome (resolved, improving, no change, worse) → close or re-prescribe.
 9. **Harvest lock**: plants under an active PHI are flagged and blocked from harvest logging until the interval passes.
 10. **Membership**: a doctor has one home organisation (staff doctor). Other organisations can invite them as a **consultant** with an access grant limited to chosen farms and an optional end date. The consultant sees only those farms' plants and cases, and every action is recorded under both the doctor and the client organisation. Prescriptions are signed and versioned (PDF export). A public doctor marketplace can come later.
@@ -336,16 +336,18 @@ Reports and analytics are a main selling point, so data is captured from day one
 | **0. Foundations** | Repo, Docker (local dev & testing), CI, Laravel + Postgres/PostGIS, tenancy, auth, roles, i18n/RTL skeleton, Filament admin + org panels. **Analytics groundwork**: canonical units, seasons, UUIDv7, sync_version, activity log, `analytics` schema skeleton, report engine skeleton, packages + add-ons model with Pennant flags. |
 | **1. Farm & map** | Farms, land unit hierarchy, map drawing, plant placement (single, grid generator, import), plant cards, QR tags. |
 | **2. Catalogue & operations** | Crops/varieties, products, inventory (including harvested crops: basic harvest logging and lots feed stock), equipment & maintenance, irrigation assets, tasks, plant events timeline, fertilization plans & applications. |
-| **3. Mobile MVP** | Flutter app: login, offline DB, sync engine, map with offline tiles, tasks, observations with photos, QR scan. |
-| **4. Health & doctor** | Knowledge base, symptom checker, cases, diagnoses, prescriptions, PHI harvest lock, follow-ups, doctor workspace. |
-| **5. Fruit & harvest** | Fruit counts, sample fruit tracking, full harvest workflow on top of the Phase 2 harvest logging, yield reports. |
-| **6. Weather & imagery** | Weather provider, alerts, GDD/ET0; satellite indices, map overlays, alerts. |
-| **7. Billing & packages** | Packages, feature gating, per-farm subscriptions, invoices, manual payment approval. |
-| **8. Advanced Analytics add-on** | Python compute worker, effect analysis, cost per kg, forecasting, benchmarking, custom report builder, scheduled reports. |
+| **3. Health & doctor** | Knowledge base, symptom checker, cases, diagnoses, prescriptions, PHI harvest lock, follow-ups, doctor workspace. |
+| **4. Fruit & harvest** | Fruit counts, sample fruit tracking, full harvest workflow on top of the Phase 2 harvest logging, yield reports. |
+| **5. Weather & imagery** | Weather provider, alerts, GDD/ET0; satellite indices, map overlays, alerts. |
+| **6. Billing & packages** | Packages, feature gating, per-farm subscriptions, invoices, manual payment approval. |
+| **7. Advanced Analytics add-on** | Python compute worker, effect analysis, cost per kg, forecasting, benchmarking, custom report builder, scheduled reports. |
+| **8. Mobile app** | Flutter app: login, offline DB, sync engine, map with offline tiles, tasks, observations with photos, QR scan. |
 
-**Standard reports ship with each phase** (e.g. Phase 2 ships inventory (including harvested-crop stock) and application reports, Phase 4 health reports, Phase 5 harvest reports), not all at the end.
+**Standard reports ship with each phase** (e.g. Phase 2 ships inventory (including harvested-crop stock) and application reports, Phase 3 health reports, Phase 4 harvest reports), not all at the end.
 
-(Billing can move earlier if you want paying pilots sooner.)
+**Until the mobile app (Phase 8)**, workers and supervisors use the web app on their phones while online, so the field screens (farm map, tasks, stage and application records, notes and photos) are built to work on a phone browser. A plant's QR tag already opens its card from the phone's camera. Nothing in Phases 3 to 7 depends on the mobile app. The groundwork it needs (UUIDv7 keys, `sync_version` on every write, soft deletes) is already in place, so the sync API and offline app can be added last without changing the data model.
+
+(Billing can move earlier if you want paying pilots sooner. The mobile app was moved to the last phase at the owner's request.)
 
 ## 16. Decisions so far
 
