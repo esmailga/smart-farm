@@ -10,6 +10,7 @@ class CropArtworkTest extends TestCase
 {
     private const LAUNCH_CROPS = [
         'mango', 'banana', 'date_palm', 'grape', 'pomegranate', 'coffee', 'qat',
+        'orange', 'tangerine',
         'tomato', 'potato', 'onion', 'cucumber', 'sweet_pepper',
     ];
 

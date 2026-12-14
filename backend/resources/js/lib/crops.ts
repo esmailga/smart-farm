@@ -1,5 +1,5 @@
 /**
- * Artwork for the launch crops: small hand-drawn SVGs in public/images/crops,
+ * Artwork for the launch crops plus orange and tangerine: small hand-drawn SVGs in public/images/crops,
  * about 1-2 kB each. Crops added later without their own artwork get default.svg.
  * The crop catalogue (Phase 2) stores each crop's code; an uploaded image can
  * later replace the built-in artwork through CropIcon's `src`.
@@ -12,6 +12,8 @@ export const CROP_ARTWORK = [
     'pomegranate',
     'coffee',
     'qat',
+    'orange',
+    'tangerine',
     'tomato',
     'potato',
     'onion',
