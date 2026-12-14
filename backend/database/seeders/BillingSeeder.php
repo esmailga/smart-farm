@@ -50,7 +50,7 @@ class BillingSeeder extends Seeder
         'analytics.fertilizer_effect.plant_level' => [false, null],
         'analytics.disease_spread' => [true, null],
         'analytics.disease_spread.max_diseases' => [true, 2],
-        'limits.max_crops' => [true, 12],
+        'limits.max_crops' => [true, 14],
     ];
 
     /** @var array<string, array{0: bool, 1: int|null}> */
