@@ -31,6 +31,7 @@ enum Permission: string implements HasLabel
     case EquipmentView = 'equipment.view';
     case EquipmentManage = 'equipment.manage';
     case EquipmentLog = 'equipment.log';
+    case StagesRecord = 'stages.record';
 
     public static function translationKey(): string
     {

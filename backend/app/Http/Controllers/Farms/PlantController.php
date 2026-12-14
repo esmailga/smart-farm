@@ -56,7 +56,7 @@ class PlantController extends Controller
     {
         Gate::authorize('view', $plant);
 
-        return response()->json(['plant' => $this->presenter->plant($plant)]);
+        return response()->json(['plant' => [...$this->presenter->plant($plant), 'growth' => $this->presenter->growth($plant)]]);
     }
 
     public function store(Request $request, Farm $farm): JsonResponse

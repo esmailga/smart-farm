@@ -31,6 +31,7 @@ export interface CropOption extends CatalogueItem {
     image_url: string | null;
     varieties: CatalogueItem[];
     rootstocks: CatalogueItem[];
+    stages: { id: string; code: string; name: string }[];
 }
 
 export interface CropSelection {
@@ -78,7 +79,14 @@ export interface TreeNode {
     children: TreeNode[];
 }
 
+export interface PlantGrowth {
+    expected: string[];
+    calendar: string | null;
+    last: { stage: string; observed_on: string; deviation_days: number | null } | null;
+}
+
 export interface Plant {
+    growth?: PlantGrowth;
     id: string;
     tag_code: string;
     status: string;

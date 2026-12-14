@@ -4,6 +4,7 @@ namespace Tests\Feature\Panels;
 
 use App\Domains\Access\Enums\Role;
 use App\Domains\Billing\Models\Package;
+use App\Domains\Calendar\Models\CropCalendar;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Equipment\Models\EquipmentType;
@@ -56,6 +57,8 @@ class PanelsTest extends TestCase
             '/admin/unit-overrides', '/admin/unit-overrides/create',
             '/admin/activities', "/admin/activities/{$activity->id}",
             '/admin/crops', '/admin/crops/create', '/admin/crops/'.Crop::query()->where('code', 'coffee')->value('id').'/edit',
+            '/admin/crop-calendars', '/admin/crop-calendars/create',
+            '/admin/crop-calendars/'.CropCalendar::query()->withoutGlobalScopes()->whereNull('organization_id')->value('id').'/edit',
         ];
 
         foreach ($urls as $url) {
@@ -77,6 +80,7 @@ class PanelsTest extends TestCase
             'name' => 'Tractor 1', 'farm_id' => $farm->id, 'tracks_hours' => true, 'current_hours' => 120, 'service_interval_hours' => 250,
             'equipment_type_id' => EquipmentType::query()->where('code', 'tractor')->value('id'),
         ]);
+        $calendar = CropCalendar::query()->create(['crop_id' => Crop::query()->where('code', 'tomato')->value('id'), 'farm_id' => $farm->id, 'mode' => 'days']);
         tenancy()->end();
 
         $urls = [
@@ -97,6 +101,7 @@ class PanelsTest extends TestCase
             "{$base}/equipment", "{$base}/equipment/create",
             "{$base}/equipment/{$equipment->id}", "{$base}/equipment/{$equipment->id}/edit",
             "{$base}/equipment-types", "{$base}/equipment-types/create",
+            "{$base}/crop-calendars", "{$base}/crop-calendars/create", "{$base}/crop-calendars/{$calendar->id}/edit",
         ];
 
         foreach ($urls as $url) {

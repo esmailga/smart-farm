@@ -8,4 +8,11 @@ return [
         'body' => ':place. العداد عند :hours ساعة وموعد الخدمة عند :due ساعة.',
         'open' => 'فتح المعدة',
     ],
+    'stage_off' => [
+        'title_ahead' => ':crop مبكر :days يوم عن التقويم',
+        'title_behind' => ':crop متأخر :days يوم عن التقويم',
+        'body' => 'سُجلت مرحلة :stage بتاريخ :date في :place. التقويم يتوقعها من :from إلى :to.',
+        'open' => 'فتح الخريطة',
+        'plants' => '{1} نبتة واحدة|[2,*] :count نبتة',
+    ],
 ];

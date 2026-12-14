@@ -12,6 +12,7 @@ import PlantDetails from '../../Components/map/PlantDetails';
 import PlantForm from '../../Components/map/PlantForm';
 import { plantSummary } from '../../Components/map/plantSummary';
 import SelectionBar from '../../Components/map/SelectionBar';
+import StageDialog, { stageResultText } from '../../Components/map/StageDialog';
 import { Alert, Button } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatNumber } from '../../lib/format';
@@ -29,8 +30,8 @@ interface Props {
     options: MapOptions;
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
-    can: { edit: boolean; harvest: boolean };
-    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'irrigation_assets', string> & { warehouses_manage: string | null };
+    can: { edit: boolean; harvest: boolean; stages: boolean };
+    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'irrigation_assets' | 'stage_observations', string> & { warehouses_manage: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -106,6 +107,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [preview, setPreview] = useState<[number, number][] | null>(null);
     const [editedShape, setEditedShape] = useState<Geometry | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<'unit' | 'plant' | 'asset' | null>(null);
+    const [stage, setStage] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
     const [activeAssetId, setActiveAssetId] = useState<string | null>(null);
     const [assetForm, setAssetForm] = useState<{ asset: IrrigationAsset | null; type: string; geometry: Geometry | null } | null>(null);
     const [notice, setNotice] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
@@ -556,6 +558,18 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                                     {t('harvest.log')}
                                                 </Button>
                                             )}
+                                            {can.stages && (
+                                                <Button
+                                                    onClick={() =>
+                                                        setStage({
+                                                            source: { plantIds: [activePlant.id] },
+                                                            crop: activePlant.crop_id ? { crop_id: activePlant.crop_id, crop_variety_id: activePlant.crop_variety_id, rootstock_id: null } : null,
+                                                        })
+                                                    }
+                                                >
+                                                    {t('stage.record')}
+                                                </Button>
+                                            )}
                                             {can.edit && (
                                                 <>
                                                     <Button onClick={() => setEditingPlant(true)}>{t('common.edit')}</Button>
@@ -624,6 +638,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                                 {t('land_unit.print_labels')}
                                             </a>
                                             {can.harvest && selectedUnit.plants > 0 && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('harvest.log')}</Button>}
+                                            {can.stages && selectedUnit.plants > 0 && <Button onClick={() => setStage({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('stage.record')}</Button>}
                                             {can.edit && (
                                                 <>
                                                     <Button onClick={() => setUnitForm({ unit: selectedUnit, geometry: null, parentId: null })}>{t('common.edit')}</Button>
@@ -758,6 +773,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             crops={options.crops}
                             canEdit={can.edit}
                             onHarvest={can.harvest ? () => setHarvest({ source: { plantIds: selectedIds }, crop: sharedCrop(selectedIds) }) : null}
+                            onStage={can.stages ? () => setStage({ source: { plantIds: selectedIds }, crop: sharedCrop(selectedIds) }) : null}
                             bulkUrl={urls.plants_bulk}
                             labelsUrl={urls.labels}
                             onClear={() => setSelectedIds([])}
@@ -815,6 +831,21 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         setActiveAssetId(asset.id);
                         setActivePlant(null);
                         setSelectedUnitId(null);
+                    }}
+                />
+            )}
+
+            {stage && (
+                <StageDialog
+                    source={stage.source}
+                    crop={stage.crop}
+                    crops={options.crops}
+                    url={urls.stage_observations}
+                    onClose={() => setStage(null)}
+                    onSaved={async (result) => {
+                        setStage(null);
+                        setNotice({ tone: result.deviation_days !== null && result.deviation_days !== 0 ? 'info' : 'success', text: stageResultText(result, t, locale) });
+                        if (activePlant) await openPlant(activePlant.id);
                     }}
                 />
             )}

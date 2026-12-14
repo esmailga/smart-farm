@@ -8,4 +8,7 @@ return [
     'record_hours' => 'Record hours',
     'log_maintenance' => 'Log maintenance',
     'add_part' => 'Add part',
+    'add_stage' => 'Add stage',
+    'calendar_copy' => 'Copy to adjust',
+    'calendar_alerts' => 'Alert settings',
 ];
