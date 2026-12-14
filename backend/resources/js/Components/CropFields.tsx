@@ -11,6 +11,8 @@ interface Props {
     errors?: Record<string, string | undefined>;
     /** Offer "no crop" (plant form) or require a choice (bulk change). */
     allowNone?: boolean;
+    /** Harvests record crop and variety only. */
+    hideRootstock?: boolean;
 }
 
 export const EMPTY_CROP: CropSelection = { crop_id: null, crop_variety_id: null, rootstock_id: null };
@@ -19,7 +21,7 @@ export const EMPTY_CROP: CropSelection = { crop_id: null, crop_variety_id: null,
  * Crop picker with artwork, then variety and rootstock of the chosen crop.
  * Hidden catalogue items are offered only when already chosen.
  */
-export default function CropFields({ crops, value, onChange, errors = {}, allowNone = true }: Props) {
+export default function CropFields({ crops, value, onChange, errors = {}, allowNone = true, hideRootstock = false }: Props) {
     const { t } = useTranslation();
     const legendId = useId();
     const offered = crops.filter((c) => c.active || c.id === value.crop_id);
@@ -84,7 +86,7 @@ export default function CropFields({ crops, value, onChange, errors = {}, allowN
                             </option>
                         ))}
                     </SelectField>
-                    {rootstocks.length > 0 && (
+                    {!hideRootstock && rootstocks.length > 0 && (
                         <SelectField label={t('crop.rootstock')} value={value.rootstock_id ?? ''} onChange={(e) => onChange({ ...value, rootstock_id: e.target.value || null })} error={errors.rootstock_id}>
                             <option value="">{t('crop.no_rootstock')}</option>
                             {rootstocks.map((r) => (

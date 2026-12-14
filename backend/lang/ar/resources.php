@@ -7,6 +7,7 @@ return [
         'customers' => 'العملاء',
         'billing' => 'الفوترة',
         'catalogue' => 'الكتالوج',
+        'inventory' => 'المخزون',
         'system' => 'النظام',
     ],
     'activity' => ['singular' => 'نشاط', 'plural' => 'سجل النشاط'],
@@ -36,5 +37,25 @@ return [
     'growth_stage' => [
         'singular' => 'مرحلة نمو',
         'plural' => 'مراحل النمو',
+    ],
+    'warehouse' => [
+        'singular' => 'مخزن',
+        'plural' => 'المخازن',
+    ],
+    'harvest_grade' => [
+        'singular' => 'درجة الجودة',
+        'plural' => 'درجات الجودة',
+    ],
+    'inventory_item' => [
+        'singular' => 'صنف مخزني',
+        'plural' => 'الأصناف والمنتجات',
+    ],
+    'stock_movement' => [
+        'singular' => 'حركة مخزون',
+        'plural' => 'حركات المخزون',
+    ],
+    'inventory_balance' => [
+        'singular' => 'رصيد',
+        'plural' => 'أرصدة المخزون',
     ],
 ];

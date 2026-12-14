@@ -19,10 +19,21 @@ use App\Domains\Farms\Policies\FarmPolicy;
 use App\Domains\Farms\Policies\LandUnitPolicy;
 use App\Domains\Farms\Policies\PlantPolicy;
 use App\Domains\Farms\Policies\SeasonPolicy;
+use App\Domains\Inventory\Models\Harvest;
+use App\Domains\Inventory\Models\HarvestGrade;
+use App\Domains\Inventory\Models\InventoryItem;
+use App\Domains\Inventory\Models\StockMovement;
+use App\Domains\Inventory\Models\Warehouse;
+use App\Domains\Inventory\Policies\HarvestGradePolicy;
+use App\Domains\Inventory\Policies\HarvestPolicy;
+use App\Domains\Inventory\Policies\InventoryItemPolicy;
+use App\Domains\Inventory\Policies\StockMovementPolicy;
+use App\Domains\Inventory\Policies\WarehousePolicy;
 use App\Domains\Reference\Models\UnitOverride;
 use App\Domains\Reference\Policies\UnitOverridePolicy;
 use App\Domains\Reference\Services\UnitConverter;
 use App\Domains\Reports\Reports\FarmOverviewReport;
+use App\Domains\Reports\Reports\HarvestSummaryReport;
 use App\Domains\Reports\Services\ReportRegistry;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
@@ -51,6 +62,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ReportRegistry::class, function (): ReportRegistry {
             $registry = new ReportRegistry;
             $registry->register(FarmOverviewReport::class);
+            $registry->register(HarvestSummaryReport::class);
 
             return $registry;
         });
@@ -70,6 +82,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Crop::class, CatalogueItemPolicy::class);
         Gate::policy(CropVariety::class, CatalogueItemPolicy::class);
         Gate::policy(Rootstock::class, CatalogueItemPolicy::class);
+        Gate::policy(Warehouse::class, WarehousePolicy::class);
+        Gate::policy(HarvestGrade::class, HarvestGradePolicy::class);
+        Gate::policy(InventoryItem::class, InventoryItemPolicy::class);
+        Gate::policy(StockMovement::class, StockMovementPolicy::class);
+        Gate::policy(Harvest::class, HarvestPolicy::class);
 
         // UUID route parameters: a malformed id is a 404, not a database error.
         foreach (['farm', 'plant', 'landUnit'] as $parameter) {

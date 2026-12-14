@@ -45,6 +45,13 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'inventory' => [
+            'view' => 'View stock',
+            'manage' => 'Manage stock',
+        ],
+        'harvests' => [
+            'record' => 'Record harvests',
+        ],
         'catalogue' => [
             'manage' => 'Manage crop catalogue',
         ],
@@ -119,5 +126,26 @@ return [
         'tuber' => 'Tubers',
         'bulb' => 'Bulbs',
         'other' => 'Other',
+    ],
+    'item_type' => [
+        'fertilizer' => 'Fertilizer',
+        'pesticide' => 'Pesticide',
+        'seed_seedling' => 'Seeds and seedlings',
+        'packing_material' => 'Packing material',
+        'fuel' => 'Fuel',
+        'tool' => 'Tools and spare parts',
+        'harvested_crop' => 'Harvested crop',
+        'other' => 'Other',
+    ],
+    'movement_type' => [
+        'purchase' => 'Purchase / receipt',
+        'harvest' => 'Harvest',
+        'adjustment_in' => 'Stock count increase',
+        'transfer_in' => 'Transfer in',
+        'usage' => 'Used on the farm',
+        'sale' => 'Sale',
+        'spoilage' => 'Spoilage / loss',
+        'adjustment_out' => 'Stock count decrease',
+        'transfer_out' => 'Transfer out',
     ],
 ];
