@@ -9,6 +9,7 @@ use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Equipment\Models\EquipmentType;
 use App\Domains\Fertilization\Models\FertilizationPlan;
+use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\FarmResource\Pages\CreateFarm;
 use App\Filament\Org\Resources\SeasonResource\Pages\CreateSeason;
@@ -82,6 +83,7 @@ class PanelsTest extends TestCase
             'equipment_type_id' => EquipmentType::query()->where('code', 'tractor')->value('id'),
         ]);
         $plan = FertilizationPlan::query()->create(['farm_id' => $farm->id, 'crop_id' => Crop::query()->where('code', 'mango')->value('id'), 'name' => 'Plan']);
+        $task = Task::query()->create(['farm_id' => $farm->id, 'title' => 'Task']);
         $calendar = CropCalendar::query()->create(['crop_id' => Crop::query()->where('code', 'tomato')->value('id'), 'farm_id' => $farm->id, 'mode' => 'days']);
         tenancy()->end();
 
@@ -105,6 +107,7 @@ class PanelsTest extends TestCase
             "{$base}/equipment-types", "{$base}/equipment-types/create",
             "{$base}/crop-calendars", "{$base}/crop-calendars/create", "{$base}/crop-calendars/{$calendar->id}/edit",
             "{$base}/fertilization-plans", "{$base}/fertilization-plans/create", "{$base}/fertilization-plans/{$plan->id}/edit",
+            "{$base}/tasks", "{$base}/tasks/create", "{$base}/tasks/{$task->id}/edit",
         ];
 
         foreach ($urls as $url) {

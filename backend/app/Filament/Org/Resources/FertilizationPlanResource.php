@@ -7,8 +7,11 @@ use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Fertilization\Enums\ApplicationMethod;
 use App\Domains\Fertilization\Models\FertilizationPlan;
+use App\Domains\Fertilization\Models\FertilizationPlanLine;
 use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Inventory\Models\InventoryItem;
+use App\Domains\Tasks\Models\Task;
+use App\Domains\Tasks\Services\TaskBoard;
 use App\Filament\Concerns\CalendarSchema;
 use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
@@ -18,6 +21,8 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -78,6 +83,8 @@ class FertilizationPlanResource extends Resource
                     ->options(fn (Get $get) => $get('farm_id') ? Season::query()->where(fn ($q) => $q->where('farm_id', $get('farm_id'))->orWhereNull('farm_id'))
                         ->orderByDesc('starts_on')->pluck('name', 'id')->all() : []),
                 Toggle::make('is_active')->label(__('fields.is_active'))->default(true)->inline(false),
+                Toggle::make('auto_tasks')->label(__('fields.auto_tasks'))->default(true)->inline(false)
+                    ->helperText(__('fields.auto_tasks_help')),
                 Textarea::make('notes')->label(__('fields.notes'))->maxLength(5000)->columnSpanFull(),
             ]),
             Repeater::make('lines')->relationship()->label(__('fields.plan_lines'))->columnSpanFull()
@@ -130,7 +137,7 @@ class FertilizationPlanResource extends Resource
             ->filters([
                 SelectFilter::make('farm_id')->label(__('fields.farm'))->options(fn () => static::visibleFarms()),
             ])
-            ->recordActions([static::approveAction(), EditAction::make(), DeleteAction::make()])
+            ->recordActions([static::approveAction(), static::taskAction(), EditAction::make(), DeleteAction::make()])
             ->defaultSort('created_at', 'desc');
     }
 
@@ -147,6 +154,29 @@ class FertilizationPlanResource extends Resource
                 $user = auth()->user();
                 $record->approve($user, $data['approval_note'] ?? null);
                 Notification::make()->success()->title(__('messages.plan_approved'))->send();
+            });
+    }
+
+    /** Creates a task for one line of the plan now (the same task as the automatic one, if it exists). */
+    public static function taskAction(): Action
+    {
+        return Action::make('create_task')->label(__('actions.create_task'))->icon(Heroicon::OutlinedClipboardDocumentCheck)->color('gray')
+            ->visible(fn (FertilizationPlan $record) => Gate::allows('manageFarm', [Task::class, $record->farm]))
+            ->schema(fn (FertilizationPlan $record) => [
+                Select::make('line_id')->label(__('fields.plan_line'))->required()
+                    ->options($record->lines()->with('item')->get()->mapWithKeys(fn (FertilizationPlanLine $line) => [
+                        $line->id => trim($line->item?->name.' · '.$line->method->getLabel().($line->timing ? ' · '.$line->timing : '')),
+                    ])->all()),
+                DatePicker::make('due_on')->label(__('fields.due_on'))->native(false)->default(today()),
+                CheckboxList::make('assignees')->label(__('fields.assignees'))->columns(2)
+                    ->options(TaskResource::workers($record->farm_id)),
+            ])
+            ->action(function (FertilizationPlan $record, array $data, TaskBoard $board): void {
+                /** @var User $user */
+                $user = auth()->user();
+                $line = $record->lines()->findOrFail($data['line_id']);
+                $board->forPlanLine($line, $user, array_values($data['assignees'] ?? []), $data['due_on'] ?? null);
+                Notification::make()->success()->title(__('messages.task_created'))->send();
             });
     }
 

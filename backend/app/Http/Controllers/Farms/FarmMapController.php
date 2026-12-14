@@ -13,6 +13,8 @@ use App\Domains\Farms\Services\PlantPlacement;
 use App\Domains\Fertilization\Models\FertilizerApplication;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\Warehouse;
+use App\Domains\Tasks\Models\Task;
+use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
@@ -49,6 +51,8 @@ class FarmMapController extends Controller
                 'max_batch' => PlantPlacement::MAX_BATCH,
                 'harvest' => HarvestController::options($farm),
                 'fertilizer' => FertilizerApplicationController::options($farm),
+                'task_workers' => Gate::allows('manageFarm', [Task::class, $farm])
+                    ? app(TaskBoard::class)->workers($farm)->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all() : [],
                 'pumps' => Equipment::query()->forFarm($farm->id)->orderBy('name')->get(['id', 'name'])
                     ->map(fn (Equipment $e) => ['id' => $e->id, 'name' => $e->name])->values()->all(),
             ],
@@ -59,11 +63,14 @@ class FarmMapController extends Controller
                 'default_zoom' => config('map.default_zoom'),
             ],
             'plantUsage' => $placement->usage($farm),
+            'tasks' => TaskController::forMap($farm, $request->user()),
             'can' => [
                 'edit' => Gate::allows('update', $farm),
                 'harvest' => Gate::allows('record', [Harvest::class, $farm]),
                 'stages' => Gate::allows('record', [StageObservation::class, $farm]),
                 'fertilizer' => Gate::allows('record', [FertilizerApplication::class, $farm]),
+                'tasks_manage' => Gate::allows('manageFarm', [Task::class, $farm]),
+                'tasks_own' => Gate::allows('createOwn', [Task::class, $farm]),
             ],
             'urls' => [
                 'features' => route('farms.map.features', $farm),
@@ -80,6 +87,7 @@ class FarmMapController extends Controller
                 'irrigation_assets' => route('farms.irrigation-assets.store', $farm),
                 'stage_observations' => route('farms.stage-observations.store', $farm),
                 'fertilizer_applications' => route('farms.fertilizer-applications.store', $farm),
+                'tasks' => route('farms.tasks.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
                 'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),

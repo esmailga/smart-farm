@@ -15,4 +15,7 @@ return [
     'add_section_amount' => 'Add section',
     'approve' => 'Approve',
     'approve_again' => 'Approve again',
+    'create_task' => 'Create task',
+    'cancel_task' => 'Cancel task',
+    'task_settings' => 'Workers\' own tasks',
 ];

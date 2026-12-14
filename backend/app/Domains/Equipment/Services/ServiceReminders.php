@@ -7,6 +7,7 @@ use App\Domains\Access\Services\AccessManager;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Equipment\Notifications\ServiceDue;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -30,6 +31,7 @@ class ServiceReminders
         $recipients = $this->recipients($equipment);
 
         $equipment->forceFill(['reminded_for_hours' => $due])->saveQuietly();
+        app(TaskBoard::class)->forEquipmentService($equipment, $due);
         if ($recipients->isNotEmpty()) {
             Notification::send($recipients, new ServiceDue($equipment->id, (float) $equipment->current_hours, $due));
         }

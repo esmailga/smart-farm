@@ -202,4 +202,20 @@ return [
         'changed' => 'عُدلت بعد الاعتماد',
         'not_approved' => 'غير معتمدة',
     ],
+    'task_kind' => [
+        'general' => 'عام',
+        'fertilizer' => 'تسميد',
+        'maintenance' => 'صيانة',
+    ],
+    'task_status' => [
+        'open' => 'مفتوحة',
+        'done' => 'منجزة',
+        'cancelled' => 'ملغاة',
+    ],
+    'task_source' => [
+        'manual' => 'مُسندة',
+        'worker' => 'أنشأها العامل',
+        'fertilization_plan' => 'خطة التسميد',
+        'equipment_service' => 'صيانة المعدات',
+    ],
 ];

@@ -79,4 +79,12 @@ return [
     'fertilizer_area_twice' => 'هذه القطعة مكررة.',
     'fertilizer_needs_amount' => 'أدخل الكمية المستخدمة في قطعة واحدة على الأقل.',
     'fertilizer_choose_section' => 'هذه المزرعة مقسمة إلى قطع، اختر القطعة.',
+    'task_created' => 'تم إنشاء المهمة.',
+    'tasks_created' => 'تم إنشاء :count مهمة.',
+    'task_fertilizer_title' => 'تسميد بـ :item (:plan)',
+    'task_service_title' => 'صيانة :name',
+    'task_service_body' => 'موعد الصيانة عند :hours ساعة.',
+    'task_not_open' => 'هذه المهمة لم تعد مفتوحة.',
+    'task_not_yours' => 'هذه المهمة مُسندة لعمال آخرين.',
+    'task_worker_not_on_farm' => 'هذا العامل ليس لديه صلاحية على المزرعة.',
 ];

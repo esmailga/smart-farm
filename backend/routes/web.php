@@ -13,6 +13,7 @@ use App\Http\Controllers\Farms\PlantNoteController;
 use App\Http\Controllers\Farms\PlantPlacementController;
 use App\Http\Controllers\Farms\StageObservationController;
 use App\Http\Controllers\Farms\TagController;
+use App\Http\Controllers\Farms\TaskController;
 use App\Http\Middleware\InitializeTenancyFromFarm;
 use Illuminate\Support\Facades\Route;
 
@@ -68,6 +69,10 @@ Route::middleware('auth')->group(function (): void {
             Route::delete('/irrigation-assets/{irrigationAsset}', [IrrigationAssetController::class, 'destroy'])->name('irrigation-assets.destroy');
 
             Route::post('/stage-observations', [StageObservationController::class, 'store'])->name('stage-observations.store');
+
+            Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
+            Route::post('/tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete')->withoutScopedBindings();
+            Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy')->withoutScopedBindings();
 
             Route::post('/fertilizer-applications', [FertilizerApplicationController::class, 'store'])->name('fertilizer-applications.store');
 

@@ -347,6 +347,13 @@ Reports and analytics are a main selling point, so data is captured from day one
 
 **Until the mobile app (Phase 8)**, workers and supervisors use the web app on their phones while online, so the field screens (farm map, tasks, stage and application records, notes and photos) are built to work on a phone browser. A plant's QR tag already opens its card from the phone's camera. Nothing in Phases 3 to 7 depends on the mobile app. The groundwork it needs (UUIDv7 keys, `sync_version` on every write, soft deletes) is already in place, so the sync API and offline app can be added last without changing the data model.
 
+**Time spent on tasks (planned for Phase 8, not built).** The web app records when each worker marks their part of a task done, but no start time or duration, because a start button alone is easy to inflate. In the mobile app, time spent comes from location checks that work offline:
+- At sync the phone downloads the worker's tasks and the shapes of their places (sections, rows, irrigation equipment such as pumps). A task can then link to several places, not only one section.
+- Start and Done each take one GPS reading (no all-day tracking) and are checked on the phone: inside a section, within a few metres of a row, within a set distance of a point such as a pump. The allowed distance grows with the reading's accuracy.
+- A task with several places needs a reading near each. When a worker starts many tasks at once, each task's clock starts when they are first at one of its places.
+- The phone stores the device time and the time since boot (which can't be changed), and Android reports fake-location apps. The server re-checks everything on sync.
+- Doubtful records (outside the place, clock mismatch, fake location, weak GPS) are flagged for the supervisor, not rejected. Time spent = Done minus Start, counted only when both readings passed.
+
 (Billing can move earlier if you want paying pilots sooner. The mobile app was moved to the last phase at the owner's request.)
 
 ## 16. Decisions so far

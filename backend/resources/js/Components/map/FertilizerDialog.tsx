@@ -13,8 +13,12 @@ interface Props {
     warehouses: (Option & { shared: boolean })[];
     url: string;
     manageUrl: string | null;
+    /** A plan line to start from, e.g. when finishing a fertilizer task. */
+    initialLineId?: string | null;
+    /** Only the opened section's row, e.g. for a task on one section. */
+    sectionOnly?: boolean;
     onClose: () => void;
-    onSaved: () => void;
+    onSaved: (applicationId: string) => void;
 }
 
 interface AreaRow {
@@ -30,7 +34,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  * Records a fertilizer application: pick a plan line (its planned amount for each section
  * is filled in) or a fertilizer without a plan, then the amount actually used per section.
  */
-export default function FertilizerDialog({ landUnitId, units, options, warehouses, url, manageUrl, onClose, onSaved }: Props) {
+export default function FertilizerDialog({ landUnitId, units, options, warehouses, url, manageUrl, initialLineId = null, sectionOnly = false, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
     const lines = useMemo(
         () => options.plans.flatMap((plan) => plan.lines.map((line) => ({ ...line, plan }))).sort((a, b) => Number(b.due_now) - Number(a.due_now)),
@@ -42,11 +46,12 @@ export default function FertilizerDialog({ landUnitId, units, options, warehouse
     };
     const defaultUnit = (itemId: string) => options.items.find((i) => i.value === itemId)?.default_unit ?? 'kg';
 
-    const firstLine = lines.find((l) => l.due_now) ?? null;
+    const firstLine = (initialLineId ? lines.find((l) => l.id === initialLineId) : null) ?? lines.find((l) => l.due_now) ?? null;
     const rowsFor = (lineId: string, itemId: string): AreaRow[] => {
         const line = lines.find((l) => l.id === lineId);
         if (line && line.amounts.length > 0) {
-            return line.amounts.map((a) => ({ land_unit_id: a.land_unit_id, quantity: String(a.quantity), unit: a.unit, planned: `${formatNumber(a.quantity, locale, 3)} ${a.unit}` }));
+            const amounts = sectionOnly && landUnitId && line.amounts.some((a) => a.land_unit_id === landUnitId) ? line.amounts.filter((a) => a.land_unit_id === landUnitId) : line.amounts;
+            return amounts.map((a) => ({ land_unit_id: a.land_unit_id, quantity: String(a.quantity), unit: a.unit, planned: `${formatNumber(a.quantity, locale, 3)} ${a.unit}` }));
         }
         return [{ land_unit_id: landUnitId ?? units[0]?.id ?? null, quantity: '', unit: defaultUnit(itemId), planned: null }];
     };
@@ -81,7 +86,7 @@ export default function FertilizerDialog({ landUnitId, units, options, warehouse
         setErrors({});
         setFailed(null);
         try {
-            await http.post(url, {
+            const response = await http.post<{ application: { id: string } }>(url, {
                 fertilization_plan_line_id: lineId || null,
                 item_id: lineId ? null : itemId,
                 method: lineId ? null : method,
@@ -90,7 +95,7 @@ export default function FertilizerDialog({ landUnitId, units, options, warehouse
                 notes: notes.trim() || null,
                 areas: rows.map((row) => ({ land_unit_id: row.land_unit_id, quantity: row.quantity === '' ? null : Number(row.quantity), unit: row.unit })),
             });
-            onSaved();
+            onSaved(response.application.id);
         } catch (error) {
             if (error instanceof HttpError && error.status === 422) setErrors(error.fieldErrors());
             else setFailed(t('common.error'));

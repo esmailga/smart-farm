@@ -4,6 +4,8 @@ import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/Farm
 import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
 import FertilizerDialog from '../../Components/map/FertilizerDialog';
+import TaskForm from '../../Components/map/TaskForm';
+import TaskList from '../../Components/map/TaskList';
 import HarvestDialog from '../../Components/map/HarvestDialog';
 import ImportDialog from '../../Components/map/ImportDialog';
 import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
@@ -20,7 +22,7 @@ import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
-import type { Bounds, CropSelection, Geometry, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
+import type { Bounds, CropSelection, Geometry, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, MapTask, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
 
 interface Props {
     farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null };
@@ -31,8 +33,9 @@ interface Props {
     options: MapOptions;
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
-    can: { edit: boolean; harvest: boolean; stages: boolean; fertilizer: boolean };
-    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications', string> & { warehouses_manage: string | null };
+    tasks: MapTask[];
+    can: { edit: boolean; harvest: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications', string> & { warehouses_manage: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -88,7 +91,7 @@ function containingUnitId(point: number[], features: MapFeatures | null, exclude
     return best?.id ?? null;
 }
 
-export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, bounds, options, map, plantUsage, can, urls }: Props) {
+export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, bounds, options, map, plantUsage, tasks: initialTasks, can, urls }: Props) {
     const { t, locale, dir } = useTranslation();
     const [features, setFeatures] = useState<MapFeatures | null>(null);
     const [loadError, setLoadError] = useState(false);
@@ -101,7 +104,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     // Crop given to each plant added by clicking on the map.
     const [newPlantCrop, setNewPlantCrop] = useState<CropSelection>(EMPTY_CROP);
-    const [fertilizer, setFertilizer] = useState<{ landUnitId: string | null } | null>(null);
+    const [fertilizer, setFertilizer] = useState<{ landUnitId: string | null; lineId?: string | null; taskId?: string } | null>(null);
+    const [tasks, setTasks] = useState<MapTask[]>(initialTasks);
+    const [taskForm, setTaskForm] = useState<{ landUnitId: string | null } | null>(null);
+    const [taskBusy, setTaskBusy] = useState<string | null>(null);
+    useEffect(() => setTasks(initialTasks), [initialTasks]);
     const [harvest, setHarvest] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
     const [unitForm, setUnitForm] = useState<{ unit: LandUnit | null; geometry: Geometry | null; parentId: string | null } | null>(null);
     const [grid, setGrid] = useState<{ unit: LandUnit | null; geometry: Geometry | null } | null>(null);
@@ -181,6 +188,27 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         } catch (error) {
             fail(error);
         }
+    };
+
+    const taskRequest = async (task: MapTask, action: 'complete' | 'delete', applicationId?: string) => {
+        setTaskBusy(task.id);
+        try {
+            const result =
+                action === 'complete'
+                    ? await http.post<{ tasks: MapTask[] }>(`${urls.tasks}/${task.id}/complete`, { fertilizer_application_id: applicationId ?? null })
+                    : await http.delete<{ tasks: MapTask[] }>(`${urls.tasks}/${task.id}`);
+            setTasks(result.tasks);
+        } catch (error) {
+            fail(error);
+        } finally {
+            setTaskBusy(null);
+        }
+    };
+
+    const completeTask = (task: MapTask) => {
+        // A fertilizer task is finished by recording what was applied.
+        if (task.kind === 'fertilizer' && can.fertilizer) setFertilizer({ landUnitId: task.land_unit_id, lineId: task.plan_line_id, taskId: task.id });
+        else void taskRequest(task, 'complete');
     };
 
     const selectAsset = (id: string) => {
@@ -678,6 +706,16 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                         )}
                                     </section>
                                 )}
+                                {(tasks.length > 0 || can.tasks_manage || can.tasks_own) && (
+                                    <TaskList
+                                        tasks={tasks}
+                                        busyId={taskBusy}
+                                        onAdd={can.tasks_manage || can.tasks_own ? () => setTaskForm({ landUnitId: selectedUnitId }) : null}
+                                        onComplete={completeTask}
+                                        onDelete={(task) => void taskRequest(task, 'delete')}
+                                        onShowSection={selectUnit}
+                                    />
+                                )}
                                 <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('map.areas')}</h2>
                                 <LandUnitTree tree={tree} units={unitsById} selectedId={selectedUnitId} onSelect={selectUnit} />
                                 {irrigationAssets.length > 0 && (
@@ -868,10 +906,28 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     warehouses={options.harvest.warehouses}
                     url={urls.fertilizer_applications}
                     manageUrl={urls.warehouses_manage}
+                    initialLineId={fertilizer.lineId ?? null}
+                    sectionOnly={!!fertilizer.taskId}
                     onClose={() => setFertilizer(null)}
-                    onSaved={() => {
+                    onSaved={(applicationId) => {
+                        const task = fertilizer.taskId ? tasks.find((item) => item.id === fertilizer.taskId) : undefined;
                         setFertilizer(null);
                         setNotice({ tone: 'success', text: t('fertilizer.saved') });
+                        if (task) void taskRequest(task, 'complete', applicationId);
+                    }}
+                />
+            )}
+
+            {taskForm && (
+                <TaskForm
+                    url={urls.tasks}
+                    units={landUnits}
+                    landUnitId={taskForm.landUnitId}
+                    workers={can.tasks_manage ? options.task_workers : []}
+                    onClose={() => setTaskForm(null)}
+                    onSaved={(next) => {
+                        setTaskForm(null);
+                        setTasks(next);
                     }}
                 />
             )}

@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $season_id
  * @property string $name
  * @property bool $is_active
+ * @property bool $auto_tasks
  * @property string|null $notes
  * @property string|null $approved_by
  * @property Carbon|null $approved_at
@@ -45,15 +46,15 @@ class FertilizationPlan extends Model
     public const APPROVAL_FIELDS = ['approved_by', 'approved_at', 'approval_note', 'changed_after_approval_at', 'updated_at', 'sync_version'];
 
     protected $fillable = [
-        'organization_id', 'farm_id', 'crop_id', 'crop_variety_id', 'season_id', 'name', 'is_active', 'notes',
+        'organization_id', 'farm_id', 'crop_id', 'crop_variety_id', 'season_id', 'name', 'is_active', 'auto_tasks', 'notes',
         'approved_by', 'approved_at', 'approval_note', 'changed_after_approval_at', 'created_by',
     ];
 
-    protected $attributes = ['is_active' => true];
+    protected $attributes = ['is_active' => true, 'auto_tasks' => true];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'approved_at' => 'datetime', 'changed_after_approval_at' => 'datetime'];
+        return ['is_active' => 'boolean', 'auto_tasks' => 'boolean', 'approved_at' => 'datetime', 'changed_after_approval_at' => 'datetime'];
     }
 
     protected static function booted(): void

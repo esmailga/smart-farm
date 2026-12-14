@@ -79,4 +79,12 @@ return [
     'fertilizer_area_twice' => 'This section is listed twice.',
     'fertilizer_needs_amount' => 'Enter the amount used in at least one section.',
     'fertilizer_choose_section' => 'This farm has sections. Choose the section.',
+    'task_created' => 'Task created.',
+    'tasks_created' => ':count tasks created.',
+    'task_fertilizer_title' => 'Apply :item (:plan)',
+    'task_service_title' => 'Service :name',
+    'task_service_body' => 'Service is due at :hours hours.',
+    'task_not_open' => 'This task is no longer open.',
+    'task_not_yours' => 'This task is assigned to other workers.',
+    'task_worker_not_on_farm' => 'This worker doesn\'t have access to the farm.',
 ];

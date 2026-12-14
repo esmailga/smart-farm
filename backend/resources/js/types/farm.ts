@@ -50,6 +50,7 @@ export interface MapOptions {
     crops: CropOption[];
     harvest: HarvestOptions;
     fertilizer: FertilizerOptions;
+    task_workers: Option[];
     land_unit_types: LandUnitTypeOption[];
     plant_statuses: StatusOption[];
     grid_patterns: Option[];
@@ -243,4 +244,22 @@ export interface FertilizerOptions {
     items: (Option & { dimension: string; default_unit: string })[];
     methods: Option[];
     units: { mass: Option[]; volume: Option[] };
+}
+
+export interface MapTask {
+    id: string;
+    title: string;
+    description: string | null;
+    kind: 'general' | 'fertilizer' | 'maintenance';
+    kind_label: string;
+    status: 'open' | 'done' | 'cancelled';
+    due_on: string | null;
+    overdue: boolean;
+    land_unit_id: string | null;
+    land_unit: string | null;
+    plan_line_id: string | null;
+    assignees: { name: string | null; done: boolean }[];
+    my_part: 'open' | 'done' | null;
+    can_complete: boolean;
+    can_delete: boolean;
 }

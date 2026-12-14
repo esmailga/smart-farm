@@ -15,4 +15,9 @@ return [
         'open' => 'Open the map',
         'plants' => '{1} :count plant|[2,*] :count plants',
     ],
+    'task_assigned' => [
+        'title' => 'New task: :title',
+        'due' => 'Due :date',
+        'open' => 'Open map',
+    ],
 ];
