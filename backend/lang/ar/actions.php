@@ -15,4 +15,7 @@ return [
     'add_section_amount' => 'إضافة قطعة',
     'approve' => 'اعتماد',
     'approve_again' => 'اعتماد مرة أخرى',
+    'create_task' => 'إنشاء مهمة',
+    'cancel_task' => 'إلغاء المهمة',
+    'task_settings' => 'مهام العمال الخاصة',
 ];

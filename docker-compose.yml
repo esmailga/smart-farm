@@ -40,6 +40,19 @@ services:
     depends_on:
       - app
 
+  # Runs scheduled jobs (e.g. creating fertilization tasks when a stage comes due).
+  scheduler:
+    image: smart-farm-app
+    command: php artisan schedule:work
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      DB_HOST: pgsql
+      REDIS_HOST: redis
+      MAIL_HOST: mailpit
+    depends_on:
+      - app
+
   vite:
     image: node:22-alpine
     working_dir: /app

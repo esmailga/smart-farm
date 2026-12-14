@@ -202,4 +202,20 @@ return [
         'changed' => 'Changed after approval',
         'not_approved' => 'Not approved',
     ],
+    'task_kind' => [
+        'general' => 'General',
+        'fertilizer' => 'Fertilizer',
+        'maintenance' => 'Maintenance',
+    ],
+    'task_status' => [
+        'open' => 'Open',
+        'done' => 'Done',
+        'cancelled' => 'Cancelled',
+    ],
+    'task_source' => [
+        'manual' => 'Assigned',
+        'worker' => 'Created by the worker',
+        'fertilization_plan' => 'Fertilization plan',
+        'equipment_service' => 'Equipment service',
+    ],
 ];

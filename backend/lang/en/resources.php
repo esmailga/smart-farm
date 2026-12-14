@@ -88,4 +88,8 @@ return [
         'singular' => 'Fertilizer application',
         'plural' => 'Fertilizer applications',
     ],
+    'task' => [
+        'singular' => 'Task',
+        'plural' => 'Tasks',
+    ],
 ];

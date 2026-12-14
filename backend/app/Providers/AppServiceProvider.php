@@ -54,6 +54,8 @@ use App\Domains\Reference\Services\UnitConverter;
 use App\Domains\Reports\Reports\FarmOverviewReport;
 use App\Domains\Reports\Reports\HarvestSummaryReport;
 use App\Domains\Reports\Services\ReportRegistry;
+use App\Domains\Tasks\Models\Task;
+use App\Domains\Tasks\Policies\TaskPolicy;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Tenancy\Policies\MembershipPolicy;
@@ -99,6 +101,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PlantNote::class, PlantNotePolicy::class);
         Gate::policy(FertilizationPlan::class, FertilizationPlanPolicy::class);
         Gate::policy(FertilizerApplication::class, FertilizerApplicationPolicy::class);
+        Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(Membership::class, MembershipPolicy::class);
         Gate::policy(UnitOverride::class, UnitOverridePolicy::class);
         Gate::policy(IrrigationAsset::class, IrrigationAssetPolicy::class);

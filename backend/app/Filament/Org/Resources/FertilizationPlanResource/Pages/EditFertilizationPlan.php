@@ -13,7 +13,7 @@ class EditFertilizationPlan extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [FertilizationPlanResource::approveAction()->record($this->getRecord()), DeleteAction::make()];
+        return [FertilizationPlanResource::approveAction()->record($this->getRecord()), FertilizationPlanResource::taskAction()->record($this->getRecord()), DeleteAction::make()];
     }
 
     public function getSubheading(): ?string

@@ -43,7 +43,7 @@ class Farm extends Model
 
     protected $fillable = [
         'organization_id', 'name', 'code', 'description', 'timezone', 'governorate', 'district',
-        'address', 'location', 'boundary', 'area_m2', 'elevation_m', 'is_active',
+        'address', 'location', 'boundary', 'area_m2', 'elevation_m', 'is_active', 'workers_create_tasks',
     ];
 
     /** Database defaults, so freshly created models have them without a reload. */
@@ -60,13 +60,14 @@ class Farm extends Model
             'area_m2' => 'decimal:2',
             'elevation_m' => 'decimal:2',
             'is_active' => 'boolean',
+            'workers_create_tasks' => 'boolean',
         ];
     }
 
     /** @return BelongsToMany<User, $this> */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withTimestamps();
+        return $this->belongsToMany(User::class)->withPivot('can_create_tasks')->withTimestamps();
     }
 
     /** @return HasMany<Season, $this> */
