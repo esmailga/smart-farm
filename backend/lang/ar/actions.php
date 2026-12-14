@@ -18,4 +18,6 @@ return [
     'create_task' => 'إنشاء مهمة',
     'cancel_task' => 'إلغاء المهمة',
     'task_settings' => 'مهام العمال الخاصة',
+    'add_symptom' => 'إضافة عرض',
+    'add_active_ingredient' => 'إضافة مادة فعالة',
 ];

@@ -16,6 +16,7 @@ use Database\Seeders\BillingSeeder;
 use Database\Seeders\CropCalendarSeeder;
 use Database\Seeders\CropCatalogueSeeder;
 use Database\Seeders\EquipmentTypeSeeder;
+use Database\Seeders\HealthKnowledgeSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -33,7 +34,7 @@ abstract class TestCase extends BaseTestCase
 
     protected function seedReferenceData(): void
     {
-        $this->seed([ReferenceDataSeeder::class, AccessSeeder::class, BillingSeeder::class, CropCatalogueSeeder::class, EquipmentTypeSeeder::class, CropCalendarSeeder::class]);
+        $this->seed([ReferenceDataSeeder::class, AccessSeeder::class, BillingSeeder::class, CropCatalogueSeeder::class, EquipmentTypeSeeder::class, CropCalendarSeeder::class, HealthKnowledgeSeeder::class]);
     }
 
     protected function memberOf(Organization $organization, Role $role, array $attributes = [], array $membership = []): User

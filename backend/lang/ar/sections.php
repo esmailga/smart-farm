@@ -11,4 +11,5 @@ return [
     'engine_hours' => 'ساعات التشغيل والخدمة',
     'costs' => 'التكاليف',
     'plan' => 'الخطة',
+    'condition_details' => 'التفاصيل',
 ];

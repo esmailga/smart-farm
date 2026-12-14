@@ -4,6 +4,7 @@ namespace App\Domains\Inventory\Models;
 
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Catalogue\Models\CropVariety;
+use App\Domains\Health\Enums\ToxicityClass;
 use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Reference\Enums\Dimension;
 use App\Domains\Tenancy\Concerns\BelongsToOrganization;
@@ -31,6 +32,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $crop_variety_id
  * @property string|null $harvest_grade_id
  * @property bool $is_active
+ * @property string|null $active_ingredient
+ * @property string|null $registration_number
+ * @property int|null $phi_days
+ * @property int|null $rei_hours
+ * @property ToxicityClass|null $toxicity_class
  */
 class InventoryItem extends Model
 {
@@ -38,7 +44,7 @@ class InventoryItem extends Model
 
     protected $fillable = [
         'organization_id', 'type', 'name', 'code', 'dimension', 'default_unit', 'manufacturer', 'active_ingredient',
-        'n_pct', 'p_pct', 'k_pct', 'phi_days', 'rei_days', 'reorder_level', 'crop_id', 'crop_variety_id',
+        'n_pct', 'p_pct', 'k_pct', 'phi_days', 'rei_hours', 'registration_number', 'formulation', 'toxicity_class', 'reorder_level', 'crop_id', 'crop_variety_id',
         'harvest_grade_id', 'notes', 'is_active',
     ];
 
@@ -53,7 +59,8 @@ class InventoryItem extends Model
             'p_pct' => 'decimal:2',
             'k_pct' => 'decimal:2',
             'phi_days' => 'integer',
-            'rei_days' => 'integer',
+            'rei_hours' => 'integer',
+            'toxicity_class' => ToxicityClass::class,
             'reorder_level' => 'decimal:6',
             'is_active' => 'boolean',
         ];

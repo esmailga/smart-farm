@@ -2,6 +2,7 @@
 
 return [
     'groups' => [
+        'health' => 'Plant health',
         'operations' => 'Operations',
         'farms' => 'Farms',
         'organization' => 'Organization',
@@ -91,5 +92,17 @@ return [
     'task' => [
         'singular' => 'Task',
         'plural' => 'Tasks',
+    ],
+    'symptom' => [
+        'singular' => 'Symptom',
+        'plural' => 'Symptoms',
+    ],
+    'health_condition' => [
+        'singular' => 'Disease or pest',
+        'plural' => 'Diseases and pests',
+    ],
+    'treatment' => [
+        'singular' => 'Treatment',
+        'plural' => 'Treatments',
     ],
 ];

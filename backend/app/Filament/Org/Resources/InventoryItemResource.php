@@ -3,6 +3,7 @@
 namespace App\Filament\Org\Resources;
 
 use App\Domains\Catalogue\Services\CropCatalogue;
+use App\Domains\Health\Enums\ToxicityClass;
 use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Inventory\Models\HarvestGrade;
 use App\Domains\Inventory\Models\InventoryItem;
@@ -84,8 +85,14 @@ class InventoryItemResource extends Resource
                     TextInput::make('k_pct')->label(__('fields.k_pct'))->numeric()->minValue(0)->maxValue(100)->visible($is(ItemType::Fertilizer)),
                     TextInput::make('phi_days')->label(__('fields.phi_days'))->integer()->minValue(0)->maxValue(365)
                         ->helperText(__('fields.phi_days_help'))->visible($is(ItemType::Pesticide)),
-                    TextInput::make('rei_days')->label(__('fields.rei_days'))->integer()->minValue(0)->maxValue(365)
-                        ->helperText(__('fields.rei_days_help'))->visible($is(ItemType::Pesticide)),
+                    TextInput::make('rei_hours')->label(__('fields.rei_hours'))->integer()->minValue(0)->maxValue(2000)
+                        ->helperText(__('fields.rei_hours_help'))->visible($is(ItemType::Pesticide)),
+                    TextInput::make('registration_number')->label(__('fields.registration_number'))->maxLength(64)
+                        ->visible($is(ItemType::Fertilizer, ItemType::Pesticide)),
+                    TextInput::make('formulation')->label(__('fields.formulation'))->maxLength(32)
+                        ->helperText(__('fields.formulation_help'))->visible($is(ItemType::Pesticide)),
+                    Select::make('toxicity_class')->label(__('fields.toxicity_class'))->options(ToxicityClass::class)
+                        ->visible($is(ItemType::Pesticide)),
                 ]),
 
             Section::make(__('sections.harvested_crop'))->columns(3)->columnSpanFull()

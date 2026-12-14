@@ -46,6 +46,12 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'knowledge_base' => [
+            'manage' => 'Manage the health knowledge base',
+        ],
+        'symptom_checker' => [
+            'use' => 'Use the symptom checker',
+        ],
         'fertilization' => [
             'manage' => 'Write and change fertilization plans',
             'approve' => 'Approve fertilization plans',
@@ -217,5 +223,55 @@ return [
         'worker' => 'Created by the worker',
         'fertilization_plan' => 'Fertilization plan',
         'equipment_service' => 'Equipment service',
+    ],
+    'affected_part' => [
+        'leaf' => 'Leaves',
+        'shoot' => 'Shoots and buds',
+        'flower' => 'Flowers',
+        'fruit' => 'Fruit',
+        'stem' => 'Stems and branches',
+        'trunk' => 'Trunk',
+        'root' => 'Roots',
+        'whole_plant' => 'Whole plant',
+    ],
+    'condition_type' => [
+        'fungal' => 'Fungal disease',
+        'bacterial' => 'Bacterial disease',
+        'viral' => 'Viral disease',
+        'pest' => 'Pest',
+        'nutrient_deficiency' => 'Nutrient deficiency',
+        'physiological' => 'Physiological disorder',
+        'weed' => 'Weed',
+    ],
+    'treatment_kind' => [
+        'chemical' => 'Chemical',
+        'biological' => 'Biological',
+        'cultural' => 'Farming practice',
+    ],
+    'treatment_method' => [
+        'spray' => 'Spray',
+        'drench' => 'Soil drench',
+        'injection' => 'Trunk injection',
+        'fertigation' => 'With irrigation water',
+        'soil_application' => 'Soil application',
+        'dusting' => 'Dusting',
+        'trunk_paint' => 'Trunk paint',
+        'trap' => 'Traps',
+    ],
+    'toxicity_class' => [
+        'ia' => 'Ia: extremely hazardous',
+        'ib' => 'Ib: highly hazardous',
+        'ii' => 'II: moderately hazardous',
+        'iii' => 'III: slightly hazardous',
+        'u' => 'U: unlikely to be hazardous',
+    ],
+    'dose_unit' => [
+        'ml_per_l' => 'ml per litre',
+        'g_per_l' => 'g per litre',
+        'ml_per_plant' => 'ml per plant',
+        'g_per_plant' => 'g per plant',
+        'l_per_ha' => 'litres per hectare',
+        'kg_per_ha' => 'kg per hectare',
+        'pcs_per_ha' => 'pieces per hectare',
     ],
 ];
