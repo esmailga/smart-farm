@@ -9,6 +9,7 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\PlantNote;
+use App\Domains\Fertilization\Models\FertilizerApplicationArea;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\HarvestLot;
 use App\Models\User;
@@ -20,8 +21,8 @@ use Spatie\Activitylog\Models\Activity;
 
 /**
  * Everything that happened to one plant, newest first: when it was added, changes to it
- * (alone or with other plants), growth stages, harvests (of the plant or its whole area)
- * and the notes and photos people added.
+ * (alone or with other plants), growth stages, harvests (of the plant or its whole area),
+ * fertilizer applied to its section, and the notes and photos people added.
  */
 class PlantTimeline
 {
@@ -44,6 +45,7 @@ class PlantTimeline
             ->concat($this->changes($plant, $units, $crops))
             ->concat($this->stages($plant))
             ->concat($this->harvests($plant, $units, $crops))
+            ->concat($this->fertilizer($plant, $units))
             ->concat($this->notes($plant));
 
         return $entries
@@ -156,6 +158,34 @@ class PlantTimeline
             ])->values()->all(),
             'body' => $h->notes,
         ]);
+    }
+
+    /** Fertilizer applied to the plant's section (or a section containing it), or to the whole farm. */
+    private function fertilizer(Plant $plant, Collection $units): Collection
+    {
+        $ancestors = $this->ancestors($plant->land_unit_id);
+        $areas = FertilizerApplicationArea::query()
+            ->where(fn ($q) => $q->whereNull('land_unit_id')->when($ancestors !== [], fn ($q) => $q->orWhereIn('land_unit_id', $ancestors)))
+            ->whereHas('application', fn ($q) => $q->withoutGlobalScopes()->whereNull('deleted_at')->where('farm_id', $plant->farm_id))
+            ->with(['application' => fn ($q) => $q->withoutGlobalScopes()->with(['item', 'plan', 'creator'])])
+            ->get();
+
+        return $areas
+            ->filter(fn (FertilizerApplicationArea $area) => ! $area->application->plan || ! $plant->crop_id || $area->application->plan->crop_id === $plant->crop_id)
+            ->map(fn (FertilizerApplicationArea $area) => [
+                'id' => 'fertilizer-'.$area->id,
+                'type' => 'fertilizer',
+                'date' => $area->application->applied_on->toDateString(),
+                'at' => $area->application->created_at?->toIso8601String() ?? '',
+                'by' => $area->application->creator?->name,
+                'item' => $area->application->item?->name,
+                'method' => $area->application->method->getLabel(),
+                'area' => $area->land_unit_id ? ($units[$area->land_unit_id] ?? null) : null,
+                'quantity' => (float) $area->quantity,
+                'unit' => $area->unit,
+                'plan' => $area->application->plan?->name,
+                'body' => $area->application->notes,
+            ])->values();
     }
 
     private function notes(Plant $plant): Collection

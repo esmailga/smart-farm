@@ -10,6 +10,7 @@ use App\Domains\Farms\Services\GridGenerator;
 use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Farms\Services\PlantImporter;
 use App\Domains\Farms\Services\PlantPlacement;
+use App\Domains\Fertilization\Models\FertilizerApplication;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Tenancy\Models\Organization;
@@ -47,6 +48,7 @@ class FarmMapController extends Controller
                 'import_extensions' => PlantImporter::EXTENSIONS,
                 'max_batch' => PlantPlacement::MAX_BATCH,
                 'harvest' => HarvestController::options($farm),
+                'fertilizer' => FertilizerApplicationController::options($farm),
                 'pumps' => Equipment::query()->forFarm($farm->id)->orderBy('name')->get(['id', 'name'])
                     ->map(fn (Equipment $e) => ['id' => $e->id, 'name' => $e->name])->values()->all(),
             ],
@@ -61,6 +63,7 @@ class FarmMapController extends Controller
                 'edit' => Gate::allows('update', $farm),
                 'harvest' => Gate::allows('record', [Harvest::class, $farm]),
                 'stages' => Gate::allows('record', [StageObservation::class, $farm]),
+                'fertilizer' => Gate::allows('record', [FertilizerApplication::class, $farm]),
             ],
             'urls' => [
                 'features' => route('farms.map.features', $farm),
@@ -76,6 +79,7 @@ class FarmMapController extends Controller
                 'labels' => route('farms.labels', $farm),
                 'irrigation_assets' => route('farms.irrigation-assets.store', $farm),
                 'stage_observations' => route('farms.stage-observations.store', $farm),
+                'fertilizer_applications' => route('farms.fertilizer-applications.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
                 'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),

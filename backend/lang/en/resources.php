@@ -2,6 +2,7 @@
 
 return [
     'groups' => [
+        'operations' => 'Operations',
         'farms' => 'Farms',
         'organization' => 'Organization',
         'customers' => 'Customers',
@@ -78,5 +79,13 @@ return [
     'crop_calendar' => [
         'singular' => 'Crop calendar',
         'plural' => 'Crop calendars',
+    ],
+    'fertilization_plan' => [
+        'singular' => 'Fertilization plan',
+        'plural' => 'Fertilization plans',
+    ],
+    'fertilizer_application' => [
+        'singular' => 'Fertilizer application',
+        'plural' => 'Fertilizer applications',
     ],
 ];

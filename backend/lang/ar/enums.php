@@ -39,12 +39,18 @@ return [
         'org_owner' => 'مالك المؤسسة',
         'farm_manager' => 'مدير المزرعة',
         'agri_doctor' => 'طبيب زراعي',
+        'agri_engineer' => 'مهندس زراعي',
         'supervisor' => 'مشرف',
         'worker' => 'عامل',
         'viewer' => 'مُطّلع',
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'fertilization' => [
+            'manage' => 'كتابة وتعديل خطط التسميد',
+            'approve' => 'اعتماد خطط التسميد',
+            'apply' => 'تسجيل عمليات التسميد',
+        ],
         'stages' => [
             'record' => 'تسجيل مراحل النمو والملاحظات والصور',
         ],
@@ -185,5 +191,15 @@ return [
     'calendar_reference' => [
         'planting' => 'تاريخ الزراعة',
         'season' => 'بداية الموسم',
+    ],
+    'application_method' => [
+        'soil' => 'أرضي',
+        'fertigation' => 'مع مياه الري',
+        'foliar' => 'رش ورقي',
+    ],
+    'approval_state' => [
+        'approved' => 'معتمدة',
+        'changed' => 'عُدلت بعد الاعتماد',
+        'not_approved' => 'غير معتمدة',
     ],
 ];

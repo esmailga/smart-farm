@@ -49,6 +49,7 @@ export interface HarvestOptions {
 export interface MapOptions {
     crops: CropOption[];
     harvest: HarvestOptions;
+    fertilizer: FertilizerOptions;
     land_unit_types: LandUnitTypeOption[];
     plant_statuses: StatusOption[];
     grid_patterns: Option[];
@@ -209,9 +210,37 @@ export type TimelineEntry =
           body: string | null;
       })
     | (TimelineBase & {
+          type: 'fertilizer';
+          item: string | null;
+          method: string;
+          area: string | null;
+          quantity: number;
+          unit: string;
+          plan: string | null;
+          body: string | null;
+      })
+    | (TimelineBase & {
           type: 'note';
           note_id: string;
           body: string | null;
           photos: { id: string; url: string }[];
           can_delete: boolean;
       });
+
+export interface FertilizerPlanLine {
+    id: string;
+    item_id: string;
+    item: string | null;
+    method: string;
+    stage: string | null;
+    timing: string | null;
+    due_now: boolean;
+    amounts: { land_unit_id: string | null; quantity: number; unit: string }[];
+}
+
+export interface FertilizerOptions {
+    plans: { id: string; name: string; crop: string | null; approval: 'approved' | 'changed' | 'not_approved'; lines: FertilizerPlanLine[] }[];
+    items: (Option & { dimension: string; default_unit: string })[];
+    methods: Option[];
+    units: { mass: Option[]; volume: Option[] };
+}

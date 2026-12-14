@@ -11,4 +11,8 @@ return [
     'add_stage' => 'Add stage',
     'calendar_copy' => 'Copy to adjust',
     'calendar_alerts' => 'Alert settings',
+    'add_plan_line' => 'Add application',
+    'add_section_amount' => 'Add section',
+    'approve' => 'Approve',
+    'approve_again' => 'Approve again',
 ];
