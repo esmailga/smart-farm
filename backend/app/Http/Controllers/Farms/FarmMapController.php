@@ -8,6 +8,8 @@ use App\Domains\Farms\Services\GridGenerator;
 use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Farms\Services\PlantImporter;
 use App\Domains\Farms\Services\PlantPlacement;
+use App\Domains\Inventory\Models\Harvest;
+use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
@@ -41,6 +43,7 @@ class FarmMapController extends Controller
                 'grid_patterns' => array_map(fn (string $p) => ['value' => $p, 'label' => __('web.grid.patterns.'.$p)], GridGenerator::PATTERNS),
                 'import_extensions' => PlantImporter::EXTENSIONS,
                 'max_batch' => PlantPlacement::MAX_BATCH,
+                'harvest' => HarvestController::options($farm),
             ],
             'map' => [
                 'basemaps' => config('map.basemaps'),
@@ -51,6 +54,7 @@ class FarmMapController extends Controller
             'plantUsage' => $placement->usage($farm),
             'can' => [
                 'edit' => Gate::allows('update', $farm),
+                'harvest' => Gate::allows('record', [Harvest::class, $farm]),
             ],
             'urls' => [
                 'features' => route('farms.map.features', $farm),
@@ -64,6 +68,8 @@ class FarmMapController extends Controller
                 'import' => route('farms.plants.import', $farm),
                 'import_template' => route('farms.plants.import-template', $farm),
                 'labels' => route('farms.labels', $farm),
+                'harvests' => route('farms.harvests.index', $farm),
+                'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),
             ],
         ]);

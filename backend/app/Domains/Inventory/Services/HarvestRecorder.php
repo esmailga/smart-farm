@@ -1,0 +1,220 @@
+<?php
+
+namespace App\Domains\Inventory\Services;
+
+use App\Domains\Catalogue\Models\Crop;
+use App\Domains\Catalogue\Services\CropCatalogue;
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Models\Season;
+use App\Domains\Farms\Services\LandUnitHierarchy;
+use App\Domains\Inventory\Enums\ItemType;
+use App\Domains\Inventory\Enums\MovementType;
+use App\Domains\Inventory\Models\Harvest;
+use App\Domains\Inventory\Models\HarvestGrade;
+use App\Domains\Inventory\Models\HarvestLot;
+use App\Domains\Inventory\Models\InventoryItem;
+use App\Domains\Inventory\Models\Warehouse;
+use App\Domains\Reference\Enums\Dimension;
+use App\Domains\Tenancy\Models\Organization;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Logs a harvest from plants or an area. Each lot (a grade and a quantity) goes
+ * into a warehouse as harvested-crop stock, and keeps its link back to the
+ * harvest and from there to the plants and the area.
+ */
+class HarvestRecorder
+{
+    /** Lot codes avoid characters that are easy to misread (0/O, 1/I/L). */
+    private const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+    public function __construct(
+        private readonly InventoryLedger $ledger,
+        private readonly CropCatalogue $catalogue,
+        private readonly LandUnitHierarchy $hierarchy,
+    ) {}
+
+    /**
+     * @param  array{harvested_on: string, crop_id?: string|null, crop_variety_id?: string|null, land_unit_id?: string|null,
+     *     plant_ids?: list<string>, notes?: string|null,
+     *     lots: list<array{harvest_grade_id?: string|null, quantity: string|int|float, unit: string, warehouse_id: string}>}  $data
+     */
+    public function record(Farm $farm, array $data): Harvest
+    {
+        $plantIds = array_values(array_unique($data['plant_ids'] ?? []));
+        $unit = ! empty($data['land_unit_id']) ? LandUnit::query()->where('farm_id', $farm->id)->findOrFail($data['land_unit_id']) : null;
+
+        if ($plantIds !== []) {
+            $found = Plant::query()->where('farm_id', $farm->id)->whereIn('id', $plantIds)->count();
+            if ($found !== count($plantIds)) {
+                throw ValidationException::withMessages(['plant_ids' => __('messages.harvest_plants_not_found')]);
+            }
+        } elseif ($unit === null) {
+            throw ValidationException::withMessages(['land_unit_id' => __('messages.harvest_needs_source')]);
+        }
+
+        [$cropId, $varietyId] = $this->cropFor($farm, $data, $plantIds, $unit);
+        $selection = $this->catalogue->resolveSelection($farm->organization_id, $cropId, $varietyId, null, allowHidden: true);
+
+        $grades = HarvestGrade::query()->pluck('id')->all();
+        $warehouses = Warehouse::query()->forFarm($farm->id)->where('is_active', true)->get()->keyBy('id');
+        foreach ($data['lots'] as $i => $lot) {
+            if (! $warehouses->has($lot['warehouse_id'])) {
+                throw ValidationException::withMessages(["lots.{$i}.warehouse_id" => __('messages.harvest_warehouse_not_available')]);
+            }
+            if (! empty($lot['harvest_grade_id']) && ! in_array($lot['harvest_grade_id'], $grades, true)) {
+                throw ValidationException::withMessages(["lots.{$i}.harvest_grade_id" => __('messages.harvest_grade_unknown')]);
+            }
+        }
+
+        $harvestedOn = Carbon::parse($data['harvested_on']);
+
+        return DB::transaction(function () use ($farm, $data, $plantIds, $unit, $selection, $warehouses, $harvestedOn): Harvest {
+            $harvest = Harvest::query()->create([
+                'farm_id' => $farm->id,
+                'land_unit_id' => $unit?->id ?? $this->commonUnit($plantIds),
+                'season_id' => Season::forFarmOn($farm, $harvestedOn)?->id,
+                'crop_id' => $selection['crop_id'],
+                'crop_variety_id' => $selection['crop_variety_id'],
+                'harvested_on' => $harvestedOn->toDateString(),
+                'plant_count' => $plantIds !== [] ? count($plantIds) : $this->plantsIn($unit, $selection['crop_id']),
+                'notes' => $data['notes'] ?? null,
+                'created_by' => auth()->id(),
+            ]);
+
+            foreach (array_chunk($plantIds, 1000) as $chunk) {
+                DB::table('harvest_plants')->insert(array_map(fn (string $id) => ['harvest_id' => $harvest->id, 'plant_id' => $id], $chunk));
+            }
+
+            foreach ($data['lots'] as $i => $lotData) {
+                $item = $this->itemFor($farm->organization_id, $selection['crop_id'], $selection['crop_variety_id'], $lotData['harvest_grade_id'] ?? null);
+                $warehouse = $warehouses[$lotData['warehouse_id']];
+
+                $lot = HarvestLot::query()->create([
+                    'harvest_id' => $harvest->id,
+                    'harvest_grade_id' => $lotData['harvest_grade_id'] ?? null,
+                    'code' => $this->lotCode($farm->organization_id, $harvestedOn),
+                    'quantity' => (string) $lotData['quantity'],
+                    'unit' => $lotData['unit'],
+                    'quantity_base' => (string) $this->ledger->toBase($item, (string) $lotData['quantity'], $lotData['unit'], $farm->id, "lots.{$i}.quantity"),
+                    'warehouse_id' => $warehouse->id,
+                    'item_id' => $item->id,
+                ]);
+
+                $movement = $this->ledger->record($warehouse, $item, MovementType::Harvest, [
+                    'quantity' => $lotData['quantity'],
+                    'unit' => $lotData['unit'],
+                    'occurred_at' => $harvestedOn->copy()->setTimeFrom(now()),
+                    'farm_id' => $farm->id,
+                    'reference' => $lot->code,
+                    'harvest_lot_id' => $lot->id,
+                ], "lots.{$i}.quantity");
+
+                $lot->update(['stock_movement_id' => $movement->id]);
+            }
+
+            return $harvest->load('lots');
+        });
+    }
+
+    /**
+     * The stock item for a crop, variety and grade, created on first use. Named in the
+     * organization's language; the name can be changed later in the panel.
+     */
+    public function itemFor(string $organizationId, string $cropId, ?string $varietyId, ?string $gradeId): InventoryItem
+    {
+        $existing = InventoryItem::query()->withoutGlobalScopes()
+            ->where('organization_id', $organizationId)->where('type', ItemType::HarvestedCrop)->whereNull('deleted_at')
+            ->where('crop_id', $cropId)
+            ->when($varietyId, fn ($q) => $q->where('crop_variety_id', $varietyId), fn ($q) => $q->whereNull('crop_variety_id'))
+            ->when($gradeId, fn ($q) => $q->where('harvest_grade_id', $gradeId), fn ($q) => $q->whereNull('harvest_grade_id'))
+            ->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $locale = Organization::query()->whereKey($organizationId)->value('default_locale') ?: 'ar';
+        $crops = $this->withLocale($locale, fn () => $this->catalogue->byId($organizationId));
+        $crop = $crops->get($cropId);
+        $variety = $varietyId ? collect($crop['varieties'] ?? [])->firstWhere('id', $varietyId) : null;
+        $grade = $gradeId ? HarvestGrade::query()->withoutGlobalScopes()->find($gradeId) : null;
+
+        return InventoryItem::query()->create([
+            'organization_id' => $organizationId,
+            'type' => ItemType::HarvestedCrop,
+            'name' => implode(' · ', array_filter([$crop['name'] ?? '', $variety['name'] ?? null, $grade?->name])),
+            'dimension' => Dimension::Mass,
+            'default_unit' => 'kg',
+            'crop_id' => $cropId,
+            'crop_variety_id' => $varietyId,
+            'harvest_grade_id' => $gradeId,
+        ]);
+    }
+
+    /**
+     * Crop sent by the person, else the one crop the plants share.
+     *
+     * @param  list<string>  $plantIds
+     * @return array{0: string, 1: string|null}
+     */
+    private function cropFor(Farm $farm, array $data, array $plantIds, ?LandUnit $unit): array
+    {
+        if (! empty($data['crop_id'])) {
+            return [$data['crop_id'], $data['crop_variety_id'] ?? null];
+        }
+
+        $query = Plant::query()->where('farm_id', $farm->id)->whereNotNull('crop_id');
+        $plantIds !== []
+            ? $query->whereIn('id', $plantIds)
+            : $query->whereIn('land_unit_id', $this->hierarchy->descendantIds($unit));
+        $pairs = $query->distinct()->get(['crop_id', 'crop_variety_id']);
+
+        if ($pairs->pluck('crop_id')->unique()->count() !== 1) {
+            throw ValidationException::withMessages(['crop_id' => __('messages.harvest_choose_crop')]);
+        }
+        $varieties = $pairs->pluck('crop_variety_id')->unique();
+
+        return [$pairs->first()->crop_id, $varieties->count() === 1 ? $varieties->first() : null];
+    }
+
+    /** @param list<string> $plantIds */
+    private function commonUnit(array $plantIds): ?string
+    {
+        $units = Plant::query()->whereIn('id', $plantIds)->distinct()->pluck('land_unit_id');
+
+        return $units->count() === 1 ? $units->first() : null;
+    }
+
+    private function plantsIn(?LandUnit $unit, string $cropId): int
+    {
+        return $unit ? Plant::query()->whereIn('land_unit_id', $this->hierarchy->descendantIds($unit))->where('crop_id', $cropId)->count() : 0;
+    }
+
+    private function lotCode(string $organizationId, Carbon $date): string
+    {
+        do {
+            $suffix = '';
+            for ($i = 0; $i < 4; $i++) {
+                $suffix .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
+            }
+            $code = 'L'.$date->format('ymd').'-'.$suffix;
+        } while (HarvestLot::query()->withoutGlobalScopes()->where('organization_id', $organizationId)->where('code', $code)->exists());
+
+        return $code;
+    }
+
+    private function withLocale(string $locale, callable $callback): mixed
+    {
+        $previous = app()->getLocale();
+        app()->setLocale($locale);
+        try {
+            return $callback();
+        } finally {
+            app()->setLocale($previous);
+        }
+    }
+}

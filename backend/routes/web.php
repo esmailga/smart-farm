@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Farms\FarmController;
 use App\Http\Controllers\Farms\FarmMapController;
+use App\Http\Controllers\Farms\HarvestController;
 use App\Http\Controllers\Farms\LandUnitController;
 use App\Http\Controllers\Farms\PlantController;
 use App\Http\Controllers\Farms\PlantPlacementController;
@@ -53,5 +54,8 @@ Route::middleware('auth')->group(function (): void {
             Route::delete('/plants/{plant}', [PlantController::class, 'destroy'])->name('plants.destroy');
 
             Route::get('/labels', [PlantController::class, 'labels'])->name('labels');
+
+            Route::get('/harvests', [HarvestController::class, 'index'])->name('harvests.index');
+            Route::post('/harvests', [HarvestController::class, 'store'])->name('harvests.store');
         });
 });

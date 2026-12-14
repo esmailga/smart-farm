@@ -7,6 +7,7 @@ return [
         'customers' => 'Customers',
         'billing' => 'Billing',
         'catalogue' => 'Catalogue',
+        'inventory' => 'Inventory',
         'system' => 'System',
     ],
     'activity' => ['singular' => 'Activity', 'plural' => 'Activity log'],
@@ -36,5 +37,25 @@ return [
     'growth_stage' => [
         'singular' => 'Growth stage',
         'plural' => 'Growth stages',
+    ],
+    'warehouse' => [
+        'singular' => 'Warehouse',
+        'plural' => 'Warehouses',
+    ],
+    'harvest_grade' => [
+        'singular' => 'Harvest grade',
+        'plural' => 'Harvest grades',
+    ],
+    'inventory_item' => [
+        'singular' => 'Item',
+        'plural' => 'Items and products',
+    ],
+    'stock_movement' => [
+        'singular' => 'Stock entry',
+        'plural' => 'Stock movements',
+    ],
+    'inventory_balance' => [
+        'singular' => 'Stock level',
+        'plural' => 'Stock levels',
     ],
 ];

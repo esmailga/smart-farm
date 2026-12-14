@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/FarmMap';
 import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
+import HarvestDialog from '../../Components/map/HarvestDialog';
 import ImportDialog from '../../Components/map/ImportDialog';
 import LandUnitForm from '../../Components/map/LandUnitForm';
 import LandUnitTree from '../../Components/map/LandUnitTree';
@@ -26,8 +27,8 @@ interface Props {
     options: MapOptions;
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
-    can: { edit: boolean };
-    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms', string>;
+    can: { edit: boolean; harvest: boolean };
+    urls: Record<'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests', string> & { warehouses_manage: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -94,6 +95,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     // Crop given to each plant added by clicking on the map.
     const [newPlantCrop, setNewPlantCrop] = useState<CropSelection>(EMPTY_CROP);
+    const [harvest, setHarvest] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
     const [unitForm, setUnitForm] = useState<{ unit: LandUnit | null; geometry: Geometry | null; parentId: string | null } | null>(null);
     const [grid, setGrid] = useState<{ unit: LandUnit | null; geometry: Geometry | null } | null>(null);
     const [importOpen, setImportOpen] = useState(false);
@@ -104,6 +106,21 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
 
     const unitsById = useMemo(() => Object.fromEntries(landUnits.map((u) => [u.id, u])), [landUnits]);
     const cropsById = useMemo(() => Object.fromEntries(options.crops.map((c) => [c.id, c])), [options.crops]);
+    /** The crop (and variety) the chosen plants share, if they share one. */
+    const sharedCrop = (ids: string[]): CropSelection | null => {
+        const wanted = new Set(ids);
+        const found = new Set<string>();
+        const varieties = new Set<string>();
+        for (const f of features?.plants.features ?? []) {
+            if (!wanted.has(f.properties.id)) continue;
+            found.add(f.properties.crop ?? '');
+            varieties.add(f.properties.variety ?? '');
+        }
+        const [crop] = [...found];
+        if (found.size !== 1 || !crop) return null;
+        const [variety] = [...varieties];
+        return { crop_id: crop, crop_variety_id: varieties.size === 1 && variety ? variety : null, rootstock_id: null };
+    };
     const selectedUnit = selectedUnitId ? (unitsById[selectedUnitId] ?? null) : null;
     const describePlant = useCallback(
         (plant: PlantFeatureProperties) =>
@@ -327,6 +344,9 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                         <p className="text-xs text-stone-500">
                             <bdi>{farm.organization}</bdi> · {usageText}
                         </p>
+                        <Link href={urls.harvests} className="mt-1 inline-block text-xs font-medium text-green-700 hover:underline">
+                            {t('harvest.list_link')}
+                        </Link>
                     </div>
 
                     {can.edit && task.kind === 'browse' && (
@@ -383,6 +403,18 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                                             <a href={`${urls.labels}?ids[]=${activePlant.id}`} className="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
                                                 {t('plant.print_label')}
                                             </a>
+                                            {can.harvest && (
+                                                <Button
+                                                    onClick={() =>
+                                                        setHarvest({
+                                                            source: { plantIds: [activePlant.id] },
+                                                            crop: activePlant.crop_id ? { crop_id: activePlant.crop_id, crop_variety_id: activePlant.crop_variety_id, rootstock_id: null } : null,
+                                                        })
+                                                    }
+                                                >
+                                                    {t('harvest.log')}
+                                                </Button>
+                                            )}
                                             {can.edit && (
                                                 <>
                                                     <Button onClick={() => setEditingPlant(true)}>{t('common.edit')}</Button>
@@ -450,6 +482,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                                             <a href={`${urls.labels}?land_unit=${selectedUnit.id}`} className="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
                                                 {t('land_unit.print_labels')}
                                             </a>
+                                            {can.harvest && selectedUnit.plants > 0 && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('harvest.log')}</Button>}
                                             {can.edit && (
                                                 <>
                                                     <Button onClick={() => setUnitForm({ unit: selectedUnit, geometry: null, parentId: null })}>{t('common.edit')}</Button>
@@ -543,6 +576,7 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                             statuses={options.plant_statuses}
                             crops={options.crops}
                             canEdit={can.edit}
+                            onHarvest={can.harvest ? () => setHarvest({ source: { plantIds: selectedIds }, crop: sharedCrop(selectedIds) }) : null}
                             bulkUrl={urls.plants_bulk}
                             labelsUrl={urls.labels}
                             onClear={() => setSelectedIds([])}
@@ -578,6 +612,22 @@ export default function FarmMapPage({ farm, landUnits, tree, bounds, options, ma
                         setSelectedUnitId(unit.id);
                         setNotice({ tone: 'success', text: t('common.saved') });
                         await refresh();
+                    }}
+                />
+            )}
+
+            {harvest && (
+                <HarvestDialog
+                    source={harvest.source}
+                    crop={harvest.crop}
+                    crops={options.crops}
+                    options={options.harvest}
+                    url={urls.harvests}
+                    manageUrl={urls.warehouses_manage}
+                    onClose={() => setHarvest(null)}
+                    onSaved={(lots) => {
+                        setHarvest(null);
+                        setNotice({ tone: 'success', text: t('harvest.saved', { lots: lots.join(locale === 'ar' ? '، ' : ', ') }) });
                     }}
                 />
             )}

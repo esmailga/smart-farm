@@ -45,6 +45,13 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'inventory' => [
+            'view' => 'عرض المخزون',
+            'manage' => 'إدارة المخزون',
+        ],
+        'harvests' => [
+            'record' => 'تسجيل الحصاد',
+        ],
         'catalogue' => [
             'manage' => 'إدارة دليل المحاصيل',
         ],
@@ -119,5 +126,26 @@ return [
         'tuber' => 'الدرنات',
         'bulb' => 'الأبصال',
         'other' => 'أخرى',
+    ],
+    'item_type' => [
+        'fertilizer' => 'سماد',
+        'pesticide' => 'مبيد',
+        'seed_seedling' => 'بذور وشتلات',
+        'packing_material' => 'مواد تعبئة',
+        'fuel' => 'وقود',
+        'tool' => 'أدوات وقطع غيار',
+        'harvested_crop' => 'محصول محصود',
+        'other' => 'أخرى',
+    ],
+    'movement_type' => [
+        'purchase' => 'شراء / استلام',
+        'harvest' => 'حصاد',
+        'adjustment_in' => 'تسوية بالزيادة',
+        'transfer_in' => 'نقل وارد',
+        'usage' => 'استخدام في المزرعة',
+        'sale' => 'بيع',
+        'spoilage' => 'تلف / فقد',
+        'adjustment_out' => 'تسوية بالنقص',
+        'transfer_out' => 'نقل صادر',
     ],
 ];

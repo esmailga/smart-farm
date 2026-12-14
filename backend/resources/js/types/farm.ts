@@ -39,8 +39,15 @@ export interface CropSelection {
     rootstock_id: string | null;
 }
 
+export interface HarvestOptions {
+    grades: Option[];
+    warehouses: (Option & { shared: boolean })[];
+    units: Option[];
+}
+
 export interface MapOptions {
     crops: CropOption[];
+    harvest: HarvestOptions;
     land_unit_types: LandUnitTypeOption[];
     plant_statuses: StatusOption[];
     grid_patterns: Option[];

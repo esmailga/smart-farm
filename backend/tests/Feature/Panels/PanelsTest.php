@@ -81,6 +81,11 @@ class PanelsTest extends TestCase
             "{$base}/crops", "{$base}/crops/create",
             "{$base}/crop-varieties", "{$base}/crop-varieties/create",
             "{$base}/rootstocks", "{$base}/rootstocks/create",
+            "{$base}/warehouses", "{$base}/warehouses/create",
+            "{$base}/inventory-items", "{$base}/inventory-items/create",
+            "{$base}/stock-movements", "{$base}/stock-movements/create",
+            "{$base}/inventory-balances",
+            "{$base}/harvest-grades", "{$base}/harvest-grades/create",
         ];
 
         foreach ($urls as $url) {

@@ -25,12 +25,18 @@ class InitializeTenancyFromFilament
             app(PermissionRegistrar::class)->setPermissionsTeamId($organization->getKey());
         }
 
-        try {
-            return $next($request);
-        } finally {
-            if (tenancy()->initialized) {
-                tenancy()->end();
-            }
+        return $next($request);
+    }
+
+    /**
+     * The tenant is ended after the response, not when the pipeline returns: Livewire
+     * re-runs this middleware for component updates and only then runs the component,
+     * so ending it on return would leave actions and lazy tables without a tenant.
+     */
+    public function terminate(Request $request, Response $response): void
+    {
+        if (tenancy()->initialized) {
+            tenancy()->end();
         }
     }
 }
