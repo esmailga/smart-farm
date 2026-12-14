@@ -3,6 +3,7 @@
 namespace App\Domains\Farms\Models;
 
 use App\Domains\Billing\Models\Subscription;
+use App\Domains\Irrigation\Models\IrrigationAsset;
 use App\Domains\Tenancy\Concerns\BelongsToOrganization;
 use App\Models\User;
 use App\Support\Concerns\HasSyncVersion;
@@ -78,6 +79,12 @@ class Farm extends Model
     public function landUnits(): HasMany
     {
         return $this->hasMany(LandUnit::class);
+    }
+
+    /** @return HasMany<IrrigationAsset, $this> */
+    public function irrigationAssets(): HasMany
+    {
+        return $this->hasMany(IrrigationAsset::class);
     }
 
     /** @return HasMany<Plant, $this> */

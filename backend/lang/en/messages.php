@@ -63,4 +63,5 @@ return [
     'maintenance_saved_body' => 'Total cost: :cost',
     'date_in_future' => 'The date cannot be in the future.',
     'warehouse_not_available' => 'This warehouse is not available for this equipment\'s farm.',
+    'irrigation_equipment_unknown' => 'Choose a machine from this farm or one shared by the organization.',
 ];

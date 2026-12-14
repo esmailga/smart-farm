@@ -36,6 +36,8 @@ use App\Domains\Inventory\Policies\HarvestPolicy;
 use App\Domains\Inventory\Policies\InventoryItemPolicy;
 use App\Domains\Inventory\Policies\StockMovementPolicy;
 use App\Domains\Inventory\Policies\WarehousePolicy;
+use App\Domains\Irrigation\Models\IrrigationAsset;
+use App\Domains\Irrigation\Policies\IrrigationAssetPolicy;
 use App\Domains\Reference\Models\UnitOverride;
 use App\Domains\Reference\Policies\UnitOverridePolicy;
 use App\Domains\Reference\Services\UnitConverter;
@@ -86,6 +88,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Plant::class, PlantPolicy::class);
         Gate::policy(Membership::class, MembershipPolicy::class);
         Gate::policy(UnitOverride::class, UnitOverridePolicy::class);
+        Gate::policy(IrrigationAsset::class, IrrigationAssetPolicy::class);
         Gate::policy(EquipmentType::class, EquipmentTypePolicy::class);
         Gate::policy(Equipment::class, EquipmentPolicy::class);
         Gate::policy(EquipmentHourReading::class, EquipmentLogPolicy::class);

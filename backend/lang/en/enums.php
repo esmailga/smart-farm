@@ -163,4 +163,16 @@ return [
         'repair' => 'Repair',
         'inspection' => 'Inspection',
     ],
+    'irrigation_asset_type' => [
+        'well' => 'Well',
+        'pump' => 'Pump',
+        'tank' => 'Tank',
+        'valve' => 'Valve',
+        'pipe' => 'Pipe line',
+    ],
+    'asset_condition' => [
+        'working' => 'Working',
+        'needs_repair' => 'Needs repair',
+        'out_of_service' => 'Out of service',
+    ],
 ];
