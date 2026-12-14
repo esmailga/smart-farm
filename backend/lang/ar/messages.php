@@ -64,4 +64,7 @@ return [
     'date_in_future' => 'لا يمكن أن يكون التاريخ في المستقبل.',
     'warehouse_not_available' => 'هذا المخزن غير متاح لمزرعة هذه المعدة.',
     'irrigation_equipment_unknown' => 'اختر آلة من هذه المزرعة أو مشتركة في المؤسسة.',
+    'stage_not_of_crop' => 'هذه المرحلة لا تخص المحصول المختار.',
+    'calendar_farm_not_allowed' => 'لا يمكنك تعديل تقويم هذه المزرعة.',
+    'saved' => 'تم الحفظ.',
 ];

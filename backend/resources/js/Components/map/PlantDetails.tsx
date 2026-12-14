@@ -59,6 +59,26 @@ export default function PlantDetails({ plant }: { plant: Plant }) {
                     </div>
                 ))}
             </dl>
+            {plant.growth && (plant.growth.calendar || plant.growth.last) && (
+                <div className="mt-3 rounded-md border border-stone-200 p-2 text-sm">
+                    <p className="font-medium">{t('stage.growth')}</p>
+                    {plant.growth.calendar && (
+                        <p className="mt-1 text-stone-600">
+                            {t('stage.expected_now')}: <span className="font-medium text-stone-900">{plant.growth.expected.length ? plant.growth.expected.join(locale === 'ar' ? '، ' : ', ') : t('stage.expected_unknown')}</span>
+                        </p>
+                    )}
+                    {plant.growth.last && (
+                        <p className="mt-1 text-stone-600">
+                            {t('stage.last_recorded')}: <span className="font-medium text-stone-900">{plant.growth.last.stage}</span> · {formatDate(plant.growth.last.observed_on, locale)}
+                            {plant.growth.last.deviation_days !== null && plant.growth.last.deviation_days !== 0 && (
+                                <span className="ms-1 text-amber-700">
+                                    ({t(plant.growth.last.deviation_days < 0 ? 'stage.ahead' : 'stage.behind', { days: formatNumber(Math.abs(plant.growth.last.deviation_days), locale) })})
+                                </span>
+                            )}
+                        </p>
+                    )}
+                </div>
+            )}
             {plant.notes && <p className="mt-3 whitespace-pre-line rounded-md bg-stone-50 p-2 text-sm">{plant.notes}</p>}
         </div>
     );

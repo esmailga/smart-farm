@@ -8,4 +8,11 @@ return [
         'body' => ':place. The hour meter is at :hours hours and the service is due at :due hours.',
         'open' => 'Open equipment',
     ],
+    'stage_off' => [
+        'title_ahead' => ':crop is :days days ahead of the calendar',
+        'title_behind' => ':crop is :days days behind the calendar',
+        'body' => ':stage was recorded on :date at :place. The calendar expects it from :from to :to.',
+        'open' => 'Open the map',
+        'plants' => '{1} :count plant|[2,*] :count plants',
+    ],
 ];

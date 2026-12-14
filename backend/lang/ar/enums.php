@@ -45,6 +45,9 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'stages' => [
+            'record' => 'تسجيل مراحل النمو',
+        ],
         'equipment' => [
             'view' => 'عرض المعدات',
             'manage' => 'إدارة المعدات',
@@ -174,5 +177,13 @@ return [
         'working' => 'يعمل',
         'needs_repair' => 'يحتاج إصلاح',
         'out_of_service' => 'متوقف',
+    ],
+    'calendar_mode' => [
+        'days' => 'أيام من تاريخ البداية',
+        'months' => 'أشهر السنة',
+    ],
+    'calendar_reference' => [
+        'planting' => 'تاريخ الزراعة',
+        'season' => 'بداية الموسم',
     ],
 ];

@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             BillingSeeder::class,
             CropCatalogueSeeder::class,
             EquipmentTypeSeeder::class,
+            CropCalendarSeeder::class,
         ]);
 
         if (app()->environment('local')) {

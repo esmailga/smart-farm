@@ -6,6 +6,7 @@ use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Catalogue\Models\CropVariety;
+use App\Domains\Catalogue\Models\GrowthStage;
 use App\Domains\Catalogue\Models\Rootstock;
 use App\Domains\Farms\Models\Farm;
 use Illuminate\Database\Eloquent\Model;
@@ -47,6 +48,7 @@ class CropCatalogue
             ->groupBy('crop_id');
         $varieties = $children(CropVariety::class);
         $rootstocks = $children(Rootstock::class);
+        $stages = GrowthStage::query()->whereIn('crop_id', $roots)->orderBy('sort')->get()->groupBy('crop_id');
 
         $item = fn (Model $m) => ['id' => $m->rootId(), 'name' => (string) $m->getAttribute('name'), 'active' => (bool) $m->getAttribute('is_active')];
 
@@ -61,6 +63,8 @@ class CropCatalogue
                 'active' => $crop->is_active,
                 'varieties' => ($varieties[$crop->rootId()] ?? collect())->map($item)->values()->all(),
                 'rootstocks' => ($rootstocks[$crop->rootId()] ?? collect())->map($item)->values()->all(),
+                'stages' => ($stages[$crop->rootId()] ?? collect())
+                    ->map(fn (GrowthStage $g) => ['id' => $g->id, 'code' => $g->bbch_code, 'name' => $g->name])->values()->all(),
             ])->values()->all();
 
         return $this->cache[$key] = $options;

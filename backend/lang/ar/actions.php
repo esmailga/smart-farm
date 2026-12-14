@@ -8,4 +8,7 @@ return [
     'record_hours' => 'تسجيل الساعات',
     'log_maintenance' => 'تسجيل صيانة',
     'add_part' => 'إضافة قطعة',
+    'add_stage' => 'إضافة مرحلة',
+    'calendar_copy' => 'نسخ للتعديل',
+    'calendar_alerts' => 'إعدادات التنبيه',
 ];

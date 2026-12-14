@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
@@ -59,6 +60,7 @@ class FarmMapController extends Controller
             'can' => [
                 'edit' => Gate::allows('update', $farm),
                 'harvest' => Gate::allows('record', [Harvest::class, $farm]),
+                'stages' => Gate::allows('record', [StageObservation::class, $farm]),
             ],
             'urls' => [
                 'features' => route('farms.map.features', $farm),
@@ -73,6 +75,7 @@ class FarmMapController extends Controller
                 'import_template' => route('farms.plants.import-template', $farm),
                 'labels' => route('farms.labels', $farm),
                 'irrigation_assets' => route('farms.irrigation-assets.store', $farm),
+                'stage_observations' => route('farms.stage-observations.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
                 'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),

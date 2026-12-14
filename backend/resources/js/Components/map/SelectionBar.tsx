@@ -14,6 +14,7 @@ interface Props {
     canEdit: boolean;
     /** Opens the harvest dialog for the selection, when the person may log harvests. */
     onHarvest: (() => void) | null;
+    onStage: (() => void) | null;
     bulkUrl: string;
     labelsUrl: string;
     onClear: () => void;
@@ -22,7 +23,7 @@ interface Props {
 }
 
 /** Actions for plants chosen by drawing around them. */
-export default function SelectionBar({ ids, units, statuses, crops, canEdit, onHarvest, bulkUrl, labelsUrl, onClear, onDone, onError }: Props) {
+export default function SelectionBar({ ids, units, statuses, crops, canEdit, onHarvest, onStage, bulkUrl, labelsUrl, onClear, onDone, onError }: Props) {
     const { t, locale } = useTranslation();
     const [status, setStatus] = useState('');
     const [unitId, setUnitId] = useState('');
@@ -56,6 +57,7 @@ export default function SelectionBar({ ids, units, statuses, crops, canEdit, onH
                     </a>
                 )}
                 {onHarvest && <Button onClick={onHarvest}>{t('harvest.log')}</Button>}
+                {onStage && <Button onClick={onStage}>{t('stage.record')}</Button>}
                 {canEdit && (
                     <>
                         <select aria-label={t('selection.set_status')} value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-md border border-stone-300 px-2 py-1.5">

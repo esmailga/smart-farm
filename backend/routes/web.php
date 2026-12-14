@@ -9,6 +9,7 @@ use App\Http\Controllers\Farms\IrrigationAssetController;
 use App\Http\Controllers\Farms\LandUnitController;
 use App\Http\Controllers\Farms\PlantController;
 use App\Http\Controllers\Farms\PlantPlacementController;
+use App\Http\Controllers\Farms\StageObservationController;
 use App\Http\Controllers\Farms\TagController;
 use App\Http\Middleware\InitializeTenancyFromFarm;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +60,8 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/irrigation-assets', [IrrigationAssetController::class, 'store'])->name('irrigation-assets.store');
             Route::patch('/irrigation-assets/{irrigationAsset}', [IrrigationAssetController::class, 'update'])->name('irrigation-assets.update');
             Route::delete('/irrigation-assets/{irrigationAsset}', [IrrigationAssetController::class, 'destroy'])->name('irrigation-assets.destroy');
+
+            Route::post('/stage-observations', [StageObservationController::class, 'store'])->name('stage-observations.store');
 
             Route::get('/harvests', [HarvestController::class, 'index'])->name('harvests.index');
             Route::post('/harvests', [HarvestController::class, 'store'])->name('harvests.store');

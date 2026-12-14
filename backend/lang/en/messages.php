@@ -64,4 +64,7 @@ return [
     'date_in_future' => 'The date cannot be in the future.',
     'warehouse_not_available' => 'This warehouse is not available for this equipment\'s farm.',
     'irrigation_equipment_unknown' => 'Choose a machine from this farm or one shared by the organization.',
+    'stage_not_of_crop' => 'This stage does not belong to the chosen crop.',
+    'calendar_farm_not_allowed' => 'You can\'t set the calendar for this farm.',
+    'saved' => 'Saved.',
 ];

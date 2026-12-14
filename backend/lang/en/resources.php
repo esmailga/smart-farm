@@ -75,4 +75,8 @@ return [
         'singular' => 'Hour meter reading',
         'plural' => 'Hour meter readings',
     ],
+    'crop_calendar' => [
+        'singular' => 'Crop calendar',
+        'plural' => 'Crop calendars',
+    ],
 ];

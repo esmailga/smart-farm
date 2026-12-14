@@ -2,6 +2,8 @@
 
 namespace App\Http\Presenters;
 
+use App\Domains\Calendar\Models\StageObservation;
+use App\Domains\Calendar\Services\CropCalendars;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\LandUnitType;
 use App\Domains\Farms\Enums\PlantStatus;
@@ -11,6 +13,7 @@ use App\Domains\Farms\Models\Plant;
 use App\Domains\Irrigation\Enums\AssetCondition;
 use App\Domains\Irrigation\Enums\IrrigationAssetType;
 use App\Domains\Irrigation\Models\IrrigationAsset;
+use Carbon\CarbonImmutable;
 use Clickbar\Magellan\Data\Geometries\Geometry;
 use Clickbar\Magellan\IO\Generator\Geojson\GeojsonGenerator;
 use Illuminate\Support\Collection;
@@ -22,6 +25,7 @@ class MapPresenter
     public function __construct(
         private readonly GeojsonGenerator $geojson,
         private readonly CropCatalogue $catalogue,
+        private readonly CropCalendars $calendars,
     ) {}
 
     /** @return array<string, mixed> */
@@ -241,6 +245,37 @@ class MapPresenter
                 ], $assets),
             ],
         ];
+    }
+
+    /**
+     * The growth stage the crop calendar expects today and the last stage recorded.
+     *
+     * @return array{expected: list<string>, calendar: string|null, last: array{stage: string, observed_on: string, deviation_days: int|null}|null}
+     */
+    public function growth(Plant $plant): array
+    {
+        $last = StageObservation::query()->whereHas('plants', fn ($q) => $q->whereKey($plant->id))
+            ->with('stage')->latest('observed_on')->latest()->first();
+        $result = [
+            'expected' => [],
+            'calendar' => null,
+            'last' => $last ? ['stage' => $last->stage->name, 'observed_on' => $last->observed_on->toDateString(), 'deviation_days' => $last->deviation_days] : null,
+        ];
+        if (! $plant->crop_id) {
+            return $result;
+        }
+        $farm = Farm::query()->withoutGlobalScopes()->findOrFail($plant->farm_id);
+        $calendar = $this->calendars->for($farm, $plant->crop_id, $plant->crop_variety_id);
+        if (! $calendar) {
+            return $result;
+        }
+        $today = CarbonImmutable::today();
+        $reference = $this->calendars->referenceDate($calendar, $farm, $today, collect([$plant->planted_at]));
+        $result['calendar'] = $calendar->mode->getLabel();
+        $result['expected'] = $this->calendars->expectedOn($calendar, $today, $reference)
+            ->map(fn ($s) => (string) $s->stage->name)->values()->all();
+
+        return $result;
     }
 
     /** @return array<string, mixed> */
