@@ -46,6 +46,12 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'knowledge_base' => [
+            'manage' => 'إدارة دليل أمراض النبات',
+        ],
+        'symptom_checker' => [
+            'use' => 'استخدام فاحص الأعراض',
+        ],
         'fertilization' => [
             'manage' => 'كتابة وتعديل خطط التسميد',
             'approve' => 'اعتماد خطط التسميد',
@@ -217,5 +223,55 @@ return [
         'worker' => 'أنشأها العامل',
         'fertilization_plan' => 'خطة التسميد',
         'equipment_service' => 'صيانة المعدات',
+    ],
+    'affected_part' => [
+        'leaf' => 'الأوراق',
+        'shoot' => 'الأفرع الحديثة والبراعم',
+        'flower' => 'الأزهار',
+        'fruit' => 'الثمار',
+        'stem' => 'السيقان والأغصان',
+        'trunk' => 'الجذع',
+        'root' => 'الجذور',
+        'whole_plant' => 'النبات كاملًا',
+    ],
+    'condition_type' => [
+        'fungal' => 'مرض فطري',
+        'bacterial' => 'مرض بكتيري',
+        'viral' => 'مرض فيروسي',
+        'pest' => 'آفة حشرية أو حيوانية',
+        'nutrient_deficiency' => 'نقص عنصر غذائي',
+        'physiological' => 'اضطراب فسيولوجي',
+        'weed' => 'حشائش ضارة',
+    ],
+    'treatment_kind' => [
+        'chemical' => 'كيميائي',
+        'biological' => 'حيوي',
+        'cultural' => 'ممارسة زراعية',
+    ],
+    'treatment_method' => [
+        'spray' => 'رش',
+        'drench' => 'سقي للتربة',
+        'injection' => 'حقن في الجذع',
+        'fertigation' => 'مع مياه الري',
+        'soil_application' => 'إضافة أرضية',
+        'dusting' => 'تعفير',
+        'trunk_paint' => 'دهان للجذع',
+        'trap' => 'مصائد',
+    ],
+    'toxicity_class' => [
+        'ia' => 'Ia: شديد الخطورة جدًا',
+        'ib' => 'Ib: عالي الخطورة',
+        'ii' => 'II: متوسط الخطورة',
+        'iii' => 'III: قليل الخطورة',
+        'u' => 'U: غير مرجح الخطورة',
+    ],
+    'dose_unit' => [
+        'ml_per_l' => 'مل لكل لتر',
+        'g_per_l' => 'غرام لكل لتر',
+        'ml_per_plant' => 'مل لكل نبتة',
+        'g_per_plant' => 'غرام لكل نبتة',
+        'l_per_ha' => 'لتر لكل هكتار',
+        'kg_per_ha' => 'كغ لكل هكتار',
+        'pcs_per_ha' => 'قطعة لكل هكتار',
     ],
 ];

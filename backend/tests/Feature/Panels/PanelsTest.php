@@ -9,6 +9,8 @@ use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Equipment\Models\EquipmentType;
 use App\Domains\Fertilization\Models\FertilizationPlan;
+use App\Domains\Health\Models\HealthCondition;
+use App\Domains\Health\Models\Symptom;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\FarmResource\Pages\CreateFarm;
@@ -61,6 +63,9 @@ class PanelsTest extends TestCase
             '/admin/crops', '/admin/crops/create', '/admin/crops/'.Crop::query()->where('code', 'coffee')->value('id').'/edit',
             '/admin/crop-calendars', '/admin/crop-calendars/create',
             '/admin/crop-calendars/'.CropCalendar::query()->withoutGlobalScopes()->whereNull('organization_id')->value('id').'/edit',
+            '/admin/symptoms', '/admin/symptoms/create', '/admin/symptoms/'.Symptom::query()->where('code', 'leaf_curl')->value('id').'/edit',
+            '/admin/health-conditions', '/admin/health-conditions/create',
+            '/admin/health-conditions/'.HealthCondition::query()->where('code', 'powdery_mildew')->value('id').'/edit',
         ];
 
         foreach ($urls as $url) {
@@ -85,6 +90,9 @@ class PanelsTest extends TestCase
         $plan = FertilizationPlan::query()->create(['farm_id' => $farm->id, 'crop_id' => Crop::query()->where('code', 'mango')->value('id'), 'name' => 'Plan']);
         $task = Task::query()->create(['farm_id' => $farm->id, 'title' => 'Task']);
         $calendar = CropCalendar::query()->create(['crop_id' => Crop::query()->where('code', 'tomato')->value('id'), 'farm_id' => $farm->id, 'mode' => 'days']);
+        $condition = HealthCondition::query()->withoutGlobalScopes()->whereNull('organization_id')->where('code', 'anthracnose')->firstOrFail();
+        $ownCondition = HealthCondition::query()->withoutGlobalScopes()->whereNull('organization_id')->where('code', 'sigatoka')->firstOrFail()
+            ->customizeFor($organization->id);
         tenancy()->end();
 
         $urls = [
@@ -108,6 +116,10 @@ class PanelsTest extends TestCase
             "{$base}/crop-calendars", "{$base}/crop-calendars/create", "{$base}/crop-calendars/{$calendar->id}/edit",
             "{$base}/fertilization-plans", "{$base}/fertilization-plans/create", "{$base}/fertilization-plans/{$plan->id}/edit",
             "{$base}/tasks", "{$base}/tasks/create", "{$base}/tasks/{$task->id}/edit",
+            "{$base}/symptoms", "{$base}/symptoms/create",
+            "{$base}/health-conditions", "{$base}/health-conditions/create", "{$base}/health-conditions/{$condition->id}",
+            "{$base}/health-conditions/{$ownCondition->id}/edit",
+            "{$base}/symptom-checker",
         ];
 
         foreach ($urls as $url) {

@@ -36,3 +36,10 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - Area and length of land units are always computed by PostGIS from the geometry (geodesic, m² and m).
 - Bulk placement (grid, import) inserts in chunks without model events and writes one `plants_placed` activity entry per batch.
 - Plant limit: a farm is capped only when its package or an add-on sets `limits.max_plants`.
+
+## Plant health (Phase 3)
+
+- Knowledge base: `symptoms`, `health_conditions` (diseases, pests, deficiencies, disorders, weeds) with weighted symptoms (`health_condition_symptoms`, weight 1–5), crops (`health_condition_crops`, none = any crop) and `treatments` → `treatment_lines` (active ingredient, dose range per litre / plant / hectare, method, repeats, interval, usual PHI). Global rows are curated in the admin panel; organizations add their own or customise a global one (a copy with its own symptoms, crops and treatments), like the crop catalogue. Other records store root ids.
+- `HealthKnowledgeSeeder` adds a starter set (36 conditions, 56 symptoms) for the launch crops, all marked "needs expert review". Doses are only given for well-established generic products; the label always wins.
+- Symptom checker (`KnowledgeBase::check`, org panel page): scores each condition by the harmonic mean of weighted recall and precision, and lists telltale symptoms still to check. For owners, managers, doctors and engineers (`symptom_checker.use`); `knowledge_base.manage` lets the same roles add and customise entries.
+- Pesticides in stock carry registration number, formulation, WHO toxicity class, PHI (days) and REI (hours).

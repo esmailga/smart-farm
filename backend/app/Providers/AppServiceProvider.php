@@ -36,6 +36,10 @@ use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Fertilization\Models\FertilizerApplication;
 use App\Domains\Fertilization\Policies\FertilizationPlanPolicy;
 use App\Domains\Fertilization\Policies\FertilizerApplicationPolicy;
+use App\Domains\Health\Models\HealthCondition;
+use App\Domains\Health\Models\Symptom;
+use App\Domains\Health\Policies\KnowledgeItemPolicy;
+use App\Domains\Health\Services\KnowledgeBase;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\HarvestGrade;
 use App\Domains\Inventory\Models\InventoryItem;
@@ -79,6 +83,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Entitlements::class);
         $this->app->scoped(UnitConverter::class);
         $this->app->scoped(CropCatalogue::class);
+        $this->app->scoped(KnowledgeBase::class);
         $this->app->singleton(AccessManager::class);
         $this->app->singleton(ReportRegistry::class, function (): ReportRegistry {
             $registry = new ReportRegistry;
@@ -119,6 +124,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(InventoryItem::class, InventoryItemPolicy::class);
         Gate::policy(StockMovement::class, StockMovementPolicy::class);
         Gate::policy(Harvest::class, HarvestPolicy::class);
+        Gate::policy(Symptom::class, KnowledgeItemPolicy::class);
+        Gate::policy(HealthCondition::class, KnowledgeItemPolicy::class);
 
         // UUID route parameters: a malformed id is a 404, not a database error.
         foreach (['farm', 'plant', 'landUnit'] as $parameter) {

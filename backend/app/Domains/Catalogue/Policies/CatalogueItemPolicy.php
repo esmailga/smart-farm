@@ -34,18 +34,18 @@ class CatalogueItemPolicy
 
     public function create(User $user): bool
     {
-        return $this->can($user, Permission::CatalogueManage);
+        return $this->can($user, $this->managePermission());
     }
 
     /** Customise a global item: make the organization's own copy. */
     public function customize(User $user, Model $item): bool
     {
-        return $item->getAttribute('organization_id') === null && $this->can($user, Permission::CatalogueManage);
+        return $item->getAttribute('organization_id') === null && $this->can($user, $this->managePermission());
     }
 
     public function update(User $user, Model $item): bool
     {
-        return $this->owned($item) && $this->can($user, Permission::CatalogueManage);
+        return $this->owned($item) && $this->can($user, $this->managePermission());
     }
 
     public function delete(User $user, Model $item): bool
@@ -56,6 +56,12 @@ class CatalogueItemPolicy
     public function deleteAny(User $user): bool
     {
         return false;
+    }
+
+    /** Permission to add, customise, change and remove the organization's own items. */
+    protected function managePermission(): Permission
+    {
+        return Permission::CatalogueManage;
     }
 
     private function can(User $user, Permission $permission): bool

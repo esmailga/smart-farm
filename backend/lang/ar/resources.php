@@ -2,6 +2,7 @@
 
 return [
     'groups' => [
+        'health' => 'صحة النبات',
         'operations' => 'العمليات',
         'farms' => 'المزارع',
         'organization' => 'المؤسسة',
@@ -91,5 +92,17 @@ return [
     'task' => [
         'singular' => 'مهمة',
         'plural' => 'المهام',
+    ],
+    'symptom' => [
+        'singular' => 'عرض',
+        'plural' => 'الأعراض',
+    ],
+    'health_condition' => [
+        'singular' => 'مرض أو آفة',
+        'plural' => 'الأمراض والآفات',
+    ],
+    'treatment' => [
+        'singular' => 'علاج',
+        'plural' => 'العلاجات',
     ],
 ];

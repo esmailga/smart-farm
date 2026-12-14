@@ -11,4 +11,5 @@ return [
     'engine_hours' => 'Engine hours and service',
     'costs' => 'Costs',
     'plan' => 'Plan',
+    'condition_details' => 'Details',
 ];

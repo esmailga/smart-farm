@@ -372,4 +372,15 @@ return [
         'cancel' => 'Cancel',
         'confirm_delete' => 'Delete this task?',
     ],
+    'symptom_checker' => [
+        'title' => 'Symptom checker',
+        'symptoms_help' => 'Tick everything you see. Pick the crop first to see its symptoms only.',
+        'results' => 'Likely causes',
+        'pick_symptoms' => 'Tick the symptoms you see to get likely causes.',
+        'no_match' => 'No condition in the knowledge base matches these symptoms.',
+        'match' => ':score% match',
+        'matched' => 'Matches',
+        'check_for' => 'Also check for',
+        'disclaimer' => 'A guide, not a diagnosis: confirm in the field or with a lab test before treating.',
+    ],
 ];

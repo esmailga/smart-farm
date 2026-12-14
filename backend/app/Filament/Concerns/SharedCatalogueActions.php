@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Row actions for crops, varieties and rootstocks in the organization panel:
+ * Row actions for crops, varieties, rootstocks and the health knowledge base in the organization panel:
  * customise a platform item (own copy), edit or remove own items, and go back to
  * the platform version.
  */
@@ -20,10 +20,11 @@ final class SharedCatalogueActions
 {
     /**
      * @param  class-string  $resource
-     * @param  string  $plantColumn  column on plants that stores this item's root id
+     * @param  string|\Closure(Model): bool|null  $inUse  column on plants that stores this item's root id,
+     *                                                    or a check that the item is still used
      * @return list<Action>
      */
-    public static function make(string $resource, string $plantColumn): array
+    public static function make(string $resource, string|\Closure|null $inUse): array
     {
         return [
             Action::make('customize')
@@ -45,8 +46,13 @@ final class SharedCatalogueActions
                 ->action(fn (Model $record) => $record->forceDelete()),
             DeleteAction::make()
                 ->visible(fn (Model $record) => $record->getAttribute('base_id') === null && Gate::allows('delete', $record))
-                ->before(function (Model $record, DeleteAction $action) use ($plantColumn): void {
-                    if (DB::table('plants')->where($plantColumn, $record->getKey())->whereNull('deleted_at')->exists()) {
+                ->before(function (Model $record, DeleteAction $action) use ($inUse): void {
+                    $used = match (true) {
+                        $inUse instanceof \Closure => $inUse($record),
+                        is_string($inUse) => DB::table('plants')->where($inUse, $record->getKey())->whereNull('deleted_at')->exists(),
+                        default => false,
+                    };
+                    if ($used) {
                         Notification::make()->danger()->title(__('messages.catalogue_in_use'))->send();
                         $action->cancel();
                     }

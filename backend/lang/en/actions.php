@@ -18,4 +18,6 @@ return [
     'create_task' => 'Create task',
     'cancel_task' => 'Cancel task',
     'task_settings' => 'Workers\' own tasks',
+    'add_symptom' => 'Add symptom',
+    'add_active_ingredient' => 'Add active ingredient',
 ];
