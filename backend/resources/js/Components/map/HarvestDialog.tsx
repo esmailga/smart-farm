@@ -37,6 +37,7 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
     const [selection, setSelection] = useState<CropSelection>(crop ?? { crop_id: null, crop_variety_id: null, rootstock_id: null });
     const [lots, setLots] = useState<LotRow[]>([newLot(options.grades[0]?.value ?? '')]);
     const [notes, setNotes] = useState('');
+    const [overrideReason, setOverrideReason] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failed, setFailed] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -55,6 +56,7 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
                 crop_variety_id: selection.crop_variety_id,
                 ...('plantIds' in source ? { plant_ids: source.plantIds } : { land_unit_id: source.landUnitId }),
                 notes: notes.trim() || null,
+                phi_override_reason: overrideReason.trim() || null,
                 lots: lots.map((lot) => ({ ...lot, harvest_grade_id: lot.harvest_grade_id || null, quantity: Number(lot.quantity) })),
             });
             onSaved(result.harvest.lots);
@@ -86,6 +88,19 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
         >
             <p className="text-sm text-stone-600">{sourceText}</p>
             {failed && <Alert>{failed}</Alert>}
+            {errors.phi && (
+                <Alert>
+                    <p>{errors.phi}</p>
+                    {options.can_override_phi ? (
+                        <div className="mt-2">
+                            <TextArea label={t('harvest.override_reason')} value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} maxLength={2000} />
+                            <p className="mt-1 text-xs">{t('harvest.override_help')}</p>
+                        </div>
+                    ) : (
+                        <p className="mt-1 text-xs">{t('harvest.phi_owner_only')}</p>
+                    )}
+                </Alert>
+            )}
             {general && <Alert>{general}</Alert>}
             {noWarehouse && (
                 <Alert tone="info">

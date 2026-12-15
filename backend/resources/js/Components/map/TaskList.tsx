@@ -55,6 +55,7 @@ export default function TaskList({ tasks, busyId, onAdd, onComplete, onDelete, o
                                     </span>
                                 )}
                             </p>
+                            {task.no_entry && <p className="mt-1 rounded bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">⚠ {task.no_entry}</p>}
                             {task.description && <p className="mt-1 whitespace-pre-line text-xs text-stone-600">{task.description}</p>}
                             {task.assignees.length > 0 && (
                                 <p className="mt-1 text-xs text-stone-500">
@@ -64,9 +65,14 @@ export default function TaskList({ tasks, busyId, onAdd, onComplete, onDelete, o
                                 </p>
                             )}
                             {task.my_part === 'done' && task.status === 'open' && <p className="mt-1 text-xs text-green-700">{t('tasks.my_part_done')}</p>}
-                            {(task.can_complete && task.my_part !== 'done') || task.can_delete ? (
+                            {(task.can_complete && task.my_part !== 'done') || task.can_delete || (task.action_url && task.status === 'open') ? (
                                 <div className="mt-2 flex items-center gap-3">
-                                    {task.can_complete && task.my_part !== 'done' && (
+                                    {task.action_url && task.status === 'open' && (
+                                        <a href={task.action_url} className="rounded bg-green-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-green-800">
+                                            {task.kind === 'treatment' ? t('tasks.record_treatment') : t('tasks.open_case')}
+                                        </a>
+                                    )}
+                                    {task.can_complete && task.my_part !== 'done' && task.kind !== 'treatment' && (
                                         <button
                                             type="button"
                                             disabled={busyId === task.id}

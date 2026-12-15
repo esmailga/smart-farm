@@ -9,6 +9,7 @@ use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Farms\Services\LandUnitHierarchy;
+use App\Domains\Health\Services\SafetyIntervals;
 use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Inventory\Enums\MovementType;
 use App\Domains\Inventory\Models\Harvest;
@@ -20,6 +21,7 @@ use App\Domains\Reference\Enums\Dimension;
 use App\Domains\Tenancy\Models\Organization;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -36,11 +38,12 @@ class HarvestRecorder
         private readonly InventoryLedger $ledger,
         private readonly CropCatalogue $catalogue,
         private readonly LandUnitHierarchy $hierarchy,
+        private readonly SafetyIntervals $safety,
     ) {}
 
     /**
      * @param  array{harvested_on: string, crop_id?: string|null, crop_variety_id?: string|null, land_unit_id?: string|null,
-     *     plant_ids?: list<string>, notes?: string|null,
+     *     plant_ids?: list<string>, notes?: string|null, phi_override_reason?: string|null,
      *     lots: list<array{harvest_grade_id?: string|null, quantity: string|int|float, unit: string, warehouse_id: string}>}  $data
      */
     public function record(Farm $farm, array $data): Harvest
@@ -72,8 +75,9 @@ class HarvestRecorder
         }
 
         $harvestedOn = Carbon::parse($data['harvested_on']);
+        $override = $this->checkPreHarvestInterval($farm, $plantIds, $unit, $harvestedOn, $data['phi_override_reason'] ?? null);
 
-        return DB::transaction(function () use ($farm, $data, $plantIds, $unit, $selection, $warehouses, $harvestedOn): Harvest {
+        return DB::transaction(function () use ($farm, $data, $plantIds, $unit, $selection, $warehouses, $harvestedOn, $override): Harvest {
             $harvest = Harvest::query()->create([
                 'farm_id' => $farm->id,
                 'land_unit_id' => $unit?->id ?? $this->commonUnit($plantIds),
@@ -84,6 +88,8 @@ class HarvestRecorder
                 'plant_count' => $plantIds !== [] ? count($plantIds) : $this->plantsIn($unit, $selection['crop_id']),
                 'notes' => $data['notes'] ?? null,
                 'created_by' => auth()->id(),
+                'phi_override_reason' => $override,
+                'phi_override_by' => $override !== null ? auth()->id() : null,
             ]);
 
             foreach (array_chunk($plantIds, 1000) as $chunk) {
@@ -119,6 +125,32 @@ class HarvestRecorder
 
             return $harvest->load('lots');
         });
+    }
+
+    /**
+     * No harvest while a spray's pre-harvest interval runs. Someone allowed to override
+     * (the owner) can go ahead with a reason, which is kept on the harvest.
+     *
+     * @param  list<string>  $plantIds
+     */
+    private function checkPreHarvestInterval(Farm $farm, array $plantIds, ?LandUnit $unit, Carbon $day, ?string $reason): ?string
+    {
+        $blocks = $this->safety->harvestBlocks($farm, $plantIds, $unit, $day);
+        if ($blocks->isEmpty()) {
+            return null;
+        }
+        $reason = trim((string) $reason);
+        $user = auth()->user();
+        $canOverride = $user !== null && Gate::forUser($user)->allows('overridePhi', [Harvest::class, $farm]);
+        if ($reason !== '' && $canOverride) {
+            return mb_substr($reason, 0, 2000);
+        }
+        $first = $blocks->first();
+
+        throw ValidationException::withMessages(['phi' => __('messages.harvest_blocked_by_phi', [
+            'date' => $first->harvest_allowed_on->translatedFormat('j M Y'),
+            'products' => $blocks->pluck('products')->unique()->implode(', '),
+        ])])->status(422);
     }
 
     /**

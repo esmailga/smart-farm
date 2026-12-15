@@ -14,4 +14,6 @@ return [
     'condition_details' => 'التفاصيل',
     'case_summary' => 'الحالة',
     'likely_causes' => 'الأسباب المحتملة',
+    'applications' => 'التطبيقات',
+    'prescription_plan' => 'الوصفة',
 ];

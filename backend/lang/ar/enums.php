@@ -71,6 +71,7 @@ return [
         ],
         'harvests' => [
             'record' => 'تسجيل الحصاد',
+            'override_phi' => 'الحصاد خلال فترة ما قبل الحصاد (مع ذكر السبب)',
         ],
         'catalogue' => [
             'manage' => 'إدارة دليل المحاصيل',
@@ -213,6 +214,8 @@ return [
         'general' => 'عام',
         'fertilizer' => 'تسميد',
         'maintenance' => 'صيانة',
+        'treatment' => 'معالجة',
+        'follow_up' => 'متابعة',
     ],
     'task_status' => [
         'open' => 'مفتوحة',
@@ -224,6 +227,7 @@ return [
         'worker' => 'أنشأها العامل',
         'fertilization_plan' => 'خطة التسميد',
         'equipment_service' => 'صيانة المعدات',
+        'prescription' => 'وصفة علاجية',
     ],
     'affected_part' => [
         'leaf' => 'الأوراق',
@@ -326,5 +330,17 @@ return [
         'treating' => 'قيد العلاج',
         'monitoring' => 'قيد المتابعة',
         'closed' => 'مغلقة',
+    ],
+    'prescription_status' => [
+        'draft' => 'مسودة',
+        'signed' => 'موقّعة',
+        'completed' => 'مكتملة',
+        'superseded' => 'مستبدلة',
+        'cancelled' => 'ملغاة',
+    ],
+    'application_status' => [
+        'pending' => 'قيد التنفيذ',
+        'done' => 'منفذة',
+        'cancelled' => 'ملغاة',
     ],
 ];

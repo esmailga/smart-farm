@@ -8,6 +8,7 @@ use App\Domains\Fertilization\Enums\ApplicationMethod;
 use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Fertilization\Models\FertilizationPlanLine;
 use App\Domains\Fertilization\Models\FertilizerApplication;
+use App\Domains\Health\Services\SafetyIntervals;
 use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Inventory\Enums\MovementType;
 use App\Domains\Inventory\Models\InventoryItem;
@@ -24,7 +25,10 @@ use Illuminate\Validation\ValidationException;
  */
 class FertilizerRecorder
 {
-    public function __construct(private readonly InventoryLedger $ledger) {}
+    public function __construct(
+        private readonly InventoryLedger $ledger,
+        private readonly SafetyIntervals $safety,
+    ) {}
 
     /**
      * @param array{
@@ -85,7 +89,7 @@ class FertilizerRecorder
             throw ValidationException::withMessages(['areas' => __('messages.fertilizer_needs_amount')]);
         }
 
-        return DB::transaction(function () use ($farm, $data, $plan, $line, $item, $method, $warehouse, $appliedOn, $areas): FertilizerApplication {
+        $application = DB::transaction(function () use ($farm, $data, $plan, $line, $item, $method, $warehouse, $appliedOn, $areas): FertilizerApplication {
             $application = FertilizerApplication::query()->create([
                 'organization_id' => $farm->organization_id,
                 'farm_id' => $farm->id,
@@ -127,5 +131,9 @@ class FertilizerRecorder
 
             return $application;
         });
+        // A fertilizer with a PHI or REI (for example one mixed with a pesticide) restricts the sections too.
+        $this->safety->forFertilizer($application);
+
+        return $application;
     }
 }

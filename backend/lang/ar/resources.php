@@ -105,6 +105,10 @@ return [
         'singular' => 'حالة صحية',
         'plural' => 'الحالات الصحية',
     ],
+    'prescription' => [
+        'singular' => 'وصفة علاجية',
+        'plural' => 'الوصفات العلاجية',
+    ],
     'treatment' => [
         'singular' => 'علاج',
         'plural' => 'العلاجات',

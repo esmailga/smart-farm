@@ -5,10 +5,12 @@ namespace App\Domains\Health\Services;
 use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Services\LandUnitHierarchy;
+use App\Domains\Health\Enums\ApplicationStatus;
 use App\Domains\Health\Enums\CaseOutcome;
 use App\Domains\Health\Enums\CasePriority;
 use App\Domains\Health\Enums\CaseSeverity;
@@ -17,14 +19,19 @@ use App\Domains\Health\Enums\CaseStatus;
 use App\Domains\Health\Enums\CaseTarget;
 use App\Domains\Health\Enums\DiagnosisConfidence;
 use App\Domains\Health\Enums\DiagnosisStatus;
+use App\Domains\Health\Enums\PrescriptionStatus;
 use App\Domains\Health\Models\Diagnosis;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Models\HealthCaseExamination;
 use App\Domains\Health\Models\HealthCondition;
 use App\Domains\Health\Models\LabSample;
+use App\Domains\Health\Models\Prescription;
+use App\Domains\Health\Models\PrescriptionApplication;
 use App\Domains\Health\Models\Symptom;
 use App\Domains\Health\Notifications\CaseAssigned;
 use App\Domains\Health\Notifications\CaseReported;
+use App\Domains\Tasks\Enums\TaskStatus;
+use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -256,6 +263,8 @@ class HealthCases
             'closed_by' => $by->id,
             'closed_at' => now(),
         ])->save();
+        $this->releasePlants($case);
+        $this->stopTreatment($case);
 
         return $case;
     }
@@ -291,6 +300,39 @@ class HealthCases
     {
         return $this->members($farm, fn (User $u, Organization $o) => $this->access->can($u, $o, Permission::HealthCasesManage)
             || ($this->access->can($u, $o, Permission::FarmsManage) && $this->access->can($u, $o, Permission::HealthCasesView)));
+    }
+
+    /** Applications not done yet are cancelled with their tasks; the follow-up is done. */
+    private function stopTreatment(HealthCase $case): void
+    {
+        $prescriptionIds = Prescription::query()->withoutGlobalScopes()->where('health_case_id', $case->id)->pluck('id');
+        $pending = PrescriptionApplication::query()->whereIn('prescription_id', $prescriptionIds)
+            ->where('status', ApplicationStatus::Pending->value)->get();
+        foreach ($pending as $application) {
+            $application->update(['status' => ApplicationStatus::Cancelled]);
+        }
+        Task::query()->withoutGlobalScopes()->whereIn('id', $pending->pluck('task_id')->filter())
+            ->where('status', TaskStatus::Open->value)->update(['status' => TaskStatus::Cancelled]);
+        Prescription::query()->withoutGlobalScopes()->whereIn('id', $prescriptionIds)->where('status', PrescriptionStatus::Signed->value)
+            ->update(['status' => PrescriptionStatus::Completed]);
+        Task::query()->withoutGlobalScopes()->where('organization_id', $case->organization_id)
+            ->where('source_key', "prescription_follow_up:{$case->id}")->where('status', TaskStatus::Open->value)
+            ->update(['status' => TaskStatus::Done, 'completed_at' => now()]);
+    }
+
+    /** Plants under treatment for this case only go back to healthy when it closes. */
+    private function releasePlants(HealthCase $case): void
+    {
+        $plantIds = $case->plants()->pluck('plants.id');
+        if ($plantIds->isEmpty()) {
+            return;
+        }
+        $stillTreated = DB::table('health_case_plants')->join('health_cases', 'health_cases.id', '=', 'health_case_plants.health_case_id')
+            ->whereIn('health_case_plants.plant_id', $plantIds)->where('health_cases.id', '!=', $case->id)
+            ->whereNull('health_cases.deleted_at')->whereIn('health_cases.status', [CaseStatus::Treating->value, CaseStatus::Monitoring->value])
+            ->pluck('health_case_plants.plant_id');
+        Plant::query()->withoutGlobalScopes()->whereIn('id', $plantIds->diff($stillTreated))
+            ->where('status', PlantStatus::UnderTreatment->value)->update(['status' => PlantStatus::Healthy->value]);
     }
 
     /** Statuses only move forward here; closing and reopening are explicit. */

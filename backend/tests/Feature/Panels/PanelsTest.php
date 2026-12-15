@@ -14,6 +14,7 @@ use App\Domains\Health\Enums\DiagnosisConfidence;
 use App\Domains\Health\Models\HealthCondition;
 use App\Domains\Health\Models\Symptom;
 use App\Domains\Health\Services\HealthCases;
+use App\Domains\Health\Services\Prescriptions;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\FarmResource\Pages\CreateFarm;
@@ -106,6 +107,11 @@ class PanelsTest extends TestCase
         $cases->examine($case, $owner, ['examined_on' => now()->toDateString(), 'severity' => 'severe', 'symptom_ids' => []]);
         $diagnosis = $cases->diagnose($case, $owner, $condition->id, DiagnosisConfidence::Medium);
         $cases->addLabSample($case, $owner, ['sample_type' => 'fruit', 'collected_on' => now()->toDateString(), 'diagnosis_id' => $diagnosis->id]);
+        $prescriptions = app(Prescriptions::class);
+        $signed = $prescriptions->draft($case, $owner);
+        $signed->lines()->create(['name' => 'Pruning']);
+        $prescriptions->sign($signed, $owner);
+        $draft = $prescriptions->newVersion($signed, $owner);
         tenancy()->end();
 
         $urls = [
@@ -134,6 +140,7 @@ class PanelsTest extends TestCase
             "{$base}/health-conditions/{$ownCondition->id}/edit",
             "{$base}/symptom-checker",
             "{$base}/health-cases", "{$base}/health-cases/{$case->id}",
+            "{$base}/prescriptions/{$signed->id}", "{$base}/prescriptions/{$draft->id}/edit",
         ];
 
         foreach ($urls as $url) {

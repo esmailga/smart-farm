@@ -163,6 +163,7 @@ class HealthCaseResource extends Resource
             RelationManagers\ExaminationsRelationManager::class,
             RelationManagers\DiagnosesRelationManager::class,
             RelationManagers\LabSamplesRelationManager::class,
+            RelationManagers\PrescriptionsRelationManager::class,
         ];
     }
 

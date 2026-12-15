@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Farms;
 
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Fertilization\Models\FertilizerApplication;
+use App\Domains\Health\Models\PrescriptionApplication;
+use App\Domains\Health\Services\SafetyIntervals;
 use App\Domains\Tasks\Enums\TaskKind;
 use App\Domains\Tasks\Enums\TaskSource;
 use App\Domains\Tasks\Enums\TaskStatus;
@@ -16,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Tasks on the farm map: workers see and finish theirs; managers create and assign. */
 class TaskController extends Controller
@@ -30,7 +34,7 @@ class TaskController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'kind' => ['nullable', Rule::enum(TaskKind::class)],
+            'kind' => ['nullable', Rule::enum(TaskKind::class)->only([TaskKind::General, TaskKind::Fertilizer, TaskKind::Maintenance])],
             'land_unit_id' => ['nullable', 'uuid'],
             'due_on' => ['nullable', 'date_format:Y-m-d'],
             'assignees' => ['nullable', 'array', 'max:200'],
@@ -48,6 +52,10 @@ class TaskController extends Controller
     {
         abort_unless($task->farm_id === $farm->id, 404);
         Gate::authorize('complete', $task);
+        // A treatment is finished by recording what was applied (stock, PHI and REI follow from it).
+        if ($task->kind === TaskKind::Treatment) {
+            throw ValidationException::withMessages(['task' => __('messages.treatment_needs_record')]);
+        }
         $data = $request->validate(['fertilizer_application_id' => ['nullable', 'uuid']]);
         $application = ! empty($data['fertilizer_application_id'])
             ? FertilizerApplication::query()->where('farm_id', $farm->id)->where('created_by', $request->user()->id)->find($data['fertilizer_application_id'])
@@ -82,8 +90,11 @@ class TaskController extends Controller
             ->with(['assignees.user', 'landUnit', 'planLine'])
             ->orderByRaw("status = 'open' DESC")->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderByDesc('created_at')
             ->limit(200)->get();
+        $applications = PrescriptionApplication::query()->whereIn('task_id', $tasks->where('kind', TaskKind::Treatment)->pluck('id'))
+            ->pluck('id', 'task_id');
+        $noEntry = self::noEntryByUnit($farm, $tasks->pluck('land_unit_id')->filter()->unique()->values()->all());
 
-        return $tasks->map(function (Task $task) use ($user) {
+        return $tasks->map(function (Task $task) use ($user, $farm, $applications, $noEntry) {
             $mine = $task->assignees->firstWhere('user_id', $user->id);
 
             return [
@@ -102,7 +113,37 @@ class TaskController extends Controller
                 'my_part' => $mine ? ($mine->completed_at ? 'done' : 'open') : null,
                 'can_complete' => Gate::forUser($user)->allows('complete', $task),
                 'can_delete' => Gate::forUser($user)->allows('delete', $task),
+                'action_url' => match (true) {
+                    $applications->has($task->id) => route('farms.treatments.show', [$farm, $applications[$task->id]]),
+                    $task->kind === TaskKind::FollowUp && $task->health_case_id !== null => route('farms.cases.show', [$farm, $task->health_case_id]),
+                    default => null,
+                },
+                'no_entry' => $task->status === TaskStatus::Open && $task->land_unit_id ? ($noEntry[$task->land_unit_id] ?? null) : null,
             ];
         })->values()->all();
+    }
+
+    /**
+     * "No entry until …" for each area with a running re-entry interval.
+     *
+     * @param  list<string>  $unitIds
+     * @return array<string, string>
+     */
+    private static function noEntryByUnit(Farm $farm, array $unitIds): array
+    {
+        $safety = app(SafetyIntervals::class);
+        if ($unitIds === [] || $safety->noEntryOnFarm($farm) === []) {
+            return [];
+        }
+        $timezone = $farm->timezone ?: (string) config('app.timezone');
+        $result = [];
+        foreach (LandUnit::query()->whereIn('id', $unitIds)->get() as $unit) {
+            $restriction = $safety->noEntry($farm, [], $unit)->first();
+            if ($restriction) {
+                $result[$unit->id] = $safety->noEntryText($restriction, $timezone);
+            }
+        }
+
+        return $result;
     }
 }

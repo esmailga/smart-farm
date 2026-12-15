@@ -71,6 +71,7 @@ return [
         ],
         'harvests' => [
             'record' => 'Record harvests',
+            'override_phi' => 'Harvest during a pre-harvest interval (with a reason)',
         ],
         'catalogue' => [
             'manage' => 'Manage crop catalogue',
@@ -213,6 +214,8 @@ return [
         'general' => 'General',
         'fertilizer' => 'Fertilizer',
         'maintenance' => 'Maintenance',
+        'treatment' => 'Treatment',
+        'follow_up' => 'Follow-up',
     ],
     'task_status' => [
         'open' => 'Open',
@@ -224,6 +227,7 @@ return [
         'worker' => 'Created by the worker',
         'fertilization_plan' => 'Fertilization plan',
         'equipment_service' => 'Equipment service',
+        'prescription' => 'Prescription',
     ],
     'affected_part' => [
         'leaf' => 'Leaves',
@@ -326,5 +330,17 @@ return [
         'treating' => 'Under treatment',
         'monitoring' => 'Monitoring',
         'closed' => 'Closed',
+    ],
+    'prescription_status' => [
+        'draft' => 'Draft',
+        'signed' => 'Signed',
+        'completed' => 'Completed',
+        'superseded' => 'Replaced',
+        'cancelled' => 'Cancelled',
+    ],
+    'application_status' => [
+        'pending' => 'To do',
+        'done' => 'Done',
+        'cancelled' => 'Cancelled',
     ],
 ];

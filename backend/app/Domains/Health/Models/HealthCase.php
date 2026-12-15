@@ -132,6 +132,12 @@ class HealthCase extends Model
         return $this->hasMany(LabSample::class)->orderByDesc('collected_on');
     }
 
+    /** @return HasMany<Prescription, $this> */
+    public function prescriptions(): HasMany
+    {
+        return $this->hasMany(Prescription::class)->orderByDesc('version');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function opener(): BelongsTo
     {
