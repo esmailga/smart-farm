@@ -7,6 +7,7 @@ use App\Http\Middleware\InitializeTenancyFromFilament;
 use App\Http\Middleware\SetLocale;
 use App\Support\Filament\LanguageSwitcher;
 use App\Support\Filament\PanelAppearance;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -15,6 +16,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -36,6 +38,7 @@ class OrgPanelProvider extends PanelProvider
             ->id('org')
             ->path('org')
             ->login()
+            ->profile()
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
             ->brandName(fn () => __('app.name'))
@@ -53,6 +56,13 @@ class OrgPanelProvider extends PanelProvider
             ])
             ->widgets([
                 AccountWidget::class,
+            ])
+            ->userMenuItems([
+                'doctor' => Action::make('doctor')
+                    ->label(fn () => __('app.doctor_panel'))
+                    ->icon(Heroicon::OutlinedHeart)
+                    ->visible(fn () => auth()->user()?->doctorOrganizations()->isNotEmpty() ?? false)
+                    ->url(fn () => url('/doctor')),
             ])
             ->middleware([
                 DisableBladeIconComponents::class,

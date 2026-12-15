@@ -116,4 +116,8 @@ return [
     'task_treatment_title' => 'معالجة الحالة :case (:n من :of)',
     'treatment_added' => 'أُضيفت :count منتجات.',
     'treatment_needs_record' => 'افتح المعالجة وسجّل ما تم تطبيقه.',
+    'member_exists' => 'هذا الشخص عضو بالفعل.',
+    'member_role_not_allowed' => 'لا يمكن منح الملكية من هنا.',
+    'member_added' => 'أُضيف العضو.',
+    'member_temporary_password' => 'أُنشئ حساب جديد لـ :email. كلمة المرور المؤقتة: :password. سلّمها له بشكل خاص؛ ويمكنه تغييرها بعد تسجيل الدخول.',
 ];

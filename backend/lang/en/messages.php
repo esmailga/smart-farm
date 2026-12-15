@@ -116,4 +116,8 @@ return [
     'task_treatment_title' => 'Treatment for case :case (:n of :of)',
     'treatment_added' => 'Added :count products.',
     'treatment_needs_record' => 'Open the treatment and record what was applied.',
+    'member_exists' => 'This person is already a member.',
+    'member_role_not_allowed' => 'Ownership cannot be given here.',
+    'member_added' => 'Member added.',
+    'member_temporary_password' => 'A new account was created for :email. Temporary password: :password. Pass it on privately; they can change it after signing in.',
 ];

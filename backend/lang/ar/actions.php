@@ -42,4 +42,5 @@ return [
     'sign' => 'توقيع',
     'sign_prescription' => 'توقيع الوصفة',
     'write_prescription' => 'كتابة وصفة',
+    'add_member' => 'إضافة عضو',
 ];
