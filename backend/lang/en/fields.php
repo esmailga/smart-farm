@@ -345,4 +345,5 @@ return [
     'farms' => 'Farms',
     'member_farms_help' => 'Farms this person works on. Owners and farm managers see every farm.',
     'new_member_name_help' => 'Needed only for someone without an account yet.',
+    'to' => 'To',
 ];

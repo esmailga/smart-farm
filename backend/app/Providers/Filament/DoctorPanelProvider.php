@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Doctor\Pages\DoctorDashboard;
+use App\Filament\Org\Pages\HealthReports;
 use App\Filament\Org\Pages\SymptomChecker;
 use App\Filament\Org\Resources\HealthCaseResource;
 use App\Filament\Org\Resources\HealthConditionResource;
@@ -63,6 +64,7 @@ class DoctorPanelProvider extends PanelProvider
             ->pages([
                 DoctorDashboard::class,
                 SymptomChecker::class,
+                HealthReports::class,
             ])
             ->userMenuItems([
                 'organization' => Action::make('organization')

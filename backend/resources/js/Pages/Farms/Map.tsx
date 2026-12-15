@@ -7,6 +7,7 @@ import FertilizerDialog from '../../Components/map/FertilizerDialog';
 import TaskForm from '../../Components/map/TaskForm';
 import TaskList from '../../Components/map/TaskList';
 import HarvestDialog from '../../Components/map/HarvestDialog';
+import HealthLayerPanel from '../../Components/map/HealthLayerPanel';
 import ImportDialog from '../../Components/map/ImportDialog';
 import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
 import LandUnitForm from '../../Components/map/LandUnitForm';
@@ -22,7 +23,7 @@ import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
-import type { Bounds, CropSelection, Geometry, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, MapTask, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
+import type { Bounds, CropSelection, Geometry, HealthLayer, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, MapTask, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
 
 interface Props {
     farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null };
@@ -35,7 +36,7 @@ interface Props {
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
     can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications', string> & { warehouses_manage: string | null };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'health_layer', string> & { warehouses_manage: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -161,6 +162,49 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     useEffect(() => {
         loadFeatures();
     }, [loadFeatures]);
+
+    // Plant health layer: plants coloured by their case's severity, filtered by disease.
+    const [healthOn, setHealthOn] = useState(false);
+    const [health, setHealth] = useState<HealthLayer | null>(null);
+    const [healthLoading, setHealthLoading] = useState(false);
+    const [healthClosed, setHealthClosed] = useState(false);
+    const [hiddenConditions, setHiddenConditions] = useState<string[]>([]);
+    useEffect(() => {
+        if (!healthOn) return;
+        let current = true;
+        setHealthLoading(true);
+        http.get<HealthLayer>(`${urls.health_layer}?closed=${healthClosed ? 1 : 0}`)
+            .then((layer) => current && setHealth(layer))
+            .catch(() => current && setNotice({ tone: 'error', text: t('common.error') }))
+            .finally(() => current && setHealthLoading(false));
+        return () => {
+            current = false;
+        };
+    }, [healthOn, healthClosed, urls.health_layer, t]);
+
+    const mapFeatures = useMemo<MapFeatures | null>(() => {
+        if (!features || !healthOn || !health) return features;
+        const rank = Object.fromEntries(health.severities.map((s, i) => [s.value, i]));
+        const plantColor = new Map<string, { color: string; rank: number }>();
+        const unitColor = new Map<string, { color: string; rank: number }>();
+        for (const c of health.cases) {
+            if (hiddenConditions.includes(c.condition_id)) continue;
+            const entry = { color: c.color, rank: rank[c.severity] ?? 0 };
+            for (const id of c.plant_ids) if ((plantColor.get(id)?.rank ?? -1) < entry.rank) plantColor.set(id, entry);
+            if (c.land_unit_id && (unitColor.get(c.land_unit_id)?.rank ?? -1) < entry.rank) unitColor.set(c.land_unit_id, entry);
+        }
+        return {
+            ...features,
+            land_units: {
+                ...features.land_units,
+                features: features.land_units.features.map((f) => ({ ...f, properties: { ...f.properties, color: unitColor.get(f.properties.id)?.color ?? '#a8a29e' } })),
+            },
+            plants: {
+                ...features.plants,
+                features: features.plants.features.map((f) => ({ ...f, properties: { ...f.properties, color: plantColor.get(f.properties.id)?.color ?? '#d6d3d1' } })),
+            },
+        };
+    }, [features, healthOn, health, hiddenConditions]);
 
     useEffect(() => {
         if (!notice) return;
@@ -765,7 +809,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     <FarmMap
                         config={map}
                         initialBounds={bounds}
-                        features={features}
+                        features={mapFeatures}
                         basemap={basemap}
                         drawMode={drawMode}
                         editGeometry={editGeometry}
@@ -811,6 +855,29 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             )}
                             <Button onClick={() => startTask({ kind: 'browse' })}>{task.kind === 'add-plants' || task.kind === 'move-plants' ? t('common.done') : t('common.cancel')}</Button>
                         </div>
+                    )}
+
+                    {can.cases && (
+                        <button
+                            type="button"
+                            aria-pressed={healthOn}
+                            onClick={() => setHealthOn((on) => !on)}
+                            className={`absolute bottom-20 end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${healthOn ? 'border-red-700 bg-red-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
+                        >
+                            {t('map.health.button')}
+                        </button>
+                    )}
+
+                    {healthOn && task.kind === 'browse' && (
+                        <HealthLayerPanel
+                            layer={health}
+                            loading={healthLoading}
+                            includeClosed={healthClosed}
+                            hidden={hiddenConditions}
+                            onIncludeClosed={setHealthClosed}
+                            onToggle={(id) => setHiddenConditions((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))}
+                            onClose={() => setHealthOn(false)}
+                        />
                     )}
 
                     <div className="absolute bottom-8 end-3 z-10 flex overflow-hidden rounded-md border border-stone-300 bg-white text-sm shadow" role="radiogroup" aria-label={t('map.basemap')}>

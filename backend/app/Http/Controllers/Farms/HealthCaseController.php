@@ -12,9 +12,11 @@ use App\Domains\Health\Enums\CaseTarget;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Models\HealthCasePhoto;
 use App\Domains\Health\Services\HealthCases;
+use App\Domains\Health\Services\HealthReports;
 use App\Filament\Org\Resources\HealthCaseResource;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\CasePresenter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -57,6 +59,16 @@ class HealthCaseController extends Controller
             'cases' => $cases->map(fn (HealthCase $c) => $this->presenter->row($c))->all(),
             'can' => ['report' => Gate::allows('report', [HealthCase::class, $farm])],
         ]);
+    }
+
+    /** Cases for the map's health layer (workers who only report see their own). */
+    public function map(Request $request, Farm $farm, HealthReports $reports): JsonResponse
+    {
+        Gate::authorize('view', $farm);
+        $all = Gate::allows('viewAll', [HealthCase::class, $farm]);
+        abort_unless($all || Gate::allows('report', [HealthCase::class, $farm]), 403);
+
+        return response()->json($reports->mapLayer($farm, $request->boolean('closed'), $all ? null : $request->user()->id));
     }
 
     /** The report form, for plants chosen on the map or the plant card, or for an area. */
