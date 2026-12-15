@@ -21,6 +21,7 @@ use App\Filament\Org\Resources\FarmResource\Pages\CreateFarm;
 use App\Filament\Org\Resources\SeasonResource\Pages\CreateSeason;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -148,6 +149,39 @@ class PanelsTest extends TestCase
         }
         // Owners cannot edit their own membership.
         $this->actingAs($owner)->get("{$base}/memberships/{$membership->id}/edit")->assertForbidden();
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function every_doctor_page_renders(string $locale): void
+    {
+        $organization = Organization::factory()->create();
+        $owner = $this->memberOf($organization, Role::OrgOwner);
+        $doctor = $this->memberOf($organization, Role::AgriDoctor, ['locale' => $locale]);
+        $farm = $this->farmFor($organization);
+        $farm->users()->attach($doctor->id, ['id' => (string) Str::uuid7()]);
+        $this->subscribe($farm, 'basic', ['agri_doctor']);
+        $base = "/doctor/{$organization->slug}";
+        tenancy()->initialize($organization);
+        $unit = LandUnit::query()->create(['farm_id' => $farm->id, 'type' => 'field', 'name' => 'North']);
+        $case = app(HealthCases::class)->open($farm, $owner, ['target' => 'area', 'land_unit_id' => $unit->id, 'severity' => 'low', 'description' => 'Spots']);
+        $prescriptions = app(Prescriptions::class);
+        $signed = $prescriptions->draft($case, $doctor);
+        $signed->lines()->create(['name' => 'Pruning']);
+        $prescriptions->sign($signed, $doctor);
+        $draft = $prescriptions->newVersion($signed, $doctor);
+        tenancy()->end();
+
+        $urls = [
+            $base, '/doctor/profile', '/org/profile',
+            "{$base}/health-cases", "{$base}/health-cases/{$case->id}",
+            "{$base}/prescriptions/{$signed->id}", "{$base}/prescriptions/{$draft->id}/edit",
+            "{$base}/health-conditions", "{$base}/symptoms", "{$base}/symptom-checker",
+        ];
+
+        foreach ($urls as $url) {
+            $this->assertPageIsLocalized($this->actingAs($doctor)->get($url), $locale, $url);
+        }
     }
 
     #[Test]

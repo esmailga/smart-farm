@@ -2,6 +2,8 @@
 
 namespace App\Filament\Org\Resources;
 
+use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Health\Enums\CaseSeverity;
@@ -183,8 +185,13 @@ class HealthCaseResource extends Resource
             return [];
         }
 
+        // The doctor panel only shows farms with the Agricultural Doctor add-on.
+        $doctorPanel = filament()->getCurrentPanel()?->getId() === 'doctor';
+        $entitlements = app(Entitlements::class);
+
         return Farm::query()->orderBy('name')->get()
-            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('viewAll', [HealthCase::class, $farm]))
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('viewAll', [HealthCase::class, $farm])
+                && (! $doctorPanel || $entitlements->enabled($farm, FeatureCode::AgriDoctor)))
             ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all();
     }
 

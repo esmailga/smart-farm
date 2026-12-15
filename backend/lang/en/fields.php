@@ -341,4 +341,8 @@ return [
     'version' => 'Version',
     'who_applies' => 'Who applies it',
     'who_applies_help' => 'Leave empty to let managers assign it later.',
+    'role' => 'Role',
+    'farms' => 'Farms',
+    'member_farms_help' => 'Farms this person works on. Owners and farm managers see every farm.',
+    'new_member_name_help' => 'Needed only for someone without an account yet.',
 ];

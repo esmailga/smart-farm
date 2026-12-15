@@ -127,9 +127,7 @@ class HealthCaseController extends Controller
         return Inertia::render('Cases/Show', [
             'farm' => $this->farm($farm),
             'case' => $this->presenter->full($case),
-            'panel_url' => Gate::allows('update', $case)
-                ? HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()])
-                : null,
+            'panel_url' => $this->panelUrl($request, $case),
             'list_url' => route('farms.cases.index', $farm),
             'just_reported' => $request->boolean('reported'),
         ]);
@@ -145,6 +143,17 @@ class HealthCaseController extends Controller
             'Content-Type' => $photo->mime,
             'Cache-Control' => 'private, max-age=86400',
         ]);
+    }
+
+    /** Doctors work on the case in their panel, managers in the organization panel. */
+    private function panelUrl(Request $request, HealthCase $case): ?string
+    {
+        $user = $request->user();
+        if ($user->doctorOrganizations()->contains('id', $case->organization_id) && Gate::allows('examine', $case)) {
+            return HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()], panel: 'doctor');
+        }
+
+        return Gate::allows('update', $case) ? HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()]) : null;
     }
 
     /** @return array<string, string> */

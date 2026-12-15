@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Domains\Access\Enums\Role;
+use App\Domains\Access\Services\AccessManager;
+use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
@@ -110,6 +114,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
         return match ($panel->getId()) {
             'admin' => $this->is_platform_admin,
             'org' => true, // tenant access is checked per organization in canAccessTenant()
+            'doctor' => $this->doctorOrganizations()->isNotEmpty(),
             default => false,
         };
     }
@@ -117,17 +122,53 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     /** @return Collection<int, Organization> */
     public function getTenants(Panel $panel): Collection
     {
-        return $this->usableOrganizations()->get();
+        return $panel->getId() === 'doctor' ? $this->doctorOrganizations() : $this->usableOrganizations()->get();
     }
 
     public function canAccessTenant(Model $tenant): bool
     {
-        return $tenant instanceof Organization
-            && $this->usableOrganizations()->whereKey($tenant->getKey())->exists();
+        if (! $tenant instanceof Organization) {
+            return false;
+        }
+        if (filament()->getCurrentPanel()?->getId() === 'doctor') {
+            return $this->doctorOrganizations()->contains('id', $tenant->getKey());
+        }
+
+        return $this->usableOrganizations()->whereKey($tenant->getKey())->exists();
+    }
+
+    /**
+     * Organizations this person works for as an agricultural doctor (staff or
+     * consultant) where at least one farm has the Agricultural Doctor add-on.
+     *
+     * @return Collection<int, Organization>
+     */
+    public function doctorOrganizations(): Collection
+    {
+        return $this->usableOrganizations()->get()->filter(function (Organization $organization): bool {
+            $access = app(AccessManager::class);
+            if (! $access->inOrganization($organization, fn () => $this->hasRole(Role::AgriDoctor->value), $this)) {
+                return false;
+            }
+            $entitlements = app(Entitlements::class);
+
+            // Doctors work on the farms they are given (not via canAccessFarm, which asks this panel's tenants).
+            $farmIds = $this->farms()->pluck('farms.id');
+
+            return Farm::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->whereNull('deleted_at')
+                ->whereIn('id', $farmIds)->get()
+                ->contains(fn (Farm $farm) => $entitlements->enabled($farm, FeatureCode::AgriDoctor));
+        })->values();
     }
 
     public function getDefaultTenant(Panel $panel): ?Model
     {
+        if ($panel->getId() === 'doctor') {
+            $organizations = $this->doctorOrganizations();
+
+            return $organizations->firstWhere('id', $this->current_organization_id) ?? $organizations->first();
+        }
+
         return $this->currentOrganization && $this->canAccessTenant($this->currentOrganization)
             ? $this->currentOrganization
             : $this->usableOrganizations()->first();
