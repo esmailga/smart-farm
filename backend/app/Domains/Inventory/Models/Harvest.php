@@ -37,7 +37,7 @@ class Harvest extends Model
 
     protected $fillable = [
         'organization_id', 'farm_id', 'land_unit_id', 'season_id', 'crop_id', 'crop_variety_id', 'harvested_on',
-        'plant_count', 'notes', 'created_by',
+        'plant_count', 'notes', 'created_by', 'phi_override_reason', 'phi_override_by',
     ];
 
     protected function casts(): array

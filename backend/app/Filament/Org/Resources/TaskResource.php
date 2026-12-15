@@ -68,7 +68,11 @@ class TaskResource extends Resource
                 }),
             Select::make('land_unit_id')->label(__('fields.section'))->placeholder(__('fields.whole_farm'))
                 ->options(fn (Get $get) => FertilizationPlanResource::sections($get('farm_id'))),
-            Select::make('kind')->label(__('fields.task_kind'))->options(TaskKind::class)->default(TaskKind::General)->required(),
+            // Treatment and follow-up tasks come from signed prescriptions only.
+            Select::make('kind')->label(__('fields.task_kind'))->default(TaskKind::General)->required()->disabled(fn (?Task $record) => $record !== null && in_array($record->kind, [TaskKind::Treatment, TaskKind::FollowUp], true))
+                ->options(fn (?Task $record) => collect(TaskKind::cases())
+                    ->filter(fn (TaskKind $k) => ! in_array($k, [TaskKind::Treatment, TaskKind::FollowUp], true) || $record?->kind === $k)
+                    ->mapWithKeys(fn (TaskKind $k) => [$k->value => $k->getLabel()])->all()),
             DatePicker::make('due_on')->label(__('fields.due_on'))->native(false),
             Textarea::make('description')->label(__('fields.description'))->maxLength(5000)->columnSpanFull(),
             CheckboxList::make('assignee_ids')->label(__('fields.assignees'))->columnSpanFull()->columns(3)

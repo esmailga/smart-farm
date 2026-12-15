@@ -49,6 +49,8 @@ export default function PlantDetails({ plant }: { plant: Plant }) {
                 <span className="h-3 w-3 rounded-full" style={{ backgroundColor: plant.status_color }} />
                 <span className="font-medium">{plant.status_label}</span>
             </div>
+            {plant.safety?.no_entry && <p className="mt-2 rounded-md bg-red-50 px-2 py-1.5 text-sm font-medium text-red-800 ring-1 ring-red-200">⚠ {plant.safety.no_entry}</p>}
+            {plant.safety?.no_harvest && <p className="mt-2 rounded-md bg-amber-50 px-2 py-1.5 text-sm text-amber-900 ring-1 ring-amber-200">{plant.safety.no_harvest}</p>}
             <dl className="mt-3 divide-y divide-stone-100 text-sm">
                 {rows.map(([label, value]) => (
                     <div key={label} className="flex justify-between gap-3 py-1.5">

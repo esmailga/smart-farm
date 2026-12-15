@@ -13,6 +13,8 @@ enum TaskKind: string implements HasLabel
     case General = 'general';
     case Fertilizer = 'fertilizer';
     case Maintenance = 'maintenance';
+    case Treatment = 'treatment';
+    case FollowUp = 'follow_up';
 
     public static function translationKey(): string
     {

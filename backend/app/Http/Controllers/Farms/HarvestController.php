@@ -83,6 +83,7 @@ class HarvestController extends Controller
             'plant_ids' => ['nullable', 'array', 'max:20000'],
             'plant_ids.*' => ['uuid'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'phi_override_reason' => ['nullable', 'string', 'max:2000'],
             'lots' => ['required', 'array', 'min:1', 'max:20'],
             'lots.*.harvest_grade_id' => ['nullable', 'uuid'],
             'lots.*.quantity' => ['required', 'numeric', 'gt:0', 'max:100000000'],
@@ -109,6 +110,7 @@ class HarvestController extends Controller
                 ->map(fn ($g) => ['value' => $g->id, 'label' => $g->name])->all(),
             'warehouses' => Warehouse::query()->forFarm($farm->id)->where('is_active', true)->orderBy('farm_id')->orderBy('name')->get()
                 ->map(fn (Warehouse $w) => ['value' => $w->id, 'label' => $w->name, 'shared' => $w->farm_id === null])->all(),
+            'can_override_phi' => Gate::allows('overridePhi', [Harvest::class, $farm]),
             'units' => collect(InventorySchema::units('mass'))->map(fn ($label, $code) => ['value' => $code, 'label' => $label])->values()->all(),
         ];
     }

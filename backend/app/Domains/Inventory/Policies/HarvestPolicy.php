@@ -14,9 +14,10 @@ class HarvestPolicy
 {
     public function __construct(private readonly AccessManager $access) {}
 
-    public function before(User $user): ?bool
+    public function before(User $user, string $ability): ?bool
     {
-        return $user->is_platform_admin ? true : null;
+        // Overriding a pre-harvest interval is the farm owner's call, not the platform's.
+        return $user->is_platform_admin && $ability !== 'overridePhi' ? true : null;
     }
 
     public function record(User $user, Farm $farm): bool
@@ -25,6 +26,16 @@ class HarvestPolicy
 
         return $organization !== null
             && $this->access->can($user, $organization, Permission::HarvestsRecord)
+            && $this->access->canAccessFarm($user, $farm);
+    }
+
+    /** Harvest while a spray's pre-harvest interval still runs (the reason is logged). */
+    public function overridePhi(User $user, Farm $farm): bool
+    {
+        $organization = Organization::query()->find($farm->organization_id);
+
+        return $organization !== null
+            && $this->access->can($user, $organization, Permission::HarvestsOverridePhi)
             && $this->access->canAccessFarm($user, $farm);
     }
 

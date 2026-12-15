@@ -131,7 +131,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(HealthCase::class, HealthCasePolicy::class);
 
         // UUID route parameters: a malformed id is a 404, not a database error.
-        foreach (['farm', 'plant', 'landUnit', 'case', 'photo'] as $parameter) {
+        foreach (['farm', 'plant', 'landUnit', 'case', 'photo', 'prescription', 'application'] as $parameter) {
             Route::pattern($parameter, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}');
         }
 

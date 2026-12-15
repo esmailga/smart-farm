@@ -44,6 +44,7 @@ export interface HarvestOptions {
     grades: Option[];
     warehouses: (Option & { shared: boolean })[];
     units: Option[];
+    can_override_phi: boolean;
 }
 
 export interface MapOptions {
@@ -87,8 +88,15 @@ export interface PlantGrowth {
     last: { stage: string; observed_on: string; deviation_days: number | null } | null;
 }
 
+/** Running spray intervals: re-entry (REI) and pre-harvest (PHI). */
+export interface PlantSafety {
+    no_entry: string | null;
+    no_harvest: string | null;
+}
+
 export interface Plant {
     growth?: PlantGrowth;
+    safety?: PlantSafety;
     id: string;
     tag_code: string;
     status: string;
@@ -250,7 +258,7 @@ export interface MapTask {
     id: string;
     title: string;
     description: string | null;
-    kind: 'general' | 'fertilizer' | 'maintenance';
+    kind: 'general' | 'fertilizer' | 'maintenance' | 'treatment' | 'follow_up';
     kind_label: string;
     status: 'open' | 'done' | 'cancelled';
     due_on: string | null;
@@ -262,4 +270,8 @@ export interface MapTask {
     my_part: 'open' | 'done' | null;
     can_complete: boolean;
     can_delete: boolean;
+    /** Treatment and follow-up tasks are done on their own page. */
+    action_url: string | null;
+    /** Re-entry interval still running in the task's area. */
+    no_entry: string | null;
 }

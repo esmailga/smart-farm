@@ -105,6 +105,10 @@ return [
         'singular' => 'Health case',
         'plural' => 'Health cases',
     ],
+    'prescription' => [
+        'singular' => 'Prescription',
+        'plural' => 'Prescriptions',
+    ],
     'treatment' => [
         'singular' => 'Treatment',
         'plural' => 'Treatments',

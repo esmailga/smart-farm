@@ -15,6 +15,7 @@ use App\Domains\Farms\Services\PlantTimeline;
 use App\Domains\Farms\Services\QrCodes;
 use App\Domains\Farms\Services\TagCodeGenerator;
 use App\Domains\Health\Models\HealthCase;
+use App\Domains\Health\Services\SafetyIntervals;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
@@ -48,7 +49,7 @@ class PlantController extends Controller
 
         return Inertia::render('Plants/Show', [
             'farm' => ['id' => $farm->id, 'name' => $farm->name, 'organization' => $organization->name, 'map_url' => route('farms.map', $farm)],
-            'plant' => $this->presenter->plant($plant),
+            'plant' => [...$this->presenter->plant($plant), 'safety' => self::safety($farm, $plant)],
             'qrSvg' => app(QrCodes::class)->svg($plant->tagUrl()),
             'timeline' => app(PlantTimeline::class)->for($plant),
             'can' => [
@@ -70,7 +71,27 @@ class PlantController extends Controller
     {
         Gate::authorize('view', $plant);
 
-        return response()->json(['plant' => [...$this->presenter->plant($plant), 'growth' => $this->presenter->growth($plant)]]);
+        return response()->json(['plant' => [...$this->presenter->plant($plant), 'growth' => $this->presenter->growth($plant), 'safety' => self::safety($farm, $plant)]]);
+    }
+
+    /**
+     * Running spray intervals for the plant: no entry (REI) and no harvest (PHI).
+     *
+     * @return array{no_entry: string|null, no_harvest: string|null}
+     */
+    public static function safety(Farm $farm, Plant $plant): array
+    {
+        $safety = app(SafetyIntervals::class);
+        $timezone = $farm->timezone ?: (string) config('app.timezone');
+        $entry = $safety->noEntry($farm, [$plant->id])->first();
+        $harvest = $safety->harvestBlocks($farm, [$plant->id], null, now($timezone)->toDateString())->first();
+
+        return [
+            'no_entry' => $entry ? $safety->noEntryText($entry, $timezone) : null,
+            'no_harvest' => $harvest ? __('messages.no_harvest_until', [
+                'date' => $harvest->harvest_allowed_on->translatedFormat('j M Y'), 'products' => $harvest->products,
+            ]) : null,
+        ];
     }
 
     public function store(Request $request, Farm $farm): JsonResponse

@@ -14,4 +14,6 @@ return [
     'condition_details' => 'Details',
     'case_summary' => 'Case',
     'likely_causes' => 'Likely causes',
+    'applications' => 'Applications',
+    'prescription_plan' => 'Prescription',
 ];

@@ -29,7 +29,7 @@ class HealthCasePolicy
     public function before(User $user, string $ability): ?bool
     {
         // Platform admins can look, but the doctor module still needs to be on.
-        return $user->is_platform_admin && $ability !== 'examine' ? true : null;
+        return $user->is_platform_admin && ! in_array($ability, ['examine', 'prescribe', 'apply'], true) ? true : null;
     }
 
     public function viewAny(User $user): bool
@@ -75,6 +75,21 @@ class HealthCasePolicy
         return $farm !== null && $case->status->isActive()
             && $this->farmAllows($user, $farm, Permission::HealthCasesManage)
             && $this->entitlements->enabled($farm, FeatureCode::AgriDoctor);
+    }
+
+    /** Write and sign prescriptions: a doctor's work, so the module must be on. */
+    public function prescribe(User $user, HealthCase $case): bool
+    {
+        return $this->examine($user, $case) && $this->can($user, $this->farmOf($case), Permission::PrescriptionsSign);
+    }
+
+    /** Record that a prescribed treatment was applied (from its task). */
+    public function apply(User $user, HealthCase $case): bool
+    {
+        $farm = $this->farmOf($case);
+
+        return $farm !== null && $case->status->isActive() && $this->access->canAccessFarm($user, $farm)
+            && ($this->can($user, $farm, Permission::FertilizationApply) || $this->can($user, $farm, Permission::HealthCasesManage));
     }
 
     public function delete(User $user, HealthCase $case): bool

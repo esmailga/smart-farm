@@ -46,7 +46,7 @@ class Task extends Model
 
     protected $fillable = [
         'organization_id', 'farm_id', 'land_unit_id', 'kind', 'title', 'description', 'due_on', 'status', 'source',
-        'fertilization_plan_line_id', 'equipment_id', 'source_key', 'completed_at', 'created_by',
+        'fertilization_plan_line_id', 'equipment_id', 'health_case_id', 'source_key', 'completed_at', 'created_by',
     ];
 
     protected $attributes = ['kind' => 'general', 'status' => 'open', 'source' => 'manual'];
