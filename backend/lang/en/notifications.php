@@ -20,4 +20,14 @@ return [
         'due' => 'Due :date',
         'open' => 'Open map',
     ],
+    'case_reported' => [
+        'title' => 'Plant problem :number reported on :farm',
+        'body' => 'Severity: :severity.',
+        'open' => 'Open case',
+    ],
+    'case_assigned' => [
+        'title' => 'Case :number on :farm is yours',
+        'body' => 'Severity: :severity.',
+        'open' => 'Open case',
+    ],
 ];

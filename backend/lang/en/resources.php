@@ -101,6 +101,10 @@ return [
         'singular' => 'Disease or pest',
         'plural' => 'Diseases and pests',
     ],
+    'health_case' => [
+        'singular' => 'Health case',
+        'plural' => 'Health cases',
+    ],
     'treatment' => [
         'singular' => 'Treatment',
         'plural' => 'Treatments',

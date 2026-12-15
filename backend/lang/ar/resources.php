@@ -101,6 +101,10 @@ return [
         'singular' => 'مرض أو آفة',
         'plural' => 'الأمراض والآفات',
     ],
+    'health_case' => [
+        'singular' => 'حالة صحية',
+        'plural' => 'الحالات الصحية',
+    ],
     'treatment' => [
         'singular' => 'علاج',
         'plural' => 'العلاجات',

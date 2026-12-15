@@ -36,8 +36,10 @@ use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Fertilization\Models\FertilizerApplication;
 use App\Domains\Fertilization\Policies\FertilizationPlanPolicy;
 use App\Domains\Fertilization\Policies\FertilizerApplicationPolicy;
+use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Models\HealthCondition;
 use App\Domains\Health\Models\Symptom;
+use App\Domains\Health\Policies\HealthCasePolicy;
 use App\Domains\Health\Policies\KnowledgeItemPolicy;
 use App\Domains\Health\Services\KnowledgeBase;
 use App\Domains\Inventory\Models\Harvest;
@@ -126,9 +128,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Harvest::class, HarvestPolicy::class);
         Gate::policy(Symptom::class, KnowledgeItemPolicy::class);
         Gate::policy(HealthCondition::class, KnowledgeItemPolicy::class);
+        Gate::policy(HealthCase::class, HealthCasePolicy::class);
 
         // UUID route parameters: a malformed id is a 404, not a database error.
-        foreach (['farm', 'plant', 'landUnit'] as $parameter) {
+        foreach (['farm', 'plant', 'landUnit', 'case', 'photo'] as $parameter) {
             Route::pattern($parameter, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}');
         }
 

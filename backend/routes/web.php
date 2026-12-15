@@ -6,6 +6,7 @@ use App\Http\Controllers\Farms\FarmController;
 use App\Http\Controllers\Farms\FarmMapController;
 use App\Http\Controllers\Farms\FertilizerApplicationController;
 use App\Http\Controllers\Farms\HarvestController;
+use App\Http\Controllers\Farms\HealthCaseController;
 use App\Http\Controllers\Farms\IrrigationAssetController;
 use App\Http\Controllers\Farms\LandUnitController;
 use App\Http\Controllers\Farms\PlantController;
@@ -75,6 +76,12 @@ Route::middleware('auth')->group(function (): void {
             Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy')->withoutScopedBindings();
 
             Route::post('/fertilizer-applications', [FertilizerApplicationController::class, 'store'])->name('fertilizer-applications.store');
+
+            Route::get('/cases', [HealthCaseController::class, 'index'])->name('cases.index');
+            Route::get('/cases/new', [HealthCaseController::class, 'create'])->name('cases.create');
+            Route::post('/cases', [HealthCaseController::class, 'store'])->name('cases.store');
+            Route::get('/cases/{case}', [HealthCaseController::class, 'show'])->name('cases.show')->withoutScopedBindings();
+            Route::get('/case-photos/{photo}', [HealthCaseController::class, 'photo'])->name('case-photos.show')->withoutScopedBindings();
 
             Route::get('/harvests', [HarvestController::class, 'index'])->name('harvests.index');
             Route::post('/harvests', [HarvestController::class, 'store'])->name('harvests.store');

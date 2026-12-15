@@ -8,9 +8,12 @@ use App\Domains\Calendar\Models\CropCalendar;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Equipment\Models\EquipmentType;
+use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Fertilization\Models\FertilizationPlan;
+use App\Domains\Health\Enums\DiagnosisConfidence;
 use App\Domains\Health\Models\HealthCondition;
 use App\Domains\Health\Models\Symptom;
+use App\Domains\Health\Services\HealthCases;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\FarmResource\Pages\CreateFarm;
@@ -93,6 +96,16 @@ class PanelsTest extends TestCase
         $condition = HealthCondition::query()->withoutGlobalScopes()->whereNull('organization_id')->where('code', 'anthracnose')->firstOrFail();
         $ownCondition = HealthCondition::query()->withoutGlobalScopes()->whereNull('organization_id')->where('code', 'sigatoka')->firstOrFail()
             ->customizeFor($organization->id);
+        $this->subscribe($farm, 'basic', ['agri_doctor']);
+        $unit = LandUnit::query()->create(['farm_id' => $farm->id, 'type' => 'field', 'name' => 'North']);
+        $cases = app(HealthCases::class);
+        $case = $cases->open($farm, $owner, [
+            'target' => 'area', 'land_unit_id' => $unit->id, 'severity' => 'moderate', 'description' => 'Spots',
+            'symptom_ids' => [Symptom::query()->where('code', 'fruit_dark_sunken_spots')->value('id')],
+        ]);
+        $cases->examine($case, $owner, ['examined_on' => now()->toDateString(), 'severity' => 'severe', 'symptom_ids' => []]);
+        $diagnosis = $cases->diagnose($case, $owner, $condition->id, DiagnosisConfidence::Medium);
+        $cases->addLabSample($case, $owner, ['sample_type' => 'fruit', 'collected_on' => now()->toDateString(), 'diagnosis_id' => $diagnosis->id]);
         tenancy()->end();
 
         $urls = [
@@ -120,6 +133,7 @@ class PanelsTest extends TestCase
             "{$base}/health-conditions", "{$base}/health-conditions/create", "{$base}/health-conditions/{$condition->id}",
             "{$base}/health-conditions/{$ownCondition->id}/edit",
             "{$base}/symptom-checker",
+            "{$base}/health-cases", "{$base}/health-cases/{$case->id}",
         ];
 
         foreach ($urls as $url) {

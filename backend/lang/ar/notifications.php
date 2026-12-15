@@ -20,4 +20,14 @@ return [
         'due' => 'الموعد :date',
         'open' => 'فتح الخريطة',
     ],
+    'case_reported' => [
+        'title' => 'بلاغ مشكلة نبات :number في :farm',
+        'body' => 'الشدة: :severity.',
+        'open' => 'فتح الحالة',
+    ],
+    'case_assigned' => [
+        'title' => 'أُسندت إليك الحالة :number في :farm',
+        'body' => 'الشدة: :severity.',
+        'open' => 'فتح الحالة',
+    ],
 ];

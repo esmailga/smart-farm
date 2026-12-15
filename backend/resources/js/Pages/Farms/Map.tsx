@@ -34,8 +34,8 @@ interface Props {
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
-    can: { edit: boolean; harvest: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications', string> & { warehouses_manage: string | null };
+    can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications', string> & { warehouses_manage: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -429,6 +429,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             <Link href={urls.harvests} className="text-xs font-medium text-green-700 hover:underline">
                                 {t('harvest.list_link')}
                             </Link>
+                            {can.cases && (
+                                <Link href={urls.cases} className="text-xs font-medium text-green-700 hover:underline">
+                                    {t('cases.list_link')}
+                                </Link>
+                            )}
                             {can.fertilizer && (
                                 <button type="button" onClick={() => setFertilizer({ landUnitId: null })} className="text-xs font-medium text-green-700 hover:underline">
                                     {t('fertilizer.record')}
@@ -583,6 +588,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                             <a href={`${urls.labels}?ids[]=${activePlant.id}`} className="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
                                                 {t('plant.print_label')}
                                             </a>
+                                            {can.report && (
+                                                <Link href={`${urls.cases}/new?plant_ids[]=${activePlant.id}`} className="inline-flex items-center rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
+                                                    {t('cases.report_problem')}
+                                                </Link>
+                                            )}
                                             {can.harvest && (
                                                 <Button
                                                     onClick={() =>
@@ -674,6 +684,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                             <a href={`${urls.labels}?land_unit=${selectedUnit.id}`} className="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
                                                 {t('land_unit.print_labels')}
                                             </a>
+                                            {can.report && (
+                                                <Link href={`${urls.cases}/new?land_unit_id=${selectedUnit.id}`} className="inline-flex items-center rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
+                                                    {t('cases.report_problem')}
+                                                </Link>
+                                            )}
                                             {can.harvest && selectedUnit.plants > 0 && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('harvest.log')}</Button>}
                                             {can.stages && selectedUnit.plants > 0 && <Button onClick={() => setStage({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('stage.record')}</Button>}
                                             {can.fertilizer && <Button onClick={() => setFertilizer({ landUnitId: selectedUnit.id })}>{t('fertilizer.record')}</Button>}
@@ -824,6 +839,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             onStage={can.stages ? () => setStage({ source: { plantIds: selectedIds }, crop: sharedCrop(selectedIds) }) : null}
                             bulkUrl={urls.plants_bulk}
                             labelsUrl={urls.labels}
+                            reportUrl={can.report ? `${urls.cases}/new` : null}
                             onClear={() => setSelectedIds([])}
                             onDone={async (message) => {
                                 setSelectedIds([]);

@@ -19,6 +19,7 @@ enum Permission: string implements HasLabel
     case ReportsExport = 'reports.export';
     case TasksManage = 'tasks.manage';
     case TasksExecute = 'tasks.execute';
+    case HealthCasesReport = 'health_cases.report';
     case HealthCasesView = 'health_cases.view';
     case HealthCasesManage = 'health_cases.manage';
     case PrescriptionsSign = 'prescriptions.sign';

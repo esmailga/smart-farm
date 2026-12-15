@@ -4,6 +4,10 @@ namespace Database\Seeders;
 
 use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Billing\Enums\SubscriptionStatus;
+use App\Domains\Billing\Models\Addon;
+use App\Domains\Billing\Models\Package;
+use App\Domains\Billing\Models\Subscription;
 use App\Domains\Farms\Enums\LandUnitType;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
@@ -14,11 +18,13 @@ use App\Domains\Tenancy\Models\Organization;
 use App\Http\Presenters\MapPresenter;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * Local development data only (never runs in production):
  *   admin@example.test / password  -> platform administrator
  *   owner@example.test / password  -> owner of the "demo-farm" organization
+ *   doctor@example.test / password -> agricultural doctor of the demo farm
  * plus a demo field with two blocks and an orchard grid on the farm map.
  */
 class DemoSeeder extends Seeder
@@ -47,6 +53,32 @@ class DemoSeeder extends Seeder
         );
 
         $this->seedMap($farm);
+        $this->subscribe($farm);
+
+        $doctor = User::query()->firstOrCreate(['email' => 'doctor@example.test'], [
+            'name' => 'د. الطبيب الزراعي', 'password' => 'password', 'locale' => 'ar',
+        ]);
+        $doctor->organizations()->syncWithoutDetaching([$organization->id => ['membership_type' => 'member', 'status' => 'active']]);
+        $doctor->forceFill(['current_organization_id' => $organization->id])->save();
+        $access->assignRole($doctor, $organization, Role::AgriDoctor);
+        $farm->users()->syncWithoutDetaching([$doctor->id => ['id' => (string) Str::uuid7()]]);
+    }
+
+    /** Basic package with the Agricultural doctor add-on, so every module can be tried. */
+    private function subscribe(Farm $farm): void
+    {
+        if (Subscription::query()->withoutGlobalScopes()->where('farm_id', $farm->id)->exists()) {
+            return;
+        }
+        $subscription = Subscription::query()->withoutGlobalScopes()->create([
+            'organization_id' => $farm->organization_id,
+            'farm_id' => $farm->id,
+            'package_id' => Package::query()->where('code', 'basic')->value('id'),
+            'status' => SubscriptionStatus::Active,
+            'starts_at' => now()->startOfDay(),
+            'ends_at' => now()->addYear(),
+        ]);
+        $subscription->addons()->attach(Addon::query()->where('code', 'agri_doctor')->value('id'), ['id' => (string) Str::uuid7()]);
     }
 
     /** A field with two blocks near Sana'a; the first block is planted as an orchard grid. */

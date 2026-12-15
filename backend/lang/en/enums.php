@@ -98,6 +98,7 @@ return [
             'execute' => 'Carry out tasks',
         ],
         'health_cases' => [
+            'report' => 'Report plant problems',
             'view' => 'View health cases',
             'manage' => 'Manage health cases',
         ],
@@ -273,5 +274,57 @@ return [
         'l_per_ha' => 'litres per hectare',
         'kg_per_ha' => 'kg per hectare',
         'pcs_per_ha' => 'pieces per hectare',
+    ],
+    'case_target' => [
+        'plants' => 'Chosen plants',
+        'area' => 'An area',
+    ],
+    'case_source' => [
+        'report' => 'Reported from the field',
+        'inspection' => 'Doctor\'s visit',
+        'alert' => 'Automatic alert',
+    ],
+    'case_severity' => [
+        'low' => 'Low',
+        'moderate' => 'Moderate',
+        'severe' => 'Severe',
+        'critical' => 'Critical',
+    ],
+    'case_priority' => [
+        'normal' => 'Normal',
+        'urgent' => 'Urgent',
+    ],
+    'case_outcome' => [
+        'resolved' => 'Resolved',
+        'not_a_problem' => 'Not a problem',
+        'plants_lost' => 'Plants lost',
+        'other' => 'Other',
+    ],
+    'diagnosis_confidence' => [
+        'low' => 'Low',
+        'medium' => 'Medium',
+        'high' => 'High',
+    ],
+    'diagnosis_status' => [
+        'provisional' => 'Provisional',
+        'confirmed' => 'Confirmed',
+        'ruled_out' => 'Ruled out',
+    ],
+    'sample_type' => [
+        'leaf' => 'Leaves',
+        'fruit' => 'Fruit',
+        'stem' => 'Stem or branch',
+        'root' => 'Roots',
+        'soil' => 'Soil',
+        'water' => 'Water',
+        'insect' => 'Insects',
+        'other' => 'Other',
+    ],
+    'case_status' => [
+        'open' => 'New',
+        'diagnosing' => 'Diagnosing',
+        'treating' => 'Under treatment',
+        'monitoring' => 'Monitoring',
+        'closed' => 'Closed',
     ],
 ];
