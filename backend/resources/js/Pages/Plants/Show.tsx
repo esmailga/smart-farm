@@ -12,8 +12,8 @@ interface Props {
     plant: Plant;
     qrSvg: string;
     timeline: TimelineEntry[];
-    can: { edit: boolean; note: boolean };
-    urls: { notes: string; timeline: string };
+    can: { edit: boolean; note: boolean; report: boolean };
+    urls: { notes: string; timeline: string; report: string };
     limits: { photos: number; photo_mb: number };
 }
 
@@ -66,6 +66,11 @@ export default function PlantShow({ farm, plant, qrSvg, timeline, can, urls, lim
                     <a href={`/farms/${farm.id}/labels?ids[]=${plant.id}`} className="block rounded-md border border-stone-300 bg-white px-3 py-2 text-center text-sm font-medium hover:bg-stone-50">
                         {t('plant.print_label')}
                     </a>
+                    {can.report && (
+                        <Link href={urls.report} className="block rounded-md border border-red-300 bg-white px-3 py-2 text-center text-sm font-medium text-red-700 hover:bg-red-50">
+                            {t('cases.report_problem')}
+                        </Link>
+                    )}
                     <Link href={farm.map_url} className="block rounded-md bg-green-700 px-3 py-2 text-center text-sm font-medium text-white hover:bg-green-800">
                         {t('plant.show_on_map')}
                     </Link>

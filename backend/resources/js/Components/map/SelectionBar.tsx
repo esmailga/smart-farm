@@ -17,13 +17,15 @@ interface Props {
     onStage: (() => void) | null;
     bulkUrl: string;
     labelsUrl: string;
+    /** The report-a-problem page, when the person may report; null hides the link. */
+    reportUrl: string | null;
     onClear: () => void;
     onDone: (message: string) => void;
     onError: (error: unknown) => void;
 }
 
 /** Actions for plants chosen by drawing around them. */
-export default function SelectionBar({ ids, units, statuses, crops, canEdit, onHarvest, onStage, bulkUrl, labelsUrl, onClear, onDone, onError }: Props) {
+export default function SelectionBar({ ids, units, statuses, crops, canEdit, onHarvest, onStage, bulkUrl, labelsUrl, reportUrl, onClear, onDone, onError }: Props) {
     const { t, locale } = useTranslation();
     const [status, setStatus] = useState('');
     const [unitId, setUnitId] = useState('');
@@ -45,6 +47,7 @@ export default function SelectionBar({ ids, units, statuses, crops, canEdit, onH
         }
     };
 
+    const reportHref = reportUrl && ids.length <= 300 ? `${reportUrl}?${ids.map((id) => `plant_ids[]=${id}`).join('&')}` : null;
     const labelsHref = ids.length <= 500 ? `${labelsUrl}?${ids.map((id) => `ids[]=${id}`).join('&')}` : null;
 
     return (
@@ -54,6 +57,11 @@ export default function SelectionBar({ ids, units, statuses, crops, canEdit, onH
                 {labelsHref && (
                     <a href={labelsHref} className="rounded-md border border-stone-300 px-3 py-1.5 hover:bg-stone-50">
                         {t('selection.print_labels')}
+                    </a>
+                )}
+                {reportHref && (
+                    <a href={reportHref} className="rounded-md border border-red-300 px-3 py-1.5 text-red-700 hover:bg-red-50">
+                        {t('cases.report_problem')}
                     </a>
                 )}
                 {onHarvest && <Button onClick={onHarvest}>{t('harvest.log')}</Button>}

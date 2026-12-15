@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Http\Controllers\Farms;
+
+use App\Domains\Catalogue\Services\CropCatalogue;
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\Plant;
+use App\Domains\Health\Enums\CaseSeverity;
+use App\Domains\Health\Enums\CaseStatus;
+use App\Domains\Health\Enums\CaseTarget;
+use App\Domains\Health\Models\HealthCase;
+use App\Domains\Health\Models\HealthCasePhoto;
+use App\Domains\Health\Services\HealthCases;
+use App\Filament\Org\Resources\HealthCaseResource;
+use App\Http\Controllers\Controller;
+use App\Http\Presenters\CasePresenter;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Plant health on the phone: report a problem with photos and symptoms, see the farm's
+ * cases (workers see their own reports) and follow one case. Doctors and managers work
+ * on cases in the panel.
+ */
+class HealthCaseController extends Controller
+{
+    public function __construct(
+        private readonly CasePresenter $presenter,
+        private readonly HealthCases $cases,
+    ) {}
+
+    public function index(Request $request, Farm $farm): Response
+    {
+        Gate::authorize('view', $farm);
+        $all = Gate::allows('viewAll', [HealthCase::class, $farm]);
+        abort_unless($all || Gate::allows('report', [HealthCase::class, $farm]), 403);
+
+        $closed = $request->boolean('closed');
+        $cases = HealthCase::query()->where('farm_id', $farm->id)
+            ->when(! $all, fn ($q) => $q->where('opened_by', $request->user()->id))
+            ->when($closed, fn ($q) => $q->where('status', CaseStatus::Closed->value), fn ($q) => $q->active())
+            ->with(['landUnit', 'diagnoses'])->withCount('plants')
+            ->orderByRaw("CASE WHEN priority = 'urgent' THEN 0 ELSE 1 END")->orderByDesc('opened_at')
+            ->limit(200)->get();
+
+        return Inertia::render('Cases/Index', [
+            'farm' => $this->farm($farm),
+            'closed' => $closed,
+            'mine_only' => ! $all,
+            'cases' => $cases->map(fn (HealthCase $c) => $this->presenter->row($c))->all(),
+            'can' => ['report' => Gate::allows('report', [HealthCase::class, $farm])],
+        ]);
+    }
+
+    /** The report form, for plants chosen on the map or the plant card, or for an area. */
+    public function create(Request $request, Farm $farm, CropCatalogue $catalogue): Response
+    {
+        Gate::authorize('report', [HealthCase::class, $farm]);
+        $data = $request->validate([
+            'plant_ids' => ['nullable', 'array', 'max:'.HealthCases::MAX_PLANTS],
+            'plant_ids.*' => ['uuid'],
+            'land_unit_id' => ['nullable', 'uuid'],
+        ]);
+
+        $plants = Plant::query()->where('farm_id', $farm->id)->whereIn('id', $data['plant_ids'] ?? [])
+            ->orderBy('tag_code')->get(['id', 'tag_code', 'crop_id', 'land_unit_id']);
+        $units = LandUnit::query()->where('farm_id', $farm->id)->orderBy('name')->get(['id', 'name', 'type', 'parent_id']);
+        $unit = $units->firstWhere('id', $data['land_unit_id'] ?? null);
+        $cropId = $plants->pluck('crop_id')->filter()->countBy()->sortDesc()->keys()->first();
+        $crop = $cropId ? $catalogue->byId($farm->organization_id)->get($cropId) : null;
+
+        return Inertia::render('Cases/Report', [
+            'farm' => $this->farm($farm),
+            'plants' => $plants->map(fn (Plant $p) => ['id' => $p->id, 'tag_code' => $p->tag_code])->all(),
+            'land_unit_id' => $unit?->id,
+            'units' => $units->map(fn (LandUnit $u) => ['id' => $u->id, 'name' => $u->name, 'type_label' => $u->type->getLabel()])->all(),
+            'crop' => $crop ? ['name' => $crop['name']] : null,
+            'symptom_groups' => $this->presenter->symptomGroups($farm->organization_id, $cropId),
+            'severities' => collect(CaseSeverity::cases())->map(fn (CaseSeverity $s) => ['value' => $s->value, 'label' => $s->getLabel()])->all(),
+            'limits' => ['photos' => HealthCases::MAX_PHOTOS, 'photo_mb' => intdiv(HealthCases::MAX_PHOTO_KB, 1024)],
+            'urls' => ['store' => route('farms.cases.store', $farm), 'back' => $plants->count() === 1
+                ? route('farms.plants.show', ['farm' => $farm, 'plant' => $plants->first()->id])
+                : route('farms.map', $farm)],
+        ]);
+    }
+
+    public function store(Request $request, Farm $farm): RedirectResponse
+    {
+        Gate::authorize('report', [HealthCase::class, $farm]);
+        $data = $request->validate([
+            'target' => ['required', Rule::enum(CaseTarget::class)],
+            'plant_ids' => ['required_if:target,plants', 'array', 'max:'.HealthCases::MAX_PLANTS],
+            'plant_ids.*' => ['uuid'],
+            'land_unit_id' => ['required_if:target,area', 'nullable', 'uuid'],
+            'symptom_ids' => ['nullable', 'array', 'max:60'],
+            'symptom_ids.*' => ['uuid'],
+            'severity' => ['required', Rule::enum(CaseSeverity::class)],
+            'urgent' => ['nullable', 'boolean'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'photos' => ['nullable', 'array', 'max:'.HealthCases::MAX_PHOTOS],
+            'photos.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:'.HealthCases::MAX_PHOTO_KB],
+        ]);
+        if (empty($data['symptom_ids']) && empty($data['photos']) && blank($data['description'] ?? null)) {
+            return back()->withErrors(['symptom_ids' => __('messages.case_empty')]);
+        }
+
+        $case = $this->cases->open($farm, $request->user(), [
+            ...$data,
+            'priority' => ($data['urgent'] ?? false) ? 'urgent' : 'normal',
+        ], $request->file('photos', []));
+
+        return redirect()->route('farms.cases.show', [$farm, $case->id, 'reported' => 1]);
+    }
+
+    public function show(Request $request, Farm $farm, HealthCase $case): Response
+    {
+        abort_unless($case->farm_id === $farm->id, 404);
+        Gate::authorize('view', $case);
+
+        return Inertia::render('Cases/Show', [
+            'farm' => $this->farm($farm),
+            'case' => $this->presenter->full($case),
+            'panel_url' => Gate::allows('update', $case)
+                ? HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()])
+                : null,
+            'list_url' => route('farms.cases.index', $farm),
+            'just_reported' => $request->boolean('reported'),
+        ]);
+    }
+
+    public function photo(Farm $farm, HealthCasePhoto $photo): StreamedResponse
+    {
+        $case = HealthCase::query()->findOrFail($photo->health_case_id);
+        abort_unless($case->farm_id === $farm->id, 404);
+        Gate::authorize('view', $case);
+
+        return Storage::disk($photo->disk)->response($photo->path, null, [
+            'Content-Type' => $photo->mime,
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
+    /** @return array<string, string> */
+    private function farm(Farm $farm): array
+    {
+        return ['id' => $farm->id, 'name' => $farm->name, 'map_url' => route('farms.map', $farm), 'cases_url' => route('farms.cases.index', $farm)];
+    }
+}

@@ -144,6 +144,16 @@ class KnowledgeBase
         return array_slice($results, 0, self::MAX_RESULTS);
     }
 
+    /** Name of a condition by root id, including hidden ones (the organization's copy wins). */
+    public function conditionName(string $rootId, ?string $organizationId): string
+    {
+        $row = HealthCondition::query()->withoutGlobalScopes()->withTrashed()
+            ->where(fn ($q) => $q->where('id', $rootId)->orWhere(fn ($q) => $q->where('base_id', $rootId)->where('organization_id', $organizationId)))
+            ->orderByRaw('base_id IS NULL')->first();
+
+        return $row?->name ?? '—';
+    }
+
     /** @return Collection<int, HealthConditionSymptom> */
     private function linksFor(?string $organizationId, string $cropId): Collection
     {

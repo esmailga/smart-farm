@@ -14,6 +14,7 @@ use App\Domains\Farms\Services\PlantPlacement;
 use App\Domains\Farms\Services\PlantTimeline;
 use App\Domains\Farms\Services\QrCodes;
 use App\Domains\Farms\Services\TagCodeGenerator;
+use App\Domains\Health\Models\HealthCase;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
@@ -50,8 +51,13 @@ class PlantController extends Controller
             'plant' => $this->presenter->plant($plant),
             'qrSvg' => app(QrCodes::class)->svg($plant->tagUrl()),
             'timeline' => app(PlantTimeline::class)->for($plant),
-            'can' => ['edit' => Gate::allows('update', $plant), 'note' => Gate::allows('create', [PlantNote::class, $farm])],
+            'can' => [
+                'edit' => Gate::allows('update', $plant),
+                'note' => Gate::allows('create', [PlantNote::class, $farm]),
+                'report' => Gate::allows('report', [HealthCase::class, $farm]),
+            ],
             'urls' => [
+                'report' => route('farms.cases.create', ['farm' => $farm, 'plant_ids' => [$plant->id]]),
                 'notes' => route('farms.plants.notes.store', ['farm' => $farm, 'plant' => $plant->id]),
                 'timeline' => route('farms.plants.timeline', ['farm' => $farm, 'plant' => $plant->id]),
             ],

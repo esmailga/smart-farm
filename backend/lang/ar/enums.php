@@ -98,6 +98,7 @@ return [
             'execute' => 'تنفيذ المهام',
         ],
         'health_cases' => [
+            'report' => 'الإبلاغ عن مشاكل النبات',
             'view' => 'عرض الحالات الصحية',
             'manage' => 'إدارة الحالات الصحية',
         ],
@@ -273,5 +274,57 @@ return [
         'l_per_ha' => 'لتر لكل هكتار',
         'kg_per_ha' => 'كغ لكل هكتار',
         'pcs_per_ha' => 'قطعة لكل هكتار',
+    ],
+    'case_target' => [
+        'plants' => 'نباتات محددة',
+        'area' => 'منطقة',
+    ],
+    'case_source' => [
+        'report' => 'بلاغ من الحقل',
+        'inspection' => 'زيارة الطبيب',
+        'alert' => 'تنبيه تلقائي',
+    ],
+    'case_severity' => [
+        'low' => 'خفيفة',
+        'moderate' => 'متوسطة',
+        'severe' => 'شديدة',
+        'critical' => 'حرجة',
+    ],
+    'case_priority' => [
+        'normal' => 'عادية',
+        'urgent' => 'عاجلة',
+    ],
+    'case_outcome' => [
+        'resolved' => 'تمت المعالجة',
+        'not_a_problem' => 'ليست مشكلة',
+        'plants_lost' => 'فُقدت النباتات',
+        'other' => 'أخرى',
+    ],
+    'diagnosis_confidence' => [
+        'low' => 'منخفضة',
+        'medium' => 'متوسطة',
+        'high' => 'عالية',
+    ],
+    'diagnosis_status' => [
+        'provisional' => 'مبدئي',
+        'confirmed' => 'مؤكد',
+        'ruled_out' => 'مستبعد',
+    ],
+    'sample_type' => [
+        'leaf' => 'أوراق',
+        'fruit' => 'ثمار',
+        'stem' => 'ساق أو غصن',
+        'root' => 'جذور',
+        'soil' => 'تربة',
+        'water' => 'ماء',
+        'insect' => 'حشرات',
+        'other' => 'أخرى',
+    ],
+    'case_status' => [
+        'open' => 'جديدة',
+        'diagnosing' => 'قيد التشخيص',
+        'treating' => 'قيد العلاج',
+        'monitoring' => 'قيد المتابعة',
+        'closed' => 'مغلقة',
     ],
 ];

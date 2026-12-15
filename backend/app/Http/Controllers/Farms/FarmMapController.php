@@ -11,6 +11,7 @@ use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Farms\Services\PlantImporter;
 use App\Domains\Farms\Services\PlantPlacement;
 use App\Domains\Fertilization\Models\FertilizerApplication;
+use App\Domains\Health\Models\HealthCase;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Tasks\Models\Task;
@@ -67,6 +68,8 @@ class FarmMapController extends Controller
             'can' => [
                 'edit' => Gate::allows('update', $farm),
                 'harvest' => Gate::allows('record', [Harvest::class, $farm]),
+                'report' => Gate::allows('report', [HealthCase::class, $farm]),
+                'cases' => Gate::allows('report', [HealthCase::class, $farm]) || Gate::allows('viewAll', [HealthCase::class, $farm]),
                 'stages' => Gate::allows('record', [StageObservation::class, $farm]),
                 'fertilizer' => Gate::allows('record', [FertilizerApplication::class, $farm]),
                 'tasks_manage' => Gate::allows('manageFarm', [Task::class, $farm]),
@@ -89,6 +92,7 @@ class FarmMapController extends Controller
                 'fertilizer_applications' => route('farms.fertilizer-applications.store', $farm),
                 'tasks' => route('farms.tasks.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
+                'cases' => route('farms.cases.index', $farm),
                 'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),
             ],

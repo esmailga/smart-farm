@@ -12,4 +12,6 @@ return [
     'costs' => 'Costs',
     'plan' => 'Plan',
     'condition_details' => 'Details',
+    'case_summary' => 'Case',
+    'likely_causes' => 'Likely causes',
 ];

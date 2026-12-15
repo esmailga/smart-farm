@@ -64,6 +64,11 @@ class BillingSeeder extends Seeder
         'analytics.disease_spread.max_diseases' => [true, null],
     ];
 
+    /** @var array<string, array{0: bool, 1: int|null}> */
+    private const AGRI_DOCTOR = [
+        'modules.agri_doctor' => [true, null],
+    ];
+
     public function run(): void
     {
         foreach (FeatureCode::cases() as $code) {
@@ -88,6 +93,14 @@ class BillingSeeder extends Seeder
         ]);
         if ($addon->wasRecentlyCreated) {
             $this->attach($addon, self::ADVANCED_ANALYTICS);
+        }
+
+        $doctor = Addon::query()->firstOrCreate(['code' => 'agri_doctor'], [
+            'name_translations' => ['en' => 'Agricultural Doctor', 'ar' => 'الطبيب الزراعي'],
+            'price_monthly' => 0, 'price_yearly' => 0, 'currency' => 'USD', 'sort' => 2,
+        ]);
+        if ($doctor->wasRecentlyCreated) {
+            $this->attach($doctor, self::AGRI_DOCTOR);
         }
     }
 

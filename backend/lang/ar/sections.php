@@ -12,4 +12,6 @@ return [
     'costs' => 'التكاليف',
     'plan' => 'الخطة',
     'condition_details' => 'التفاصيل',
+    'case_summary' => 'الحالة',
+    'likely_causes' => 'الأسباب المحتملة',
 ];
