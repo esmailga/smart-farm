@@ -120,4 +120,6 @@ return [
     'member_role_not_allowed' => 'لا يمكن منح الملكية من هنا.',
     'member_added' => 'أُضيف العضو.',
     'member_temporary_password' => 'أُنشئ حساب جديد لـ :email. كلمة المرور المؤقتة: :password. سلّمها له بشكل خاص؛ ويمكنه تغييرها بعد تسجيل الدخول.',
+    'disease_spread_limit' => 'باقتك تتابع حتى :count من الأمراض في وقت واحد.',
+    'disease_spread_unavailable' => 'متابعة انتشار الأمراض ليست ضمن باقة هذه المزرعة.',
 ];

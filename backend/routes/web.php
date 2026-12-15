@@ -79,6 +79,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/fertilizer-applications', [FertilizerApplicationController::class, 'store'])->name('fertilizer-applications.store');
 
             Route::get('/cases', [HealthCaseController::class, 'index'])->name('cases.index');
+            Route::get('/map/health', [HealthCaseController::class, 'map'])->name('map.health');
             Route::get('/cases/new', [HealthCaseController::class, 'create'])->name('cases.create');
             Route::post('/cases', [HealthCaseController::class, 'store'])->name('cases.store');
             Route::get('/cases/{case}', [HealthCaseController::class, 'show'])->name('cases.show')->withoutScopedBindings();

@@ -139,7 +139,7 @@ class PanelsTest extends TestCase
             "{$base}/symptoms", "{$base}/symptoms/create",
             "{$base}/health-conditions", "{$base}/health-conditions/create", "{$base}/health-conditions/{$condition->id}",
             "{$base}/health-conditions/{$ownCondition->id}/edit",
-            "{$base}/symptom-checker",
+            "{$base}/symptom-checker", "{$base}/health-reports",
             "{$base}/health-cases", "{$base}/health-cases/{$case->id}",
             "{$base}/prescriptions/{$signed->id}", "{$base}/prescriptions/{$draft->id}/edit",
         ];
@@ -176,7 +176,7 @@ class PanelsTest extends TestCase
             $base, '/doctor/profile', '/org/profile',
             "{$base}/health-cases", "{$base}/health-cases/{$case->id}",
             "{$base}/prescriptions/{$signed->id}", "{$base}/prescriptions/{$draft->id}/edit",
-            "{$base}/health-conditions", "{$base}/symptoms", "{$base}/symptom-checker",
+            "{$base}/health-conditions", "{$base}/symptoms", "{$base}/symptom-checker", "{$base}/health-reports",
         ];
 
         foreach ($urls as $url) {

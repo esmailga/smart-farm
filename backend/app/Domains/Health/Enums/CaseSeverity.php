@@ -29,4 +29,15 @@ enum CaseSeverity: string implements HasColor, HasLabel
             self::Severe, self::Critical => 'danger',
         };
     }
+
+    /** Map colour, from yellow to dark red. */
+    public function hex(): string
+    {
+        return match ($this) {
+            self::Low => '#eab308',
+            self::Moderate => '#f97316',
+            self::Severe => '#dc2626',
+            self::Critical => '#7f1d1d',
+        };
+    }
 }

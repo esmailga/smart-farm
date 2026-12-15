@@ -93,6 +93,7 @@ class FarmMapController extends Controller
                 'tasks' => route('farms.tasks.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
                 'cases' => route('farms.cases.index', $farm),
+                'health_layer' => route('farms.map.health', $farm),
                 'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),
             ],

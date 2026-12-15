@@ -120,4 +120,6 @@ return [
     'member_role_not_allowed' => 'Ownership cannot be given here.',
     'member_added' => 'Member added.',
     'member_temporary_password' => 'A new account was created for :email. Temporary password: :password. Pass it on privately; they can change it after signing in.',
+    'disease_spread_limit' => 'Your package follows up to :count diseases at a time.',
+    'disease_spread_unavailable' => 'Disease spread is not part of this farm\'s package.',
 ];

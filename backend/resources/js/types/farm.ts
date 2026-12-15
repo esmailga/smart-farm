@@ -275,3 +275,25 @@ export interface MapTask {
     /** Re-entry interval still running in the task's area. */
     no_entry: string | null;
 }
+
+/** One case on the map's health layer. */
+export interface HealthLayerCase {
+    id: string;
+    reference: string;
+    status: string;
+    status_label: string;
+    closed: boolean;
+    severity: string;
+    color: string;
+    condition_id: string;
+    condition: string | null;
+    plant_ids: string[];
+    land_unit_id: string | null;
+    url: string;
+}
+
+export interface HealthLayer {
+    conditions: { id: string; name: string }[];
+    severities: { value: string; label: string; color: string }[];
+    cases: HealthLayerCase[];
+}
