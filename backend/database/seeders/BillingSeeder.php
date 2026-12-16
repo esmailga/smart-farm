@@ -65,6 +65,11 @@ class BillingSeeder extends Seeder
     ];
 
     /** @var array<string, array{0: bool, 1: int|null}> */
+    private const FRUIT_TRACKING = [
+        'modules.fruit_tracking' => [true, null],
+    ];
+
+    /** @var array<string, array{0: bool, 1: int|null}> */
     private const AGRI_DOCTOR = [
         'modules.agri_doctor' => [true, null],
     ];
@@ -101,6 +106,14 @@ class BillingSeeder extends Seeder
         ]);
         if ($doctor->wasRecentlyCreated) {
             $this->attach($doctor, self::AGRI_DOCTOR);
+        }
+
+        $fruit = Addon::query()->firstOrCreate(['code' => 'fruit_tracking'], [
+            'name_translations' => ['en' => 'Fruit Tracking', 'ar' => 'تتبع الثمار'],
+            'price_monthly' => 0, 'price_yearly' => 0, 'currency' => 'USD', 'sort' => 3,
+        ]);
+        if ($fruit->wasRecentlyCreated) {
+            $this->attach($fruit, self::FRUIT_TRACKING);
         }
     }
 

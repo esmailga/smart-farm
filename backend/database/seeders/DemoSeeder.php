@@ -64,7 +64,7 @@ class DemoSeeder extends Seeder
         $farm->users()->syncWithoutDetaching([$doctor->id => ['id' => (string) Str::uuid7()]]);
     }
 
-    /** Basic package with the Agricultural doctor add-on, so every module can be tried. */
+    /** Basic package with the Agricultural doctor and Fruit tracking add-ons, so every module can be tried. */
     private function subscribe(Farm $farm): void
     {
         if (Subscription::query()->withoutGlobalScopes()->where('farm_id', $farm->id)->exists()) {
@@ -78,7 +78,9 @@ class DemoSeeder extends Seeder
             'starts_at' => now()->startOfDay(),
             'ends_at' => now()->addYear(),
         ]);
-        $subscription->addons()->attach(Addon::query()->where('code', 'agri_doctor')->value('id'), ['id' => (string) Str::uuid7()]);
+        foreach (['agri_doctor', 'fruit_tracking'] as $addon) {
+            $subscription->addons()->attach(Addon::query()->where('code', $addon)->value('id'), ['id' => (string) Str::uuid7()]);
+        }
     }
 
     /** A field with two blocks near Sana'a; the first block is planted as an orchard grid. */

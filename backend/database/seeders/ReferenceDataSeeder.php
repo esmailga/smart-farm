@@ -55,6 +55,9 @@ class ReferenceDataSeeder extends Seeder
         'maad' => ['area', "Ma'ad", 'المعاد', "ma'ad", 'معاد', '4444'],
         'maad_tihami' => ['area', "Ma'ad Tihami (Tihama & west coast)", 'المعاد التهامي', "ma'ad tihami", 'معاد تهامي', '4355.12'],
         'maad_jizani' => ['area', "Ma'ad Jizani", 'المعاد الجيزاني', "ma'ad jizani", 'معاد جيزاني', '3600'],
+        // ربطة قات: a qat bundle. Weights vary from about 25 g to 750 g by area and sort,
+        // so each organization or farm sets its own; 0.5 kg is a common size.
+        'qat_bundle' => ['mass', 'Qat bundle (rabta)', 'ربطة قات', 'bundle', 'ربطة', '0.5'],
     ];
 
     public function run(): void
