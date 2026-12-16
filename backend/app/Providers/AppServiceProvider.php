@@ -36,6 +36,8 @@ use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Fertilization\Models\FertilizerApplication;
 use App\Domains\Fertilization\Policies\FertilizationPlanPolicy;
 use App\Domains\Fertilization\Policies\FertilizerApplicationPolicy;
+use App\Domains\Harvest\Models\Fruit;
+use App\Domains\Harvest\Policies\FruitPolicy;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Models\HealthCondition;
 use App\Domains\Health\Models\Symptom;
@@ -59,6 +61,7 @@ use App\Domains\Reference\Policies\UnitOverridePolicy;
 use App\Domains\Reference\Services\UnitConverter;
 use App\Domains\Reports\Reports\FarmOverviewReport;
 use App\Domains\Reports\Reports\HarvestSummaryReport;
+use App\Domains\Reports\Reports\YieldReport;
 use App\Domains\Reports\Services\ReportRegistry;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Policies\TaskPolicy;
@@ -91,6 +94,7 @@ class AppServiceProvider extends ServiceProvider
             $registry = new ReportRegistry;
             $registry->register(FarmOverviewReport::class);
             $registry->register(HarvestSummaryReport::class);
+            $registry->register(YieldReport::class);
 
             return $registry;
         });
@@ -126,6 +130,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(InventoryItem::class, InventoryItemPolicy::class);
         Gate::policy(StockMovement::class, StockMovementPolicy::class);
         Gate::policy(Harvest::class, HarvestPolicy::class);
+        Gate::policy(Fruit::class, FruitPolicy::class);
         Gate::policy(Symptom::class, KnowledgeItemPolicy::class);
         Gate::policy(HealthCondition::class, KnowledgeItemPolicy::class);
         Gate::policy(HealthCase::class, HealthCasePolicy::class);

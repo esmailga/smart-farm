@@ -10,6 +10,7 @@ use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\PlantNote;
 use App\Domains\Fertilization\Models\FertilizerApplicationArea;
+use App\Domains\Harvest\Models\FruitCount;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\HarvestLot;
 use App\Models\User;
@@ -46,6 +47,7 @@ class PlantTimeline
             ->concat($this->stages($plant))
             ->concat($this->harvests($plant, $units, $crops))
             ->concat($this->fertilizer($plant, $units))
+            ->concat($this->fruitCounts($plant))
             ->concat($this->notes($plant));
 
         return $entries
@@ -133,7 +135,7 @@ class PlantTimeline
     private function harvests(Plant $plant, Collection $units, Collection $crops): Collection
     {
         $ancestors = $this->ancestors($plant->land_unit_id);
-        $harvests = Harvest::query()->withoutGlobalScopes()->whereNull('deleted_at')
+        $harvests = Harvest::query()->withoutGlobalScopes()->whereNull('deleted_at')->whereNull('cancelled_at')
             ->where(function ($q) use ($plant, $ancestors) {
                 $q->whereIn('id', DB::table('harvest_plants')->where('plant_id', $plant->id)->select('harvest_id'));
                 if ($ancestors !== [] && $plant->crop_id) {
@@ -157,6 +159,28 @@ class PlantTimeline
                 'code' => $lot->code, 'grade' => $lot->grade?->name, 'quantity' => (float) $lot->quantity, 'unit' => $lot->unit,
             ])->values()->all(),
             'body' => $h->notes,
+        ]);
+    }
+
+    /** Fruit counted on this plant, alone or as one of the sample plants of an area count. */
+    private function fruitCounts(Plant $plant): Collection
+    {
+        $own = FruitCount::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('plant_id', $plant->id)->with('creator')->get();
+        $sampled = FruitCount::query()->withoutGlobalScopes()->whereNull('deleted_at')
+            ->join('fruit_count_samples as s', 's.fruit_count_id', '=', 'fruit_counts.id')->where('s.plant_id', $plant->id)
+            ->select('fruit_counts.*', 's.count as plant_count')->with('creator')->get();
+
+        return $own->concat($sampled)->map(fn (FruitCount $c) => [
+            'id' => 'fruit-'.$c->id,
+            'type' => 'fruit_count',
+            'date' => $c->counted_on->toDateString(),
+            'at' => $c->created_at?->toIso8601String() ?? '',
+            'by' => $c->creator?->name,
+            'stage' => $c->stage->getLabel(),
+            'method' => $c->method->getLabel(),
+            'count' => (int) (array_key_exists('plant_count', $c->getAttributes()) ? $c->getAttributes()['plant_count'] : $c->count),
+            'sampled' => $c->plant_id === null,
+            'body' => $c->notes,
         ]);
     }
 

@@ -10,7 +10,11 @@ return [
     'harvest' => [
         'summary' => [
             'title' => 'Harvest summary',
-            'description' => 'Harvested quantity per crop and grade. Breakdown by variety with the Advanced Analytics add-on.',
+            'description' => 'Harvested quantity per crop, grade and variety.',
+        ],
+        'yield' => [
+            'title' => 'Yield',
+            'description' => 'Yield by area, crop, variety and season, against what the harvest plans expected. Per tree and per hectare with the Advanced Analytics add-on.',
         ],
     ],
     'errors' => [

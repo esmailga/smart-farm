@@ -14,6 +14,7 @@ use App\Domains\Farms\Services\PlantPlacement;
 use App\Domains\Farms\Services\PlantTimeline;
 use App\Domains\Farms\Services\QrCodes;
 use App\Domains\Farms\Services\TagCodeGenerator;
+use App\Domains\Harvest\Models\Fruit;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Services\SafetyIntervals;
 use App\Domains\Tenancy\Models\Organization;
@@ -52,7 +53,9 @@ class PlantController extends Controller
             'plant' => [...$this->presenter->plant($plant), 'safety' => self::safety($farm, $plant)],
             'qrSvg' => app(QrCodes::class)->svg($plant->tagUrl()),
             'timeline' => app(PlantTimeline::class)->for($plant),
+            'fruit' => Gate::allows('viewFruit', [Fruit::class, $farm]) ? FruitController::plantData($farm, $plant) : null,
             'can' => [
+                'fruit' => Gate::allows('recordFruit', [Fruit::class, $farm]),
                 'edit' => Gate::allows('update', $plant),
                 'note' => Gate::allows('create', [PlantNote::class, $farm]),
                 'report' => Gate::allows('report', [HealthCase::class, $farm]),

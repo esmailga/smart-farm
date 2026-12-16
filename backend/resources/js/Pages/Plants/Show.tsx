@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PlantDetails from '../../Components/map/PlantDetails';
+import PlantFruit, { type PlantFruitData } from '../../Components/plant/PlantFruit';
 import PlantTimeline from '../../Components/plant/PlantTimeline';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDateTime } from '../../lib/format';
@@ -12,15 +13,17 @@ interface Props {
     plant: Plant;
     qrSvg: string;
     timeline: TimelineEntry[];
-    can: { edit: boolean; note: boolean; report: boolean };
+    fruit: PlantFruitData | null;
+    can: { edit: boolean; note: boolean; report: boolean; fruit: boolean };
     urls: { notes: string; timeline: string; report: string };
     limits: { photos: number; photo_mb: number };
 }
 
 /** The plant card: what a scanned tag opens, with the plant's full history. */
-export default function PlantShow({ farm, plant, qrSvg, timeline, can, urls, limits }: Props) {
+export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, can, urls, limits }: Props) {
     const { t, locale } = useTranslation();
     const [entries, setEntries] = useState(timeline);
+    useEffect(() => setEntries(timeline), [timeline]);
 
     return (
         <AppLayout title={t('plant.card_title', { tag: plant.tag_code })}>
@@ -52,6 +55,7 @@ export default function PlantShow({ farm, plant, qrSvg, timeline, can, urls, lim
                     <p className="mt-4 text-xs text-stone-500">
                         {plant.updated_at && t('plant.updated_at', { date: formatDateTime(plant.updated_at, locale) })}
                     </p>
+                    {fruit && <PlantFruit plantId={plant.id} tag={plant.tag_code} data={fruit} canRecord={can.fruit} />}
                     <PlantTimeline entries={entries} canNote={can.note} notesUrl={urls.notes} maxPhotos={limits.photos} maxPhotoMb={limits.photo_mb} onChange={setEntries} />
                 </section>
 

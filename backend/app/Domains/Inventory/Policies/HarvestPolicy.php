@@ -39,6 +39,33 @@ class HarvestPolicy
             && $this->access->canAccessFarm($user, $farm);
     }
 
+    /** Plan harvests and send harvest tasks to picking crews. */
+    public function plan(User $user, Farm $farm): bool
+    {
+        return $this->allowed($user, $farm, Permission::HarvestsPlan);
+    }
+
+    /** Cancel a harvest logged by mistake, or correct a lot's weight. */
+    public function correct(User $user, Farm $farm): bool
+    {
+        return $this->allowed($user, $farm, Permission::HarvestsCorrect);
+    }
+
+    /** Sell, spoil or use a lot from its page: whoever manages the farm's stock. */
+    public function moveLot(User $user, Farm $farm): bool
+    {
+        return $this->allowed($user, $farm, Permission::InventoryManage);
+    }
+
+    private function allowed(User $user, Farm $farm, Permission $permission): bool
+    {
+        $organization = Organization::query()->find($farm->organization_id);
+
+        return $organization !== null
+            && $this->access->can($user, $organization, $permission)
+            && $this->access->canAccessFarm($user, $farm);
+    }
+
     public function view(User $user, Harvest $harvest): bool
     {
         $farm = Farm::query()->withoutGlobalScopes()->find($harvest->farm_id);

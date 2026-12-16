@@ -30,6 +30,9 @@ enum Permission: string implements HasLabel
     case InventoryManage = 'inventory.manage';
     case HarvestsRecord = 'harvests.record';
     case HarvestsOverridePhi = 'harvests.override_phi';
+    case HarvestsPlan = 'harvests.plan';
+    case HarvestsCorrect = 'harvests.correct';
+    case FruitRecord = 'fruit.record';
     case EquipmentView = 'equipment.view';
     case EquipmentManage = 'equipment.manage';
     case EquipmentLog = 'equipment.log';

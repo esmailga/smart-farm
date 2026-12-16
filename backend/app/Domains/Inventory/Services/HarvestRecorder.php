@@ -2,6 +2,7 @@
 
 namespace App\Domains\Inventory\Services;
 
+use App\Domains\Catalogue\Enums\HarvestPart;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
@@ -9,6 +10,9 @@ use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Farms\Services\LandUnitHierarchy;
+use App\Domains\Harvest\Enums\HarvestPlanStatus;
+use App\Domains\Harvest\Models\HarvestPlan;
+use App\Domains\Harvest\Services\HarvestPlanner;
 use App\Domains\Health\Services\SafetyIntervals;
 use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Inventory\Enums\MovementType;
@@ -43,8 +47,10 @@ class HarvestRecorder
 
     /**
      * @param  array{harvested_on: string, crop_id?: string|null, crop_variety_id?: string|null, land_unit_id?: string|null,
-     *     plant_ids?: list<string>, notes?: string|null, phi_override_reason?: string|null,
-     *     lots: list<array{harvest_grade_id?: string|null, quantity: string|int|float, unit: string, warehouse_id: string}>}  $data
+     *     plant_ids?: list<string>, notes?: string|null, phi_override_reason?: string|null, harvest_plan_id?: string|null,
+     *     flush_trigger?: string|null,
+     *     lots: list<array{harvest_grade_id?: string|null, quantity: string|int|float, unit: string, warehouse_id: string,
+     *         sold_to?: string|null, sale_price?: string|int|float|null}>}  $data
      */
     public function record(Farm $farm, array $data): Harvest
     {
@@ -75,13 +81,25 @@ class HarvestRecorder
         }
 
         $harvestedOn = Carbon::parse($data['harvested_on']);
+        $plan = null;
+        if (! empty($data['harvest_plan_id'])) {
+            $plan = HarvestPlan::query()->where('farm_id', $farm->id)->where('status', HarvestPlanStatus::Planned)->find($data['harvest_plan_id']);
+            if ($plan === null) {
+                throw ValidationException::withMessages(['harvest_plan_id' => __('messages.harvest_plan_not_open')]);
+            }
+        }
         $override = $this->checkPreHarvestInterval($farm, $plantIds, $unit, $harvestedOn, $data['phi_override_reason'] ?? null);
 
-        return DB::transaction(function () use ($farm, $data, $plantIds, $unit, $selection, $warehouses, $harvestedOn, $override): Harvest {
+        return DB::transaction(function () use ($farm, $data, $plantIds, $unit, $selection, $warehouses, $harvestedOn, $override, $plan): Harvest {
+            $landUnitId = $unit?->id ?? $this->commonUnit($plantIds);
+            $leaf = Crop::query()->withoutGlobalScopes()->whereKey($selection['crop_id'])->value('harvest_part') === HarvestPart::Leaf;
             $harvest = Harvest::query()->create([
                 'farm_id' => $farm->id,
-                'land_unit_id' => $unit?->id ?? $this->commonUnit($plantIds),
+                'land_unit_id' => $landUnitId,
                 'season_id' => Season::forFarmOn($farm, $harvestedOn)?->id,
+                'harvest_plan_id' => $plan?->id,
+                'cut_number' => $leaf ? $this->nextCut($farm, $landUnitId, $selection['crop_id'], $harvestedOn) : null,
+                'flush_trigger' => $leaf ? ($data['flush_trigger'] ?? null) : null,
                 'crop_id' => $selection['crop_id'],
                 'crop_variety_id' => $selection['crop_variety_id'],
                 'harvested_on' => $harvestedOn->toDateString(),
@@ -121,6 +139,24 @@ class HarvestRecorder
                 ], "lots.{$i}.quantity");
 
                 $lot->update(['stock_movement_id' => $movement->id]);
+
+                // Sold straight from the field (qat goes to the trader the same morning).
+                if (! empty($lotData['sold_to'])) {
+                    $this->ledger->record($warehouse, $item, MovementType::Sale, [
+                        'quantity' => $lotData['quantity'],
+                        'unit' => $lotData['unit'],
+                        'occurred_at' => $harvestedOn->copy()->setTimeFrom(now()),
+                        'farm_id' => $farm->id,
+                        'counterparty' => mb_substr((string) $lotData['sold_to'], 0, 255),
+                        'total_price' => $lotData['sale_price'] ?? null,
+                        'reference' => $lot->code,
+                        'harvest_lot_id' => $lot->id,
+                    ], "lots.{$i}.quantity");
+                }
+            }
+
+            if ($plan !== null) {
+                app(HarvestPlanner::class)->fulfil($plan, $harvest, auth()->user());
             }
 
             return $harvest->load('lots');
@@ -224,6 +260,14 @@ class HarvestRecorder
     private function plantsIn(?LandUnit $unit, string $cropId): int
     {
         return $unit ? Plant::query()->whereIn('land_unit_id', $this->hierarchy->descendantIds($unit))->where('crop_id', $cropId)->count() : 0;
+    }
+
+    /** Leaf crops (qat): which cut of the year this is for the area. */
+    private function nextCut(Farm $farm, ?string $landUnitId, string $cropId, Carbon $day): int
+    {
+        return Harvest::query()->where('farm_id', $farm->id)->whereNull('cancelled_at')->where('crop_id', $cropId)
+            ->when($landUnitId, fn ($q) => $q->where('land_unit_id', $landUnitId), fn ($q) => $q->whereNull('land_unit_id'))
+            ->whereYear('harvested_on', $day->year)->where('harvested_on', '<=', $day->toDateString())->count() + 1;
     }
 
     private function lotCode(string $organizationId, Carbon $date): string
