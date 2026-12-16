@@ -3,7 +3,6 @@
 namespace Tests\Feature\Inventory;
 
 use App\Domains\Access\Enums\Role;
-use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Catalogue\Models\CropVariety;
 use App\Domains\Farms\Models\Farm;
@@ -237,7 +236,7 @@ class InventoryTest extends TestCase
 
     #[Test]
     #[DataProvider('locales')]
-    public function the_harvest_page_totals_by_crop_and_shows_varieties_only_with_the_add_on(string $locale): void
+    public function the_harvest_page_totals_by_crop_grade_and_variety(string $locale): void
     {
         $this->actingAs($this->owner);
         $plant = $this->postJson("/farms/{$this->farm->id}/plants", [
@@ -245,18 +244,13 @@ class InventoryTest extends TestCase
         ])->json('plant.id');
         $this->postJson("/farms/{$this->farm->id}/harvests", ['harvested_on' => now()->toDateString(), 'plant_ids' => [$plant], 'lots' => [['quantity' => 3, 'unit' => 't', 'warehouse_id' => $this->store->id]]])->assertCreated();
 
+        // Phase 4: harvest by variety is part of the standard reports.
         $page = $this->get("/farms/{$this->farm->id}/harvests?lang={$locale}")->assertOk();
         $this->assertStringContainsString("lang=\"{$locale}\"", $page->getContent());
         $props = $page->viewData('page')['props'];
-        $this->assertFalse($props['summary']['by_variety']);
+        $this->assertTrue($props['summary']['by_variety']);
         $this->assertEquals(3000, $props['summary']['crops'][0]['kg']);
         $this->assertSame('grape', $props['summary']['crops'][0]['code']);
-        $this->assertSame([], $props['summary']['crops'][0]['varieties']);
-
-        $this->subscribe($this->farm, 'basic', ['advanced_analytics']);
-        app(Entitlements::class)->flush();
-        $props = $this->get("/farms/{$this->farm->id}/harvests")->viewData('page')['props'];
-        $this->assertTrue($props['summary']['by_variety']);
         $this->assertSame($this->variety('grape', 'raziqi')->getTranslation('name', $locale), $props['summary']['crops'][0]['varieties'][0]['variety']);
     }
 
