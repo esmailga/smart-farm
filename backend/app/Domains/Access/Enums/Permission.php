@@ -40,6 +40,8 @@ enum Permission: string implements HasLabel
     case FertilizationManage = 'fertilization.manage';
     case FertilizationApprove = 'fertilization.approve';
     case FertilizationApply = 'fertilization.apply';
+    case IrrigationManage = 'irrigation.manage';
+    case IrrigationRecord = 'irrigation.record';
     case KnowledgeBaseManage = 'knowledge_base.manage';
     case SymptomCheckerUse = 'symptom_checker.use';
 

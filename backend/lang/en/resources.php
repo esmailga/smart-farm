@@ -85,6 +85,10 @@ return [
         'singular' => 'Fertilization plan',
         'plural' => 'Fertilization plans',
     ],
+    'irrigation_plan' => [
+        'singular' => 'Irrigation plan',
+        'plural' => 'Irrigation plans',
+    ],
     'fertilizer_application' => [
         'singular' => 'Fertilizer application',
         'plural' => 'Fertilizer applications',

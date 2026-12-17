@@ -16,6 +16,9 @@ use App\Domains\Health\Models\PrescriptionApplication;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Irrigation\Enums\AssetCondition;
 use App\Domains\Irrigation\Models\IrrigationAsset;
+use App\Domains\Irrigation\Models\IrrigationPlanLine;
+use App\Domains\Irrigation\Models\Watering;
+use App\Domains\Irrigation\Services\IrrigationSchedule;
 use App\Domains\Tasks\Models\Task;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -38,7 +41,7 @@ class FieldHistory
 
     public const MONTHS = 12;
 
-    public function __construct(private readonly KnowledgeBase $knowledge) {}
+    public function __construct(private readonly KnowledgeBase $knowledge, private readonly IrrigationSchedule $schedule) {}
 
     /**
      * @return array<string, array{count: int, entries: list<array<string, mixed>>}>
@@ -95,7 +98,9 @@ class FieldHistory
     private function scope(Farm $farm, array $plantIds, array $treeIds, array $units, array $below, array $cropIds, ?HealthCase $case, ?CarbonImmutable $since): array
     {
         $plantUnits = $plantIds === [] ? [] : DB::table('plants')->whereIn('id', $plantIds)->whereNotNull('land_unit_id')->distinct()->pluck('land_unit_id')->all();
-        $above = $this->ancestors(array_values(array_unique([...$units, ...$plantUnits])));
+        $base = array_values(array_unique([...$units, ...$plantUnits]));
+        $above = $this->ancestors($base);
+        $varieties = $treeIds === [] ? collect() : DB::table('plants')->whereIn('id', $treeIds)->pluck('crop_variety_id')->unique();
 
         return [
             'farm' => $farm,
@@ -106,7 +111,26 @@ class FieldHistory
             'cropIds' => array_values(array_unique(array_filter($cropIds))),
             'names' => LandUnit::query()->withoutGlobalScopes()->withTrashed()->where('farm_id', $farm->id)->pluck('name', 'id'),
             'case' => $case,
+            // For the irrigation plan: the area (smallest first, then the areas above it) and the trees' variety.
+            'path' => $this->commonAncestors($base),
+            'varietyId' => $varieties->count() === 1 ? $varieties->first() : null,
+            'today' => CarbonImmutable::now($farm->timezone)->startOfDay(),
         ];
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<string> the areas (and the areas above them) shared by all of them, smallest first
+     */
+    private function commonAncestors(array $ids): array
+    {
+        $sets = array_map(fn (string $id) => $this->schedule->path([$id]), $ids);
+
+        return match (count($sets)) {
+            0 => [],
+            1 => $sets[0],
+            default => array_values(array_intersect(...$sets)),
+        };
     }
 
     /** Fertilizer given to the area (or an area above or inside it) or the whole farm, for the case's crop. */
@@ -134,28 +158,94 @@ class FieldHistory
             ]);
     }
 
-    /** The irrigation equipment that serves the area: wells, pumps, tanks and lines. */
+    /**
+     * The irrigation plan in effect (with the last watering and whether one is late), the
+     * waterings recorded (flagging gaps longer than the plan allows), and the equipment that
+     * serves the area.
+     */
     private function irrigation(array $s): Collection
     {
-        if ($s['units'] === []) {
-            return collect();
+        $entries = collect();
+        $line = null;
+        $cropId = count($s['cropIds']) === 1 ? $s['cropIds'][0] : null;
+        if ($cropId) {
+            $plan = $this->schedule->planFor($s['farm'], $cropId, $s['varietyId'], $s['path'], $s['today']);
+            if ($plan) {
+                $planted = $s['treeIds'] === [] ? collect() : DB::table('plants')->whereIn('id', $s['treeIds'])->whereNotNull('planted_at')->pluck('planted_at');
+                $line = $this->schedule->lineFor($plan, $s['farm'], $planted, $s['today']);
+                $last = $this->schedule->lastWatering($s['farm'], $s['units'], $s['treeIds'], $s['today']);
+                $due = $line ? $this->schedule->due($line, $last, $s['today']) : null;
+                $entries->push([
+                    'date' => '9999-12-31',
+                    'at' => null,
+                    'kind' => 'plan',
+                    'title' => __('history.plan_in_effect', ['name' => $plan->name]),
+                    'details' => array_values(array_filter([
+                        $line?->stage?->name,
+                        $line?->summary(),
+                        $last ? __('history.last_watered', ['date' => $last->watered_on->toDateString()]) : __('history.never_watered'),
+                        $due && $due['late_days'] === 0 ? __('history.next_due', ['date' => $due['due']->toDateString()]) : null,
+                        $due && $due['late_days'] > 0 ? __('history.late', ['days' => $due['late_days']]) : null,
+                    ])),
+                    'area' => $plan->landUnit?->name ?? __('history.whole_farm'),
+                    'by' => null,
+                    'body' => $line?->notes,
+                    'warning' => $due !== null && $due['late_days'] > 0,
+                ]);
+            } else {
+                $entries->push(['date' => '9999-12-31', 'at' => null, 'kind' => 'plan', 'title' => __('history.no_plan'), 'details' => [],
+                    'area' => null, 'by' => null, 'body' => null, 'warning' => false]);
+            }
         }
 
-        return IrrigationAsset::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('farm_id', $s['farm']->id)
-            ->whereHas('landUnits', fn ($q) => $q->withoutGlobalScopes()->whereIn('land_units.id', $s['units']))
-            ->with(['landUnits' => fn ($q) => $q->withoutGlobalScopes()])
-            ->get()
-            ->map(fn (IrrigationAsset $asset) => [
-                'date' => $asset->updated_at?->toDateString() ?? '',
-                'at' => null,
-                'kind' => 'equipment',
-                'title' => $asset->name,
-                'details' => array_values(array_filter([$asset->type->getLabel(), $asset->condition->getLabel()])),
-                'area' => $asset->landUnits->whereIn('id', $s['units'])->pluck('name')->implode('، '),
-                'by' => null,
-                'body' => null,
-                'warning' => $asset->condition !== AssetCondition::Working,
+        $waterings = $this->schedule->waterings($s['farm'], $s['units'], $s['treeIds'])
+            ->when($s['since'], fn ($q, $since) => $q->whereDate('watered_on', '>=', $since))
+            ->with(['source', 'creator', 'line'])->orderBy('watered_on')->get();
+        $previous = null;
+        foreach ($waterings as $w) {
+            /** @var Watering $w */
+            $every = ($w->line instanceof IrrigationPlanLine ? $w->line->every_days : null) ?? $line?->every_days;
+            $gap = $previous ? (int) $previous->watered_on->diffInDays($w->watered_on) : null;
+            $late = $every && $gap !== null && $gap > $every;
+            $entries->push([
+                'key' => $w->id,
+                'date' => $w->watered_on->toDateString(),
+                'at' => $w->created_at?->toIso8601String(),
+                'title' => $w->method->getLabel(),
+                'details' => array_values(array_filter([
+                    $w->hours !== null ? __('history.hours', ['hours' => $this->number((float) $w->hours)]) : null,
+                    $w->litres !== null ? __('history.litres', ['litres' => $this->number((float) $w->litres)]) : null,
+                    $w->source?->name,
+                    $w->plant_count > 0 ? __('history.trees', ['count' => $w->plant_count]) : null,
+                    $late ? __('history.gap', ['days' => $gap, 'every' => $every]) : null,
+                ])),
+                'area' => $w->land_unit_id ? ($s['names'][$w->land_unit_id] ?? null) : ($w->plant_count === 0 ? __('history.whole_farm') : null),
+                'by' => $w->creator?->name,
+                'body' => $w->notes,
+                'warning' => $late,
             ]);
+            $previous = $w;
+        }
+
+        if ($s['units'] !== []) {
+            IrrigationAsset::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('farm_id', $s['farm']->id)
+                ->whereHas('landUnits', fn ($q) => $q->withoutGlobalScopes()->whereIn('land_units.id', $s['units']))
+                ->with(['landUnits' => fn ($q) => $q->withoutGlobalScopes()])
+                ->get()
+                ->each(fn (IrrigationAsset $asset) => $entries->push([
+                    'date' => '0000-00-00',
+                    'at' => null,
+                    'kind' => 'equipment',
+                    'title' => $asset->name,
+                    'details' => array_values(array_filter([$asset->type->getLabel(), $asset->condition->getLabel()])),
+                    'area' => $asset->landUnits->whereIn('id', $s['units'])->pluck('name')->implode('، '),
+                    'by' => null,
+                    'body' => null,
+                    'warning' => $asset->condition !== AssetCondition::Working,
+                ]));
+        }
+
+        return $entries;
     }
 
     /** Earlier health cases on the same trees or area, with their diagnosis and the treatments given. */

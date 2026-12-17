@@ -79,7 +79,7 @@ export default function TaskList({ tasks, busyId, onAdd, onComplete, onDelete, o
                                             onClick={() => onComplete(task)}
                                             className="rounded bg-green-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-green-800 disabled:opacity-50"
                                         >
-                                            {task.kind === 'fertilizer' ? t('tasks.record_fertilizer') : t('tasks.mark_done')}
+                                            {task.kind === 'fertilizer' ? t('tasks.record_fertilizer') : task.kind === 'irrigation' ? t('tasks.record_watering') : t('tasks.mark_done')}
                                         </button>
                                     )}
                                     {task.can_delete && (

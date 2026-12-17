@@ -7,13 +7,13 @@
     @if ($history['entries'] === [])
         <p style="color: var(--gray-500); font-size: .875rem;">{{ __("history.empty.{$category}") }}</p>
     @else
-        @if ($category === 'irrigation')
-            <p style="font-size: .875rem; font-weight: 500; margin-bottom: .5rem;">{{ __('history.equipment') }}</p>
-        @endif
         <ul style="font-size: .875rem;">
             @foreach ($history['entries'] as $entry)
-                <li style="display: flex; gap: 1rem; padding: .5rem 0; {{ $loop->last ? '' : 'border-bottom: 1px solid var(--gray-100);' }}">
-                    @if (($entry['kind'] ?? null) !== 'equipment')
+                @if (($entry['kind'] ?? null) === 'equipment' && ($history['entries'][$loop->index - 1]['kind'] ?? null) !== 'equipment')
+                    <li style="padding: .75rem 0 .25rem; font-weight: 500;">{{ __('history.equipment') }}</li>
+                @endif
+                <li style="display: flex; gap: 1rem; padding: .5rem 0; {{ ($entry['kind'] ?? null) === 'plan' ? 'background: var(--gray-50); padding-inline: .75rem; border-radius: .5rem;' : '' }} {{ $loop->last ? '' : 'border-bottom: 1px solid var(--gray-100);' }}">
+                    @if (! in_array($entry['kind'] ?? null, ['equipment', 'plan'], true))
                         <span style="width: 6rem; flex-shrink: 0; color: var(--gray-500); font-variant-numeric: tabular-nums;" dir="ltr">{{ $entry['date'] }}</span>
                     @endif
                     <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .125rem;">

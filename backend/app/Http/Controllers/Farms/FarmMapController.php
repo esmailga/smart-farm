@@ -17,6 +17,7 @@ use App\Domains\Harvest\Models\Fruit;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\Warehouse;
+use App\Domains\Irrigation\Models\Watering;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
@@ -55,6 +56,7 @@ class FarmMapController extends Controller
                 'max_batch' => PlantPlacement::MAX_BATCH,
                 'harvest' => HarvestController::options($farm),
                 'fertilizer' => FertilizerApplicationController::options($farm),
+                'irrigation' => WateringController::options($farm),
                 'task_workers' => Gate::allows('manageFarm', [Task::class, $farm])
                     ? app(TaskBoard::class)->workers($farm)->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all() : [],
                 'pumps' => Equipment::query()->forFarm($farm->id)->orderBy('name')->get(['id', 'name'])
@@ -75,6 +77,7 @@ class FarmMapController extends Controller
                 'cases' => Gate::allows('report', [HealthCase::class, $farm]) || Gate::allows('viewAll', [HealthCase::class, $farm]),
                 'stages' => Gate::allows('record', [StageObservation::class, $farm]),
                 'fertilizer' => Gate::allows('record', [FertilizerApplication::class, $farm]),
+                'irrigation' => Gate::allows('record', [Watering::class, $farm]),
                 'tasks_manage' => Gate::allows('manageFarm', [Task::class, $farm]),
                 'tasks_own' => Gate::allows('createOwn', [Task::class, $farm]),
                 'fruit' => Gate::allows('recordFruit', [Fruit::class, $farm]),
@@ -94,6 +97,7 @@ class FarmMapController extends Controller
                 'irrigation_assets' => route('farms.irrigation-assets.store', $farm),
                 'stage_observations' => route('farms.stage-observations.store', $farm),
                 'fertilizer_applications' => route('farms.fertilizer-applications.store', $farm),
+                'waterings' => route('farms.waterings.store', $farm),
                 'tasks' => route('farms.tasks.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
                 'weather' => route('farms.weather', $farm),

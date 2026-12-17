@@ -156,4 +156,8 @@ return [
     'billing_paid_on_future' => 'The payment date cannot be in the future.',
     'billing_payment_reviewed' => 'This payment was already reviewed.',
     'member_limit_reached' => 'The package of :farm allows :limit people on the farm.',
+    'watering_plan_not_on_farm' => 'This irrigation plan is not on this farm.',
+    'watering_source_not_on_farm' => 'This water source is not on this farm.',
+    'task_watering_title' => 'Water :area',
+    'task_watering_farm_title' => 'Watering: :plan',
 ];

@@ -13,6 +13,8 @@ use App\Domains\Farms\Models\Season;
 use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Fertilization\Models\FertilizationPlanLine;
 use App\Domains\Fertilization\Models\FertilizerApplication;
+use App\Domains\Irrigation\Models\IrrigationPlan;
+use App\Domains\Irrigation\Services\IrrigationSchedule;
 use App\Domains\Tasks\Enums\TaskKind;
 use App\Domains\Tasks\Enums\TaskSource;
 use App\Domains\Tasks\Enums\TaskStatus;
@@ -30,8 +32,8 @@ use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Creates tasks (by hand, by workers for themselves, from fertilization plans and from
- * equipment service reminders), assigns workers and records each worker's part as done.
+ * Creates tasks (by hand, by workers for themselves, from fertilization and irrigation plans
+ * and from equipment service reminders), assigns workers and records each worker's part as done.
  */
 class TaskBoard
 {
@@ -233,6 +235,56 @@ class TaskBoard
                             $created += $task->wasRecentlyCreated ? 1 : 0;
                         }
                     }
+                }
+            });
+
+        return $created;
+    }
+
+    /**
+     * Daily: a watering task for each active irrigation plan whose watering is due, on farms
+     * that keep automatic watering tasks on. One task per plan line and due day. Returns how
+     * many were created.
+     */
+    public function createDueIrrigationTasks(?CarbonImmutable $today = null): int
+    {
+        $created = 0;
+        $schedule = app(IrrigationSchedule::class);
+        IrrigationPlan::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('is_active', true)->where('auto_tasks', true)
+            ->with(['lines.stage', 'lines.source', 'landUnit'])
+            ->chunkById(100, function ($plans) use (&$created, $schedule, $today): void {
+                foreach ($plans as $plan) {
+                    $farm = Farm::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('irrigation_tasks', true)->find($plan->farm_id);
+                    if (! $farm) {
+                        continue;
+                    }
+                    $on = $today ?? CarbonImmutable::now($farm->timezone)->startOfDay();
+                    $units = $plan->land_unit_id ? $schedule->below([$plan->land_unit_id]) : [];
+                    $planted = Plant::query()->withoutGlobalScopes()->where('farm_id', $farm->id)->where('crop_id', $plan->crop_id)
+                        ->when($units !== [], fn ($q) => $q->whereIn('land_unit_id', $units))
+                        ->whereNotNull('planted_at')->whereNull('deleted_at')->limit(5000)->pluck('planted_at');
+                    $line = $schedule->lineFor($plan, $farm, $planted, $on);
+                    if (! $line) {
+                        continue;
+                    }
+                    $path = $plan->land_unit_id ? $schedule->path([$plan->land_unit_id]) : [];
+                    $due = $schedule->due($line, $schedule->lastWatering($farm, array_values(array_unique([...$path, ...$units])), [], $on), $on);
+                    if (! $due || $due['due']->greaterThan($on)) {
+                        continue;
+                    }
+                    $key = "irrigation:{$line->id}:{$due['due']->toDateString()}";
+                    if (Task::query()->withoutGlobalScopes()->where('organization_id', $plan->organization_id)->where('source_key', $key)->exists()) {
+                        continue;
+                    }
+                    $area = $plan->landUnit?->name;
+                    $this->withLocale($this->locale($plan->organization_id), fn () => $this->create($farm, $plan->organization_id, [
+                        'title' => $area ? __('messages.task_watering_title', ['area' => $area]) : __('messages.task_watering_farm_title', ['plan' => $plan->name]),
+                        'description' => collect([$plan->name, $line->stage?->name, $line->summary(), $line->notes])->filter()->implode(' · '),
+                        'kind' => TaskKind::Irrigation,
+                        'due_on' => $due['due']->toDateString(),
+                        'land_unit_id' => $plan->land_unit_id,
+                    ], [], null, TaskSource::IrrigationPlan, $key));
+                    $created++;
                 }
             });
 

@@ -46,6 +46,10 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'irrigation' => [
+            'manage' => 'Write and change irrigation plans',
+            'record' => 'Record waterings',
+        ],
         'fruit' => [
             'record' => 'Count fruit and measure sample fruits',
         ],
@@ -210,12 +214,21 @@ return [
         'fertigation' => 'Fertigation (with irrigation)',
         'foliar' => 'Foliar spray',
     ],
+    'irrigation_method' => [
+        'drip' => 'Drip',
+        'sprinkler' => 'Sprinkler',
+        'flood' => 'Flood (basin)',
+        'tanker' => 'Water tanker',
+        'manual' => 'By hand',
+        'rain_fed' => 'Rain-fed',
+    ],
     'approval_state' => [
         'approved' => 'Approved',
         'changed' => 'Changed after approval',
         'not_approved' => 'Not approved',
     ],
     'task_kind' => [
+        'irrigation' => 'Watering',
         'general' => 'General',
         'fertilizer' => 'Fertilizer',
         'maintenance' => 'Maintenance',
@@ -229,6 +242,7 @@ return [
         'cancelled' => 'Cancelled',
     ],
     'task_source' => [
+        'irrigation_plan' => 'Irrigation plan',
         'manual' => 'Assigned',
         'worker' => 'Created by the worker',
         'fertilization_plan' => 'Fertilization plan',

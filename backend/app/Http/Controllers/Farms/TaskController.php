@@ -34,7 +34,7 @@ class TaskController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'kind' => ['nullable', Rule::enum(TaskKind::class)->only([TaskKind::General, TaskKind::Fertilizer, TaskKind::Maintenance])],
+            'kind' => ['nullable', Rule::enum(TaskKind::class)->only([TaskKind::General, TaskKind::Fertilizer, TaskKind::Maintenance, TaskKind::Irrigation])],
             'land_unit_id' => ['nullable', 'uuid'],
             'due_on' => ['nullable', 'date_format:Y-m-d'],
             'assignees' => ['nullable', 'array', 'max:200'],

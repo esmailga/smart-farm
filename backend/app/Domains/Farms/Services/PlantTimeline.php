@@ -215,13 +215,14 @@ class PlantTimeline
             ])->values();
     }
 
-    /** Health cases on the plant or its area (with the treatments given) and tasks in its area. */
+    /** Health cases on the plant or its area (with the treatments given), tasks in its area, and waterings. */
     private function fromFieldHistory(Plant $plant): Collection
     {
-        $types = ['treatments' => 'treatment', 'tasks' => 'task'];
+        $types = ['treatments' => 'treatment', 'tasks' => 'task', 'irrigation' => 'watering'];
 
         return collect($this->history->forPlant($plant, array_keys($types)))
-            ->flatMap(fn (array $category, string $key) => collect($category['entries'])->map(fn (array $entry) => [
+            // The irrigation plan and equipment are shown on the case page, not in the tree's dated history.
+            ->flatMap(fn (array $category, string $key) => collect($category['entries'])->filter(fn (array $entry) => ! isset($entry['kind']))->map(fn (array $entry) => [
                 'id' => $types[$key].'-'.$entry['key'],
                 'type' => $types[$key],
                 'date' => $entry['date'],

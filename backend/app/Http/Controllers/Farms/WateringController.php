@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers\Farms;
+
+use App\Domains\Catalogue\Services\CropCatalogue;
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\Plant;
+use App\Domains\Irrigation\Enums\IrrigationMethod;
+use App\Domains\Irrigation\Models\IrrigationAsset;
+use App\Domains\Irrigation\Models\IrrigationPlan;
+use App\Domains\Irrigation\Models\IrrigationPlanLine;
+use App\Domains\Irrigation\Models\Watering;
+use App\Domains\Irrigation\Services\IrrigationSchedule;
+use App\Domains\Irrigation\Services\WateringRecorder;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+/** Waterings recorded from the farm map (on the web and on the phone). */
+class WateringController extends Controller
+{
+    public function store(Request $request, Farm $farm, WateringRecorder $recorder): JsonResponse
+    {
+        Gate::authorize('record', [Watering::class, $farm]);
+
+        $data = $request->validate([
+            'irrigation_plan_line_id' => ['nullable', 'uuid'],
+            'land_unit_id' => ['nullable', 'uuid'],
+            'plant_ids' => ['nullable', 'array', 'max:5000'],
+            'plant_ids.*' => ['uuid'],
+            'irrigation_asset_id' => ['nullable', 'uuid'],
+            'method' => ['nullable', 'string', 'in:'.implode(',', array_column(IrrigationMethod::cases(), 'value'))],
+            'watered_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'hours' => ['nullable', 'numeric', 'min:0', 'max:240'],
+            'litres' => ['nullable', 'numeric', 'min:0', 'max:1000000000'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $watering = $recorder->record($farm, $data);
+
+        return response()->json(['watering' => ['id' => $watering->id]], 201);
+    }
+
+    /** What the map's watering dialog needs: the farm's active plans (today's line marked), methods and water sources. */
+    public static function options(Farm $farm): array
+    {
+        $crops = app(CropCatalogue::class)->byId($farm->organization_id);
+        $schedule = app(IrrigationSchedule::class);
+
+        $plans = IrrigationPlan::query()->where('farm_id', $farm->id)->where('is_active', true)
+            ->with(['lines.stage', 'lines.source', 'landUnit'])->orderBy('name')->get()
+            ->map(function (IrrigationPlan $plan) use ($farm, $crops, $schedule) {
+                $planted = Plant::query()->where('farm_id', $farm->id)->where('crop_id', $plan->crop_id)->whereNotNull('planted_at')->limit(5000)->pluck('planted_at');
+                $current = $schedule->lineFor($plan, $farm, $planted);
+
+                return [
+                    'id' => $plan->id,
+                    'name' => $plan->name,
+                    'crop' => $crops[$plan->crop_id]['name'] ?? null,
+                    'land_unit_id' => $plan->land_unit_id,
+                    'lines' => $plan->lines->map(fn (IrrigationPlanLine $line) => [
+                        'id' => $line->id,
+                        'method' => $line->method->value,
+                        'stage' => $line->stage?->name,
+                        'summary' => $line->summary(),
+                        'irrigation_asset_id' => $line->irrigation_asset_id,
+                        'hours' => $line->hours !== null ? (float) $line->hours : null,
+                        'due_now' => $current?->id === $line->id,
+                    ])->values()->all(),
+                ];
+            })->values()->all();
+
+        return [
+            'plans' => $plans,
+            'methods' => array_map(fn (IrrigationMethod $m) => ['value' => $m->value, 'label' => $m->getLabel()], IrrigationMethod::cases()),
+            'sources' => IrrigationAsset::query()->where('farm_id', $farm->id)->whereIn('type', ['well', 'pump', 'tank'])->orderBy('name')->get()
+                ->map(fn (IrrigationAsset $a) => ['value' => $a->id, 'label' => $a->name])->all(),
+        ];
+    }
+}

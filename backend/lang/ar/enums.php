@@ -46,6 +46,10 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'irrigation' => [
+            'manage' => 'كتابة وتعديل خطط الري',
+            'record' => 'تسجيل عمليات الري',
+        ],
         'fruit' => [
             'record' => 'عدّ الثمار وقياس ثمار العينة',
         ],
@@ -210,12 +214,21 @@ return [
         'fertigation' => 'مع مياه الري',
         'foliar' => 'رش ورقي',
     ],
+    'irrigation_method' => [
+        'drip' => 'تنقيط',
+        'sprinkler' => 'رش',
+        'flood' => 'غمر (أحواض)',
+        'tanker' => 'وايت ماء',
+        'manual' => 'يدوي',
+        'rain_fed' => 'على المطر',
+    ],
     'approval_state' => [
         'approved' => 'معتمدة',
         'changed' => 'عُدلت بعد الاعتماد',
         'not_approved' => 'غير معتمدة',
     ],
     'task_kind' => [
+        'irrigation' => 'ري',
         'general' => 'عام',
         'fertilizer' => 'تسميد',
         'maintenance' => 'صيانة',
@@ -229,6 +242,7 @@ return [
         'cancelled' => 'ملغاة',
     ],
     'task_source' => [
+        'irrigation_plan' => 'خطة الري',
         'manual' => 'مُسندة',
         'worker' => 'أنشأها العامل',
         'fertilization_plan' => 'خطة التسميد',

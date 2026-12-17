@@ -45,4 +45,5 @@ return [
     'add_member' => 'إضافة عضو',
     'reject' => 'رفض',
     'save' => 'حفظ',
+    'watering_task_settings' => 'مهام الري',
 ];

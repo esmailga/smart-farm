@@ -4,6 +4,7 @@ import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/Farm
 import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
 import FertilizerDialog from '../../Components/map/FertilizerDialog';
+import WateringDialog from '../../Components/map/WateringDialog';
 import TaskForm from '../../Components/map/TaskForm';
 import TaskList from '../../Components/map/TaskList';
 import HarvestDialog from '../../Components/map/HarvestDialog';
@@ -39,8 +40,8 @@ interface Props {
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
-    can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'health_layer' | 'fruit_counts' | 'weather' | 'outline' | 'outline_import', string> & { warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
+    can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'weather' | 'outline' | 'outline_import', string> & { warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -115,6 +116,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     // Crop given to each plant added by clicking on the map.
     const [newPlantCrop, setNewPlantCrop] = useState<CropSelection>(EMPTY_CROP);
     const [fertilizer, setFertilizer] = useState<{ landUnitId: string | null; lineId?: string | null; taskId?: string } | null>(null);
+    const [watering, setWatering] = useState<{ landUnitId: string | null; taskId?: string } | null>(null);
     const [tasks, setTasks] = useState<MapTask[]>(initialTasks);
     const [taskForm, setTaskForm] = useState<{ landUnitId: string | null } | null>(null);
     const [taskBusy, setTaskBusy] = useState<string | null>(null);
@@ -296,6 +298,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const completeTask = (task: MapTask) => {
         // A fertilizer task is finished by recording what was applied.
         if (task.kind === 'fertilizer' && can.fertilizer) setFertilizer({ landUnitId: task.land_unit_id, lineId: task.plan_line_id, taskId: task.id });
+        // A watering task is finished by recording the watering.
+        else if (task.kind === 'irrigation' && can.irrigation) setWatering({ landUnitId: task.land_unit_id, taskId: task.id });
         else void taskRequest(task, 'complete');
     };
 
@@ -583,6 +587,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                     {t('fertilizer.record')}
                                 </button>
                             )}
+                            {can.irrigation && (
+                                <button type="button" onClick={() => setWatering({ landUnitId: null })} className="text-xs font-medium text-green-700 hover:underline">
+                                    {t('irrigation.record')}
+                                </button>
+                            )}
                         </div>
                     </div>
 
@@ -840,6 +849,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                             {can.harvest && selectedUnit.plants > 0 && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('harvest.log')}</Button>}
                                             {can.stages && selectedUnit.plants > 0 && <Button onClick={() => setStage({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('stage.record')}</Button>}
                                             {can.fertilizer && <Button onClick={() => setFertilizer({ landUnitId: selectedUnit.id })}>{t('fertilizer.record')}</Button>}
+                                            {can.irrigation && <Button onClick={() => setWatering({ landUnitId: selectedUnit.id })}>{t('irrigation.record')}</Button>}
                                             {can.fruit && selectedUnit.plants > 0 && <Button onClick={() => setFruitCount({ landUnitId: selectedUnit.id, name: selectedUnit.name })}>{t('fruit.count_button')}</Button>}
                                             {can.edit && (
                                                 <>
@@ -1155,6 +1165,22 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         setFertilizer(null);
                         setNotice({ tone: 'success', text: t('fertilizer.saved') });
                         if (task) void taskRequest(task, 'complete', applicationId);
+                    }}
+                />
+            )}
+
+            {watering && (
+                <WateringDialog
+                    landUnitId={watering.landUnitId}
+                    units={landUnits}
+                    options={options.irrigation}
+                    url={urls.waterings}
+                    onClose={() => setWatering(null)}
+                    onSaved={() => {
+                        const task = watering.taskId ? tasks.find((item) => item.id === watering.taskId) : undefined;
+                        setWatering(null);
+                        setNotice({ tone: 'success', text: t('irrigation.saved') });
+                        if (task) void taskRequest(task, 'complete');
                     }}
                 />
             )}

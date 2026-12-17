@@ -45,4 +45,5 @@ return [
     'add_member' => 'Add member',
     'reject' => 'Reject',
     'save' => 'Save',
+    'watering_task_settings' => 'Watering tasks',
 ];

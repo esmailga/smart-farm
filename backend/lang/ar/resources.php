@@ -85,6 +85,10 @@ return [
         'singular' => 'خطة تسميد',
         'plural' => 'خطط التسميد',
     ],
+    'irrigation_plan' => [
+        'singular' => 'خطة ري',
+        'plural' => 'خطط الري',
+    ],
     'fertilizer_application' => [
         'singular' => 'عملية تسميد',
         'plural' => 'عمليات التسميد',

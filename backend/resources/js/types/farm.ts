@@ -57,6 +57,7 @@ export interface MapOptions {
     crops: CropOption[];
     harvest: HarvestOptions;
     fertilizer: FertilizerOptions;
+    irrigation: IrrigationOptions;
     task_workers: Option[];
     land_unit_types: LandUnitTypeOption[];
     plant_statuses: StatusOption[];
@@ -237,7 +238,7 @@ export type TimelineEntry =
           body: string | null;
       })
     | (TimelineBase & {
-          type: 'treatment' | 'task';
+          type: 'treatment' | 'task' | 'watering';
           title: string;
           details: string[];
           area: string | null;
@@ -271,11 +272,23 @@ export interface FertilizerOptions {
     units: { mass: Option[]; volume: Option[] };
 }
 
+export interface IrrigationOptions {
+    plans: {
+        id: string;
+        name: string;
+        crop: string | null;
+        land_unit_id: string | null;
+        lines: { id: string; method: string; stage: string | null; summary: string; irrigation_asset_id: string | null; hours: number | null; due_now: boolean }[];
+    }[];
+    methods: Option[];
+    sources: Option[];
+}
+
 export interface MapTask {
     id: string;
     title: string;
     description: string | null;
-    kind: 'general' | 'fertilizer' | 'maintenance' | 'treatment' | 'follow_up';
+    kind: 'general' | 'fertilizer' | 'maintenance' | 'treatment' | 'follow_up' | 'irrigation';
     kind_label: string;
     status: 'open' | 'done' | 'cancelled';
     due_on: string | null;

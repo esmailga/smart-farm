@@ -21,6 +21,7 @@ use App\Http\Controllers\Farms\StageObservationController;
 use App\Http\Controllers\Farms\TagController;
 use App\Http\Controllers\Farms\TaskController;
 use App\Http\Controllers\Farms\TreatmentController;
+use App\Http\Controllers\Farms\WateringController;
 use App\Http\Controllers\Farms\WeatherController;
 use App\Http\Middleware\EnsureFarmWritable;
 use App\Http\Middleware\InitializeTenancyFromFarm;
@@ -90,6 +91,7 @@ Route::middleware('auth')->group(function (): void {
             Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy')->withoutScopedBindings();
 
             Route::post('/fertilizer-applications', [FertilizerApplicationController::class, 'store'])->name('fertilizer-applications.store');
+            Route::post('/waterings', [WateringController::class, 'store'])->name('waterings.store');
 
             Route::get('/cases', [HealthCaseController::class, 'index'])->name('cases.index');
             Route::get('/map/health', [HealthCaseController::class, 'map'])->name('map.health');
