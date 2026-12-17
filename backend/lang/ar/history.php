@@ -1,0 +1,35 @@
+<?php
+
+return [
+    'title' => 'سجل الحقل',
+    'description' => 'آخر :months شهرًا على أشجار الحالة ومنطقتها، بما فيها المناطق التي تحتويها أو تقع داخلها.',
+    'categories' => [
+        'fertilizer' => 'التسميد',
+        'irrigation' => 'الري',
+        'treatments' => 'العلاجات',
+        'tasks' => 'المهام',
+        'stages' => 'مراحل النمو',
+        'harvests' => 'الحصاد',
+        'notes' => 'الملاحظات',
+    ],
+    'empty' => [
+        'fertilizer' => 'لم يُسجَّل تسميد هنا.',
+        'irrigation' => 'لم يُسجَّل ري هنا.',
+        'treatments' => 'لا توجد حالات سابقة على هذه الأشجار أو هذه المنطقة.',
+        'tasks' => 'لا توجد مهام هنا.',
+        'stages' => 'لم تُسجَّل مراحل نمو.',
+        'harvests' => 'لم يُسجَّل حصاد.',
+        'notes' => 'لا توجد ملاحظات على هذه الأشجار.',
+    ],
+    'more' => 'يظهر آخر :shown من :count.',
+    'whole_farm' => 'المزرعة كلها',
+    'plan' => 'الخطة: :name',
+    'on_time' => 'في موعدها',
+    'days_ahead' => 'متقدمة :days يوم',
+    'days_behind' => 'متأخرة :days يوم',
+    'trees' => 'الأشجار: :count',
+    'photos' => 'الصور: :count',
+    'by' => 'بواسطة :name',
+    'treatment_given' => 'عولجت في :date: :products',
+    'equipment' => 'المعدات التي تخدم المنطقة',
+];

@@ -236,6 +236,14 @@ export type TimelineEntry =
           plan: string | null;
           body: string | null;
       })
+    | (TimelineBase & {
+          type: 'treatment' | 'task';
+          title: string;
+          details: string[];
+          area: string | null;
+          applications: { date: string | null; products: string }[];
+          body: string | null;
+      })
     | (TimelineBase & { type: 'fruit_count'; stage: string; method: string; count: number; sampled: boolean; body: string | null })
     | (TimelineBase & {
           type: 'note';

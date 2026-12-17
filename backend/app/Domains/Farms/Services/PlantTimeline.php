@@ -11,6 +11,7 @@ use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\PlantNote;
 use App\Domains\Fertilization\Models\FertilizerApplicationArea;
 use App\Domains\Harvest\Models\FruitCount;
+use App\Domains\Health\Services\FieldHistory;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\HarvestLot;
 use App\Models\User;
@@ -23,7 +24,8 @@ use Spatie\Activitylog\Models\Activity;
 /**
  * Everything that happened to one plant, newest first: when it was added, changes to it
  * (alone or with other plants), growth stages, harvests (of the plant or its whole area),
- * fertilizer applied to its section, and the notes and photos people added.
+ * fertilizer applied to its section, health cases and tasks on it or its area, and the
+ * notes and photos people added.
  */
 class PlantTimeline
 {
@@ -33,7 +35,7 @@ class PlantTimeline
         'planted_at', 'height_cm', 'canopy_diameter_cm', 'trunk_circumference_cm', 'row_no', 'position_no', 'source', 'notes',
     ];
 
-    public function __construct(private readonly CropCatalogue $catalogue) {}
+    public function __construct(private readonly CropCatalogue $catalogue, private readonly FieldHistory $history) {}
 
     /** @return list<array<string, mixed>> */
     public function for(Plant $plant, int $limit = 300): array
@@ -48,7 +50,8 @@ class PlantTimeline
             ->concat($this->harvests($plant, $units, $crops))
             ->concat($this->fertilizer($plant, $units))
             ->concat($this->fruitCounts($plant))
-            ->concat($this->notes($plant));
+            ->concat($this->notes($plant))
+            ->concat($this->fromFieldHistory($plant));
 
         return $entries
             ->sortBy([fn ($a, $b) => strcmp($b['date'], $a['date']), fn ($a, $b) => strcmp($b['at'], $a['at'])])
@@ -210,6 +213,26 @@ class PlantTimeline
                 'plan' => $area->application->plan?->name,
                 'body' => $area->application->notes,
             ])->values();
+    }
+
+    /** Health cases on the plant or its area (with the treatments given) and tasks in its area. */
+    private function fromFieldHistory(Plant $plant): Collection
+    {
+        $types = ['treatments' => 'treatment', 'tasks' => 'task'];
+
+        return collect($this->history->forPlant($plant, array_keys($types)))
+            ->flatMap(fn (array $category, string $key) => collect($category['entries'])->map(fn (array $entry) => [
+                'id' => $types[$key].'-'.$entry['key'],
+                'type' => $types[$key],
+                'date' => $entry['date'],
+                'at' => $entry['at'] ?? '',
+                'by' => $entry['by'],
+                'title' => $entry['title'],
+                'details' => $entry['details'],
+                'area' => $entry['area'],
+                'applications' => $entry['applications'] ?? [],
+                'body' => $entry['body'],
+            ]))->values();
     }
 
     private function notes(Plant $plant): Collection

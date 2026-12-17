@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { formatDate, formatNumber } from '../../lib/format';
 import { http, HttpError } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
@@ -39,7 +39,14 @@ const DOT: Record<TimelineEntry['type'], string> = {
     fertilizer: 'bg-lime-600',
     fruit_count: 'bg-rose-500',
     note: 'bg-sky-600',
+    treatment: 'bg-red-600',
+    task: 'bg-violet-600',
 };
+
+/** Filter chips, in the order shown. "added" entries are listed with the changes. */
+const FILTERS = ['fertilizer', 'treatment', 'task', 'stage', 'harvest', 'fruit_count', 'note', 'changed'] as const;
+type Filter = (typeof FILTERS)[number];
+const filterOf = (type: TimelineEntry['type']): Filter => (type === 'added' ? 'changed' : type);
 
 /** A plant's history, newest first, with a form to add a note and photos. */
 export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, maxPhotoMb, onChange }: Props) {
@@ -52,6 +59,16 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const [zoom, setZoom] = useState<string | null>(null);
+    const [filter, setFilter] = useState<Filter | null>(null);
+    const counts = useMemo(() => {
+        const result: Partial<Record<Filter, number>> = {};
+        entries.forEach((entry) => {
+            const key = filterOf(entry.type);
+            result[key] = (result[key] ?? 0) + 1;
+        });
+        return result;
+    }, [entries]);
+    const shown = filter ? entries.filter((entry) => filterOf(entry.type) === filter) : entries;
     const arrow = locale === 'ar' ? ' ← ' : ' → ';
 
     const pickPhotos = (files: FileList | null) => {
@@ -191,6 +208,23 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
                         {entry.body && <p className="mt-1 whitespace-pre-line text-stone-700">{entry.body}</p>}
                     </div>
                 );
+            case 'treatment':
+            case 'task':
+                return (
+                    <div className="text-sm">
+                        <p className="font-medium">
+                            <bdi>{entry.type === 'treatment' ? entry.title : t('history.task', { title: entry.title })}</bdi>
+                            {entry.details.length > 0 && <span className="font-normal text-stone-600"> · {entry.details.join(' · ')}</span>}
+                        </p>
+                        {entry.area && <p className="text-stone-600">{entry.area}</p>}
+                        {entry.applications.map((application, i) => (
+                            <p key={i} className="text-stone-700">
+                                {t('history.treated_on', { date: application.date ? formatDate(application.date, locale) : '—', products: application.products || '—' })}
+                            </p>
+                        ))}
+                        {entry.body && <p className="mt-1 whitespace-pre-line text-stone-700">{entry.body}</p>}
+                    </div>
+                );
             case 'note':
                 return entry.body ? <p className="mt-0.5 whitespace-pre-line text-sm text-stone-800">{entry.body}</p> : null;
         }
@@ -253,11 +287,30 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
                 </form>
             )}
 
+            {entries.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={t('history.title')}>
+                    {[null, ...FILTERS.filter((key) => counts[key])].map((key) => (
+                        <button
+                            key={key ?? 'all'}
+                            type="button"
+                            aria-pressed={filter === key}
+                            onClick={() => setFilter(key)}
+                            className={`rounded-full border px-2.5 py-1 text-xs ${filter === key ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'}`}
+                        >
+                            {key ? t(`history.filters.${key}`) : t('history.filter_all')}
+                            <span className="ms-1 opacity-75">{formatNumber(key ? (counts[key] ?? 0) : entries.length, locale)}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
+
             {entries.length === 0 ? (
                 <p className="mt-3 text-sm text-stone-500">{t('history.empty')}</p>
+            ) : shown.length === 0 ? (
+                <p className="mt-3 text-sm text-stone-500">{t('history.filter_empty')}</p>
             ) : (
                 <ol className="mt-4 space-y-4 border-s border-stone-200 ps-4">
-                    {entries.map((entry) => (
+                    {shown.map((entry) => (
                         <li key={entry.id} className="relative">
                             <span className={`absolute -start-[1.3rem] top-1.5 h-2.5 w-2.5 rounded-full ${DOT[entry.type]}`} aria-hidden />
                             <p className="text-xs text-stone-500">
