@@ -6,11 +6,15 @@ use App\Domains\Access\Enums\Role;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Weather\Services\WeatherSync;
+use App\Filament\Org\Resources\FarmResource\Pages\EditFarm;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class FarmOutlineTest extends TestCase
@@ -62,6 +66,26 @@ class FarmOutlineTest extends TestCase
         $this->actingAs($this->owner)->getJson("/farms/{$this->farm->id}/map/features")->assertOk()
             ->assertJsonPath('outline.type', 'MultiPolygon')
             ->assertJsonCount(18, 'outline.coordinates.0.0');
+    }
+
+    #[Test]
+    public function a_farm_with_an_outline_can_still_be_edited_in_the_panel(): void
+    {
+        $this->actingAs($this->owner)->putJson($this->url(), ['geometry' => self::irregular()])->assertOk();
+
+        Filament::setCurrentPanel(Filament::getPanel('org'));
+        Filament::setTenant($this->organization);
+        tenancy()->initialize($this->organization);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+
+        Livewire::test(EditFarm::class, ['record' => $this->farm->id])
+            ->assertOk()
+            ->fillForm(['name' => 'المزرعة الشمالية'])
+            ->call('save')->assertHasNoFormErrors();
+
+        $farm = $this->farm->fresh();
+        $this->assertSame('المزرعة الشمالية', $farm->name);
+        $this->assertNotNull($farm->boundary, 'saving the form keeps the outline drawn on the map');
     }
 
     #[Test]
