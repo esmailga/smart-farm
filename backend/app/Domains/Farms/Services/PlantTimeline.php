@@ -5,10 +5,13 @@ namespace App\Domains\Farms\Services;
 use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\PlantStatus;
+use App\Domains\Farms\Enums\StemRemovalReason;
+use App\Domains\Farms\Models\Desuckering;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\PlantNote;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Fertilization\Models\FertilizerApplicationArea;
 use App\Domains\Harvest\Models\FruitCount;
 use App\Domains\Health\Services\FieldHistory;
@@ -51,6 +54,7 @@ class PlantTimeline
             ->concat($this->fertilizer($plant, $units))
             ->concat($this->fruitCounts($plant))
             ->concat($this->notes($plant))
+            ->concat($this->stems($plant))
             ->concat($this->fromFieldHistory($plant));
 
         return $entries
@@ -256,6 +260,63 @@ class PlantTimeline
                 ])->values()->all(),
                 'can_delete' => $user instanceof User && Gate::forUser($user)->allows('delete', $note),
             ]);
+    }
+
+    /**
+     * Banana mats: stems appearing, bunches emerging, stems cut or lost, and desuckering rounds.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function stems(Plant $plant): Collection
+    {
+        $entries = collect();
+        $stems = PlantStem::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('plant_id', $plant->id)->with('creator')->get();
+        $make = fn (PlantStem $stem, string $key, CarbonInterface $on, string $text, ?string $body = null) => [
+            'id' => 'stem-'.$key.'-'.$stem->id,
+            'type' => 'stem',
+            'date' => $on->toDateString(),
+            'at' => $stem->created_at?->toIso8601String() ?? '',
+            'by' => $key === 'added' ? $stem->creator?->name : null,
+            'text' => $text,
+            'body' => $body,
+        ];
+
+        foreach ($stems as $stem) {
+            $name = __('messages.stem_number', ['number' => $stem->number]);
+            $added = $stem->appeared_on ?? $stem->created_at;
+            if ($added !== null) {
+                $entries->push($make($stem, 'added', $added, $stem->sucker_type
+                    ? __('messages.stem_history_added_type', ['stem' => $name, 'type' => $stem->sucker_type->getLabel()])
+                    : __('messages.stem_history_added', ['stem' => $name]), $stem->notes));
+            }
+            if ($stem->bunch_emerged_on !== null) {
+                $entries->push($make($stem, 'bunch', $stem->bunch_emerged_on, $stem->hands
+                    ? __('messages.stem_history_bunch_hands', ['stem' => $name, 'hands' => $stem->hands])
+                    : __('messages.stem_history_bunch', ['stem' => $name])));
+            }
+            if ($stem->removed_on !== null && $stem->removal_reason !== null) {
+                $entries->push($make($stem, 'removed', $stem->removed_on, $stem->removal_reason === StemRemovalReason::Harvested
+                    ? ($stem->bunch_weight_kg !== null
+                        ? __('messages.stem_history_harvested_kg', ['stem' => $name, 'kg' => (float) $stem->bunch_weight_kg])
+                        : __('messages.stem_history_harvested', ['stem' => $name]))
+                    : __('messages.stem_history_removed', ['stem' => $name, 'reason' => $stem->removal_reason->getLabel()])));
+            }
+        }
+
+        Desuckering::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('plant_id', $plant->id)->with('creator')->get()
+            ->each(fn (Desuckering $d) => $entries->push([
+                'id' => 'desucker-'.$d->id,
+                'type' => 'stem',
+                'date' => $d->done_on->toDateString(),
+                'at' => $d->created_at?->toIso8601String() ?? '',
+                'by' => $d->creator?->name,
+                'text' => $d->removed_count !== null
+                    ? __('messages.desucker_history_count', ['count' => $d->removed_count])
+                    : __('messages.desucker_history'),
+                'body' => $d->notes,
+            ]));
+
+        return $entries;
     }
 
     /** @return array<string, mixed> */

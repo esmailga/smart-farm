@@ -9,6 +9,8 @@ import type { FarmRef, Labelled, SymptomGroup } from '../../types/health';
 interface Props {
     farm: FarmRef;
     plants: { id: string; tag_code: string }[];
+    /** Banana mats: stems the problem can be named on. */
+    stems?: { value: string; label: string }[];
     land_unit_id: string | null;
     units: { id: string; name: string; type_label: string }[];
     crop: { name: string } | null;
@@ -23,6 +25,7 @@ interface ReportForm {
     plant_ids: string[];
     land_unit_id: string;
     symptom_ids: string[];
+    stem_ids: string[];
     severity: string;
     urgent: boolean;
     description: string;
@@ -30,7 +33,7 @@ interface ReportForm {
 }
 
 /** Report a plant problem from the phone: photos, what is seen, how bad. */
-export default function CaseReport({ farm, plants, land_unit_id, units, crop, symptom_groups, severities, limits, urls }: Props) {
+export default function CaseReport({ farm, plants, stems = [], land_unit_id, units, crop, symptom_groups, severities, limits, urls }: Props) {
     const { t, locale } = useTranslation();
     const [showAll, setShowAll] = useState(false);
     const [photoError, setPhotoError] = useState<string | null>(null);
@@ -39,6 +42,7 @@ export default function CaseReport({ farm, plants, land_unit_id, units, crop, sy
         plant_ids: plants.map((p) => p.id),
         land_unit_id: land_unit_id ?? '',
         symptom_ids: [],
+        stem_ids: [],
         severity: 'moderate',
         urgent: false,
         description: '',
@@ -94,6 +98,27 @@ export default function CaseReport({ farm, plants, land_unit_id, units, crop, sy
                                 {plants.length > 30 && <span className="text-xs text-stone-500">…</span>}
                             </p>
                             {crop && <p className="mt-1 text-stone-600">{t('cases.crop', { crop: crop.name })}</p>}
+                            {stems.length > 0 && (
+                                <fieldset className="mt-3">
+                                    <legend className="text-sm font-medium text-stone-700">{t('stems.affected')}</legend>
+                                    <p className="text-xs text-stone-500">{t('stems.affected_hint')}</p>
+                                    <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                                        {stems.map((stem) => (
+                                            <label key={stem.value} className="flex items-center gap-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={form.data.stem_ids.includes(stem.value)}
+                                                    onChange={() =>
+                                                        form.setData('stem_ids', form.data.stem_ids.includes(stem.value) ? form.data.stem_ids.filter((id) => id !== stem.value) : [...form.data.stem_ids, stem.value])
+                                                    }
+                                                />
+                                                <bdi>{stem.label}</bdi>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    {errors.stem_ids && <p className="mt-1 text-sm text-red-600">{errors.stem_ids}</p>}
+                                </fieldset>
+                            )}
                         </div>
                     ) : (
                         <div className="mt-2">

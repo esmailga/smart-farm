@@ -8,15 +8,21 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\PlantNote;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Farms\Services\GeoJson;
 use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Farms\Services\PlantPlacement;
+use App\Domains\Farms\Services\PlantStems;
 use App\Domains\Farms\Services\PlantTimeline;
 use App\Domains\Farms\Services\QrCodes;
 use App\Domains\Farms\Services\TagCodeGenerator;
 use App\Domains\Harvest\Models\Fruit;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Services\SafetyIntervals;
+use App\Domains\Inventory\Models\Harvest;
+use App\Domains\Inventory\Models\Warehouse;
+use App\Domains\Tasks\Models\Task;
+use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
@@ -54,7 +60,20 @@ class PlantController extends Controller
             'qrSvg' => app(QrCodes::class)->svg($plant->tagUrl()),
             'timeline' => app(PlantTimeline::class)->for($plant),
             'fruit' => Gate::allows('viewFruit', [Fruit::class, $farm]) ? FruitController::plantData($farm, $plant) : null,
+            // Banana mats: the stems on the mat (null for other crops).
+            'stems' => PlantStemController::data($farm, $plant),
+            // Logging a bunch's harvest from the card.
+            'harvest' => Gate::allows('record', [Harvest::class, $farm]) ? [
+                'options' => HarvestController::options($farm),
+                'crops' => $this->catalogue->options($farm->organization_id),
+                'url' => route('farms.harvests.store', $farm),
+                'manage_url' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
+            ] : null,
+            'taskWorkers' => Gate::allows('manageFarm', [Task::class, $farm])
+                ? app(TaskBoard::class)->workers($farm)->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all() : [],
             'can' => [
+                'stems' => Gate::allows('record', [PlantStem::class, $farm]),
+                'tasks_manage' => Gate::allows('manageFarm', [Task::class, $farm]),
                 'fruit' => Gate::allows('recordFruit', [Fruit::class, $farm]),
                 'edit' => Gate::allows('update', $plant),
                 'note' => Gate::allows('create', [PlantNote::class, $farm]),
@@ -109,6 +128,7 @@ class PlantController extends Controller
             if ($plant->land_unit_id === null) {
                 $this->placement->assignContainingUnits($farm, plantId: $plant->id);
             }
+            app(PlantStems::class)->seedMothers($farm, [$plant->id]);
 
             return $plant->fresh();
         });
@@ -121,6 +141,9 @@ class PlantController extends Controller
         Gate::authorize('update', $plant);
 
         $plant->update($this->validated($request, $farm, $plant));
+        if ($plant->wasChanged('crop_id')) {
+            app(PlantStems::class)->seedMothers($farm, [$plant->id]);
+        }
 
         return response()->json(['plant' => $this->presenter->plant($plant->fresh())]);
     }
@@ -195,6 +218,9 @@ class PlantController extends Controller
                 'land_unit' => $query->update(['land_unit_id' => $data['land_unit_id'] ?? null, 'updated_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
                 'crop' => $query->update([...$crop, 'updated_at' => now(), 'sync_version' => DB::raw("nextval('sync_version_seq')")]),
             };
+            if ($data['action'] === 'crop') {
+                app(PlantStems::class)->seedMothers($farm, array_values(array_unique($data['ids'])));
+            }
 
             activity('model')
                 ->performedOn($farm)

@@ -41,6 +41,9 @@ class CropCatalogueSeeder extends Seeder
         'coffee' => ['8' => ['Cherry ripening', 'نضج الكرز']],
     ];
 
+    /** Crops that grow in mats, with the stems growers keep on one mat (mother, daughter, granddaughter, follower). */
+    private const MAT_CROPS = ['banana' => 4];
+
     private const PERENNIAL_FRUIT_STAGES = ['0', '1', '3', '5', '6', '7', '8', '9'];
 
     private const FRUIT_VEGETABLE_STAGES = ['0', '1', '2', '5', '6', '7', '8', '9'];
@@ -168,6 +171,7 @@ class CropCatalogueSeeder extends Seeder
                     'category' => $category,
                     'lifecycle' => $lifecycle,
                     'harvest_part' => $part,
+                    'max_stems' => self::MAT_CROPS[$code] ?? null,
                     'sort' => $sort,
                 ]);
 

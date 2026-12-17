@@ -4,6 +4,7 @@ namespace App\Http\Presenters;
 
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Health\Models\Diagnosis;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Models\HealthCaseExamination;
@@ -75,6 +76,7 @@ class CasePresenter
                 'id' => $p->id, 'tag_code' => $p->tag_code,
                 'url' => route('farms.plants.show', ['farm' => $case->farm_id, 'plant' => $p->id]),
             ])->all(),
+            'stems' => $case->stems()->with('plant:id,tag_code')->get()->map(fn (PlantStem $s) => $s->plant->tag_code.' · '.$s->label())->all(),
             'reported_symptoms' => $case->symptoms->whereNull('health_case_examination_id')->map($symptom)->values()->all(),
             'reported_photos' => $case->photos->whereNull('health_case_examination_id')->map($photo)->values()->all(),
             'examinations' => $case->examinations->map(fn (HealthCaseExamination $e) => [

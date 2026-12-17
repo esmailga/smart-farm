@@ -74,6 +74,8 @@ class TaskResource extends Resource
                     ->filter(fn (TaskKind $k) => ! in_array($k, [TaskKind::Treatment, TaskKind::FollowUp], true) || $record?->kind === $k)
                     ->mapWithKeys(fn (TaskKind $k) => [$k->value => $k->getLabel()])->all()),
             DatePicker::make('due_on')->label(__('fields.due_on'))->native(false),
+            TextInput::make('repeat_every_days')->label(__('fields.repeat_every_days'))->helperText(__('fields.repeat_every_days_help'))
+                ->integer()->minValue(1)->maxValue(365)->nullable(),
             Textarea::make('description')->label(__('fields.description'))->maxLength(5000)->columnSpanFull(),
             CheckboxList::make('assignee_ids')->label(__('fields.assignees'))->columnSpanFull()->columns(3)
                 ->options(fn (Get $get) => static::workers($get('farm_id')))

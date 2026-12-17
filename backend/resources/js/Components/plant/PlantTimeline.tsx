@@ -42,10 +42,11 @@ const DOT: Record<TimelineEntry['type'], string> = {
     treatment: 'bg-red-600',
     task: 'bg-violet-600',
     watering: 'bg-cyan-600',
+    stem: 'bg-yellow-500',
 };
 
 /** Filter chips, in the order shown. "added" entries are listed with the changes. */
-const FILTERS = ['fertilizer', 'irrigation', 'treatment', 'task', 'stage', 'harvest', 'fruit_count', 'note', 'changed'] as const;
+const FILTERS = ['fertilizer', 'irrigation', 'treatment', 'task', 'stage', 'stem', 'harvest', 'fruit_count', 'note', 'changed'] as const;
 type Filter = (typeof FILTERS)[number];
 const filterOf = (type: TimelineEntry['type']): Filter => (type === 'added' ? 'changed' : type === 'watering' ? 'irrigation' : type);
 
@@ -224,6 +225,13 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
                                 {t('history.treated_on', { date: application.date ? formatDate(application.date, locale) : '—', products: application.products || '—' })}
                             </p>
                         ))}
+                        {entry.body && <p className="mt-1 whitespace-pre-line text-stone-700">{entry.body}</p>}
+                    </div>
+                );
+            case 'stem':
+                return (
+                    <div className="text-sm">
+                        <p className="font-medium">{entry.text}</p>
                         {entry.body && <p className="mt-1 whitespace-pre-line text-stone-700">{entry.body}</p>}
                     </div>
                 );

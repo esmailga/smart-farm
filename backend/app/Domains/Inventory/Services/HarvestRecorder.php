@@ -10,6 +10,7 @@ use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Farms\Services\LandUnitHierarchy;
+use App\Domains\Farms\Services\PlantStems;
 use App\Domains\Harvest\Enums\HarvestPlanStatus;
 use App\Domains\Harvest\Models\HarvestPlan;
 use App\Domains\Harvest\Services\HarvestPlanner;
@@ -43,12 +44,13 @@ class HarvestRecorder
         private readonly CropCatalogue $catalogue,
         private readonly LandUnitHierarchy $hierarchy,
         private readonly SafetyIntervals $safety,
+        private readonly PlantStems $stems,
     ) {}
 
     /**
      * @param  array{harvested_on: string, crop_id?: string|null, crop_variety_id?: string|null, land_unit_id?: string|null,
      *     plant_ids?: list<string>, notes?: string|null, phi_override_reason?: string|null, harvest_plan_id?: string|null,
-     *     flush_trigger?: string|null,
+     *     flush_trigger?: string|null, bunch_stems?: bool|null, stems?: list<array{id: string, bunch_weight_kg?: float|string|null}>,
      *     lots: list<array{harvest_grade_id?: string|null, quantity: string|int|float, unit: string, warehouse_id: string,
      *         sold_to?: string|null, sale_price?: string|int|float|null}>}  $data
      */
@@ -88,9 +90,15 @@ class HarvestRecorder
                 throw ValidationException::withMessages(['harvest_plan_id' => __('messages.harvest_plan_not_open')]);
             }
         }
+        // Banana mats: the stems whose bunches were cut, each with an optional bunch weight.
+        $stems = match (true) {
+            ! empty($data['stems']) => $this->stems->forHarvest($farm, $data['stems'], $plantIds),
+            ! empty($data['bunch_stems']) && $plantIds !== [] => $this->stems->bunchStems($farm, $plantIds),
+            default => [],
+        };
         $override = $this->checkPreHarvestInterval($farm, $plantIds, $unit, $harvestedOn, $data['phi_override_reason'] ?? null);
 
-        return DB::transaction(function () use ($farm, $data, $plantIds, $unit, $selection, $warehouses, $harvestedOn, $override, $plan): Harvest {
+        return DB::transaction(function () use ($farm, $data, $plantIds, $unit, $selection, $warehouses, $harvestedOn, $override, $plan, $stems): Harvest {
             $landUnitId = $unit?->id ?? $this->commonUnit($plantIds);
             $leaf = Crop::query()->withoutGlobalScopes()->whereKey($selection['crop_id'])->value('harvest_part') === HarvestPart::Leaf;
             $harvest = Harvest::query()->create([
@@ -112,6 +120,9 @@ class HarvestRecorder
 
             foreach (array_chunk($plantIds, 1000) as $chunk) {
                 DB::table('harvest_plants')->insert(array_map(fn (string $id) => ['harvest_id' => $harvest->id, 'plant_id' => $id], $chunk));
+            }
+            if ($stems !== []) {
+                $this->stems->harvested($harvest, $stems);
             }
 
             foreach ($data['lots'] as $i => $lotData) {

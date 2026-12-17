@@ -34,7 +34,8 @@ class TaskController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'kind' => ['nullable', Rule::enum(TaskKind::class)->only([TaskKind::General, TaskKind::Fertilizer, TaskKind::Maintenance, TaskKind::Irrigation])],
+            'kind' => ['nullable', Rule::enum(TaskKind::class)->only([TaskKind::General, TaskKind::Fertilizer, TaskKind::Maintenance, TaskKind::Irrigation, TaskKind::Desuckering])],
+            'repeat_every_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'land_unit_id' => ['nullable', 'uuid'],
             'due_on' => ['nullable', 'date_format:Y-m-d'],
             'assignees' => ['nullable', 'array', 'max:200'],
@@ -43,7 +44,7 @@ class TaskController extends Controller
 
         $task = $manages
             ? $board->create($farm, $farm->organization_id, $data, $data['assignees'] ?? [], $user)
-            : $board->create($farm, $farm->organization_id, [...$data, 'kind' => TaskKind::General], [$user->id], $user, TaskSource::Worker);
+            : $board->create($farm, $farm->organization_id, [...$data, 'kind' => TaskKind::General, 'repeat_every_days' => null], [$user->id], $user, TaskSource::Worker);
 
         return response()->json(['tasks' => self::forMap($farm, $user)], 201);
     }

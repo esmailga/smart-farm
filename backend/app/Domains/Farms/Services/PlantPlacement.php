@@ -107,6 +107,8 @@ class PlantPlacement
             }
 
             $this->assignContainingUnits($farm, $batchId);
+            // New banana mats start with one mother stem.
+            app(PlantStems::class)->seedMothers($farm, batchId: $batchId);
 
             activity('model')
                 ->performedOn($farm)

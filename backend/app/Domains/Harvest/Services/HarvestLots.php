@@ -3,6 +3,7 @@
 namespace App\Domains\Harvest\Services;
 
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Services\PlantStems;
 use App\Domains\Inventory\Enums\MovementType;
 use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\HarvestLot;
@@ -147,6 +148,7 @@ class HarvestLots
                 ]);
             }
             $harvest->update(['cancelled_at' => now(), 'cancelled_by' => $by->id, 'cancel_reason' => mb_substr($reason, 0, 2000)]);
+            app(PlantStems::class)->harvestCancelled($harvest);
 
             return $harvest;
         });

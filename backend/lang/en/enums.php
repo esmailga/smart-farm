@@ -228,6 +228,7 @@ return [
         'not_approved' => 'Not approved',
     ],
     'task_kind' => [
+        'desuckering' => 'Desuckering',
         'irrigation' => 'Watering',
         'general' => 'General',
         'fertilizer' => 'Fertilizer',
@@ -417,4 +418,8 @@ return [
     'invoice_line_type' => ['package' => 'Package', 'addon' => 'Add-on', 'discount' => 'Discount'],
     'payment_method' => ['bank_transfer' => 'Bank transfer', 'exchange_office' => 'Exchange or remittance office', 'cash' => 'Cash', 'other' => 'Other'],
     'payment_status' => ['pending' => 'Waiting for review', 'approved' => 'Approved', 'rejected' => 'Rejected'],
+    'stem_role' => ['mother' => 'Mother', 'daughter' => 'Daughter', 'granddaughter' => 'Granddaughter', 'follower' => 'Follower'],
+    'stem_stage' => ['growing' => 'Growing', 'bunch_emerged' => 'Bunch out', 'ready' => 'Ready to harvest', 'harvested' => 'Harvested'],
+    'sucker_type' => ['sword' => 'Sword sucker', 'water' => 'Water sucker'],
+    'stem_removal_reason' => ['harvested' => 'Harvested', 'desuckered' => 'Cut out (desuckered)', 'died' => 'Died', 'toppled' => 'Fell over (wind)', 'other' => 'Other'],
 ];

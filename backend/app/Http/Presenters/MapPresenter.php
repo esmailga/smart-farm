@@ -10,6 +10,7 @@ use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Services\PlantStems;
 use App\Domains\Irrigation\Enums\AssetCondition;
 use App\Domains\Irrigation\Enums\IrrigationAssetType;
 use App\Domains\Irrigation\Models\IrrigationAsset;
@@ -119,6 +120,7 @@ class MapPresenter
             'notes' => $plant->notes,
             'created_at' => $plant->created_at?->toIso8601String(),
             'updated_at' => $plant->updated_at?->toIso8601String(),
+            'stems' => app(PlantStems::class)->summary($plant),
             'tag_url' => $plant->tagUrl(),
             'qr_url' => route('farms.plants.qr', ['farm' => $plant->farm_id, 'plant' => $plant->id]),
             'card_url' => route('farms.plants.show', ['farm' => $plant->farm_id, 'plant' => $plant->id]),
@@ -176,11 +178,17 @@ class MapPresenter
             SQL, [$farm->id]);
 
         $plants = DB::select(<<<'SQL'
-            SELECT id, tag_code, status, land_unit_id, crop_id, crop_variety_id, row_no, position_no, planted_at, health_score,
-                   ST_X(location) AS lon, ST_Y(location) AS lat
-            FROM plants
-            WHERE farm_id = ? AND deleted_at IS NULL AND location IS NOT NULL
-            SQL, [$farm->id]);
+            SELECT p.id, p.tag_code, p.status, p.land_unit_id, p.crop_id, p.crop_variety_id, p.row_no, p.position_no, p.planted_at, p.health_score,
+                   ST_X(p.location) AS lon, ST_Y(p.location) AS lat, st.stems, st.bunches
+            FROM plants p
+            LEFT JOIN (
+                SELECT plant_id, count(*) AS stems, count(*) FILTER (WHERE stage IN ('bunch_emerged', 'ready')) AS bunches
+                FROM plant_stems
+                WHERE farm_id = ? AND removed_on IS NULL AND deleted_at IS NULL
+                GROUP BY plant_id
+            ) st ON st.plant_id = p.id
+            WHERE p.farm_id = ? AND p.deleted_at IS NULL AND p.location IS NOT NULL
+            SQL, [$farm->id, $farm->id]);
 
         $assets = DB::select(<<<'SQL'
             SELECT id, type, name, condition, ST_AsGeoJSON(geometry, 7) AS geometry
@@ -230,6 +238,9 @@ class MapPresenter
                         // For the hover summary.
                         'planted' => $p->planted_at ? substr((string) $p->planted_at, 0, 10) : null,
                         'health' => $p->health_score,
+                        // Banana mats: stems standing and how many carry a bunch.
+                        'stems' => $p->stems !== null ? (int) $p->stems : null,
+                        'bunches' => $p->bunches !== null ? (int) $p->bunches : null,
                     ],
                 ], $plants),
             ],

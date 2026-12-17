@@ -23,7 +23,9 @@ export interface FruitRow {
 
 export interface PlantFruitData {
     countable: boolean;
-    counts: { id: string; counted_on: string; stage: string; method: string; count: number }[];
+    counts: { id: string; counted_on: string; stage: string; method: string; count: number; stem?: string | null }[];
+    /** Banana mats: stems a count can be for. */
+    stems?: { value: string; label: string }[];
     fruits: FruitRow[];
     urls: { count: string; tag: string; labels: string };
 }
@@ -114,6 +116,7 @@ export default function PlantFruit({ plantId, tag, data, canRecord }: { plantId:
                         <li key={c.id} className="flex justify-between gap-2 py-1">
                             <span>
                                 {formatDate(c.counted_on, locale)} · {c.stage}
+                                {c.stem && <span className="text-stone-500"> · {c.stem}</span>}
                             </span>
                             <span className="font-medium">
                                 {formatNumber(c.count, locale)} <span className="font-normal text-stone-500">({c.method})</span>
@@ -150,7 +153,7 @@ export default function PlantFruit({ plantId, tag, data, canRecord }: { plantId:
 
             {counting && (
                 <FruitCountDialog
-                    source={{ plantId, tag, url: data.urls.count }}
+                    source={{ plantId, tag, url: data.urls.count, stems: data.stems }}
                     onClose={() => setCounting(false)}
                     onSaved={(estimate) => {
                         setCounting(false);

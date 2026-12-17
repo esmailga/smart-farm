@@ -22,6 +22,18 @@ export default function PlantDetails({ plant }: { plant: Plant }) {
     const rows: [string, ReactNode][] = [
         [t('crop.variety'), plant.variety_name ? <bdi>{plant.variety_name}</bdi> : dash],
         ...(plant.rootstock_name ? ([[t('crop.rootstock'), <bdi key="rootstock">{plant.rootstock_name}</bdi>]] as [string, ReactNode][]) : []),
+        ...(plant.stems
+            ? ([
+                  [
+                      t('stems.section'),
+                      t(plant.stems.with_bunch > 0 ? 'stems.summary_bunches' : 'stems.summary', {
+                          standing: formatNumber(plant.stems.standing, locale),
+                          max: formatNumber(plant.stems.max, locale),
+                          bunches: formatNumber(plant.stems.with_bunch, locale),
+                      }),
+                  ],
+              ] as [string, ReactNode][])
+            : []),
         [t('plant.land_unit'), path],
         [t('plant.row_no'), plant.row_no === null ? dash : formatNumber(plant.row_no, locale)],
         [t('plant.position_no'), plant.position_no === null ? dash : formatNumber(plant.position_no, locale)],
