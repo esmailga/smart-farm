@@ -197,6 +197,10 @@ class PrescriptionsTest extends TestCase
 
         $this->assertSame(ApplicationStatus::Done, $first->refresh()->status);
         $this->assertEqualsWithDelta(9.5, $this->balance(), 0.0001);
+
+        // The prescription page lists who recorded each application.
+        $this->enterPanel($this->doctor);
+        Livewire::test(ViewPrescription::class, ['record' => $prescription->id])->assertOk()->assertSee($this->worker->name);
         $this->assertSame(TaskStatus::Done, Task::query()->withoutGlobalScopes()->find($first->task_id)->status);
         $restriction = SprayRestriction::query()->withoutGlobalScopes()->firstOrFail();
         $this->assertSame(now()->addDays(14)->toDateString(), $restriction->harvest_allowed_on->toDateString());

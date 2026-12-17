@@ -11,10 +11,17 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Model;
 
 class ViewPrescription extends ViewRecord
 {
     protected static string $resource = PrescriptionResource::class;
+
+    /** The applications list shows who recorded each one. */
+    protected function resolveRecord(int|string $key): Model
+    {
+        return parent::resolveRecord($key)->load('applicationRuns.recorder');
+    }
 
     public function getTitle(): string
     {
