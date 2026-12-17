@@ -1,0 +1,35 @@
+<?php
+
+return [
+    'title' => 'Field history',
+    'description' => 'The last :months months on the case\'s trees and their area, including areas above and inside it.',
+    'categories' => [
+        'fertilizer' => 'Fertilizer',
+        'irrigation' => 'Irrigation',
+        'treatments' => 'Treatments',
+        'tasks' => 'Tasks',
+        'stages' => 'Growth stages',
+        'harvests' => 'Harvests',
+        'notes' => 'Notes',
+    ],
+    'empty' => [
+        'fertilizer' => 'No fertilizer was recorded here.',
+        'irrigation' => 'No irrigation was recorded here.',
+        'treatments' => 'No earlier cases on these trees or this area.',
+        'tasks' => 'No tasks here.',
+        'stages' => 'No growth stages were recorded.',
+        'harvests' => 'No harvests were recorded.',
+        'notes' => 'No notes on these trees.',
+    ],
+    'more' => 'Showing the latest :shown of :count.',
+    'whole_farm' => 'Whole farm',
+    'plan' => 'Plan: :name',
+    'on_time' => 'On time',
+    'days_ahead' => ':days days ahead',
+    'days_behind' => ':days days behind',
+    'trees' => 'Trees: :count',
+    'photos' => 'Photos: :count',
+    'by' => 'By :name',
+    'treatment_given' => 'Treated on :date: :products',
+    'equipment' => 'Equipment serving the area',
+];

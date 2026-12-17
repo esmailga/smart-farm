@@ -11,6 +11,7 @@ use App\Domains\Health\Enums\CaseStatus;
 use App\Domains\Health\Models\Diagnosis;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Models\HealthCondition;
+use App\Domains\Health\Services\FieldHistory;
 use App\Domains\Health\Services\KnowledgeBase;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\HealthCaseResource\Pages;
@@ -20,8 +21,11 @@ use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -125,7 +129,29 @@ class HealthCaseResource extends Resource
                     ->state(__('fields.open_on_phone'))
                     ->url(fn (HealthCase $record) => route('farms.cases.show', [$record->farm_id, $record->id]))->color('primary'),
             ]),
+            Section::make(__('history.title'))->description(__('history.description', ['months' => FieldHistory::MONTHS]))
+                ->columnSpanFull()->collapsible()->schema([
+                    Tabs::make('field_history')->contained(false)->tabs(array_map(
+                        fn (string $category) => Tab::make(__("history.categories.{$category}"))
+                            ->badge(fn (?HealthCase $record) => $record ? (static::history($record)[$category]['count'] ?: null) : null)
+                            ->schema([
+                                ViewEntry::make("history_{$category}")->hiddenLabel()
+                                    ->view('filament.partials.field-history', ['category' => $category])
+                                    ->state(fn (HealthCase $record) => static::history($record)[$category]),
+                            ]),
+                        FieldHistory::CATEGORIES,
+                    )),
+                ]),
         ]);
+    }
+
+    /** @var array<string, array<string, array{count: int, entries: list<array<string, mixed>>}>> */
+    private static array $history = [];
+
+    /** The case's field history, worked out once per request. */
+    public static function history(HealthCase $case): array
+    {
+        return static::$history[$case->id] ??= app(FieldHistory::class)->forCase($case);
     }
 
     public static function table(Table $table): Table
