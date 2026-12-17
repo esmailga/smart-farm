@@ -173,12 +173,16 @@ Three levels so it scales (a tree can have thousands of fruits):
 ### 6.11 Billing & packages
 - `packages` (Basic, Pro, Enterprise…), `addons` (e.g. Advanced Analytics, extra crops, extra imagery), `subscription_addons` per farm, `package_features` (feature flags + limits: max plants, max users, imagery scenes/month, doctor module, fruit-level tracking, API access, custom roles).
 - `subscriptions` per **farm**; organisation is the billing account.
-- **Manual payments (launch)**:
-  1. Org owner picks a package for a farm and gets an invoice (`invoices`, amount in YER and/or USD).
-  2. Owner pays outside the system (bank transfer, exchange/remittance office, cash) and submits a `payment_submissions` record: amount, currency, method, reference number, date, receipt photo.
-  3. Platform admin reviews it in the admin panel → **approve** (subscription activated/extended, invoice marked paid) or **reject** with a reason. Owner is notified.
-  4. Grace period and reminders before expiry; features degrade to read-only, never delete data.
-  5. Admin can also create manual subscriptions, discounts and trials.
+- **Manual payments (launch)**, all amounts in **YER only**:
+  1. Org owner picks a package, add-ons and monthly/yearly billing for a farm on the **Billing** page and gets an invoice (`invoices` + `invoice_lines`, numbered `INV-2026-00001` within each year). One open invoice per farm.
+  2. Owner pays outside the system (bank transfer, exchange/remittance office, cash) and records a `payment_submissions` row on the invoice: amount, method, reference number, date, receipt photo (required except for cash). An invoice can take several payments; it is paid once the approved amounts cover the total.
+  3. Platform admin reviews it in the admin panel → **approve** (can correct the amount received; subscription activated or extended, invoice marked paid) or **reject** with a reason. Owner is notified in the app and by email.
+  4. **Renewals** extend from the current end date (from the payment date once the farm is read-only). **Plan changes mid-term**: an upgrade or an added add-on costs its share for the days left in the term; a smaller package, removed add-ons or a new billing cycle wait for the next renewal and cost nothing now.
+  5. **Reminders** 14, 7 and 1 days before the end date; then a **grace period** (7 days by default) with everything working; then the farm is **read-only**: everything can be viewed, reported on and exported, nothing can be added or changed, nothing is deleted. A banner shows the status on the farm's pages and in the organization panel. Enforced in three layers: the Gate (every non-view ability on a farm or its records), the web app's farm routes, and model saves by signed-in people. Background jobs and billing records are not blocked.
+  6. **Free trial**: every new farm gets one trial (30 days by default) with the trial package and every add-on. Only the platform admin can start another trial for a farm.
+  7. Platform admin can create manual subscriptions, add a discount to an invoice, record money received directly (also used to settle a free invoice), and edit the **billing settings**: trial length and package, grace period, reminder days and the payment instructions (Arabic and English) shown on the Billing page and on every invoice PDF.
+  8. `billing:check` runs hourly: trials for farms that never had a plan, reminders, grace period, read-only.
+- Limits per farm are rows in `package_features` the platform admin edits per package: max plants, max crops and max users (people assigned to the farm; owners and farm managers are not counted). The API access and custom roles flags are not enforced yet because those features do not exist yet.
 - Feature gating with **Laravel Pennant** (first-party) reading the farm's package; limits enforced in policies and the sync API.
 
 ### 6.12 Cross-cutting
@@ -380,7 +384,7 @@ Reports and analytics are a main selling point, so data is captured from day one
 | Phase 5 imagery | Sentinel-2 from AWS (Earth Search), Copernicus as backup; NDVI, NDRE, NDWI, EVI per field, block, section and greenhouse; skip an area above 20 % cloud; 12-month backfill; NDVI drop alert above 15 %; behind the Satellite Imagery add-on. |
 | Farm shapes | Farms and areas are freehand polygons of any shape: draw point by point or freehand, round corners with Smooth corners, and draw, edit or import the farm outline. |
 | Languages | Arabic (default) + English, RTL. |
-| Billing | Per farm, feature packages, manual payments approved by platform admin. |
+| Billing | Per farm, feature packages, manual payments approved by platform admin. Phase 6: YER only; one free trial per farm (length set by the admin, only the admin can grant another); grace period then read-only; reminders 14/7/1 days before the end; prorated upgrades and add-ons, downgrades at renewal; payment instructions, trial length and package limits edited by the platform admin. |
 | Crops at launch | 7 fruits + 5 vegetables + coffee and qat, more by package. |
 | Tenancy | One shared database for all customers. |
 | Repository | `smart-farm`, private, monorepo. |

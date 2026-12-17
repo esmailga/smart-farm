@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Billing\BillingFileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Farms\FarmController;
 use App\Http\Controllers\Farms\FarmMapController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Farms\TagController;
 use App\Http\Controllers\Farms\TaskController;
 use App\Http\Controllers\Farms\TreatmentController;
 use App\Http\Controllers\Farms\WeatherController;
+use App\Http\Middleware\EnsureFarmWritable;
 use App\Http\Middleware\InitializeTenancyFromFarm;
 use Illuminate\Support\Facades\Route;
 
@@ -39,8 +41,12 @@ Route::middleware('auth')->group(function (): void {
     // Printed on QR tags: keep this address stable.
     Route::get('/t/{code}', [TagController::class, 'show'])->name('tags.show')->where('code', '[A-Za-z0-9\-_.]+');
 
+    // Billing files for organization owners and platform admins.
+    Route::get('/billing/invoices/{invoice}/pdf', [BillingFileController::class, 'invoice'])->name('billing.invoices.pdf')->whereUuid('invoice');
+    Route::get('/billing/payments/{payment}/receipt', [BillingFileController::class, 'receipt'])->name('billing.payments.receipt')->whereUuid('payment');
+
     Route::prefix('/farms/{farm}')
-        ->middleware(InitializeTenancyFromFarm::class)
+        ->middleware([InitializeTenancyFromFarm::class, EnsureFarmWritable::class])
         ->name('farms.')
         ->scopeBindings()
         ->group(function (): void {

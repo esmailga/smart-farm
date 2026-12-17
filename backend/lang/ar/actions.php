@@ -43,4 +43,6 @@ return [
     'sign_prescription' => 'توقيع الوصفة',
     'write_prescription' => 'كتابة وصفة',
     'add_member' => 'إضافة عضو',
+    'reject' => 'رفض',
+    'save' => 'حفظ',
 ];

@@ -2,6 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Domains\Access\Enums\Permission;
+use App\Domains\Access\Services\AccessManager;
+use App\Domains\Billing\Services\FarmBillingStatus;
+use App\Domains\Farms\Models\Farm;
+use App\Domains\Tenancy\Models\Organization;
+use App\Filament\Org\Pages\Billing;
 use App\Models\User;
 use App\Support\Localization\Locales;
 use Illuminate\Http\Request;
@@ -40,6 +46,41 @@ class HandleInertiaRequests extends Middleware
                     'is_platform_admin' => $user->is_platform_admin,
                 ] : null,
             ],
+            'farmBilling' => fn () => $this->farmBilling($request, $user),
+        ];
+    }
+
+    /**
+     * A banner on farm pages when the trial is ending, the subscription is in its
+     * grace period, or the farm is read-only.
+     *
+     * @return array{state: string, message: string, read_only: bool, url: string|null, action: string}|null
+     */
+    private function farmBilling(Request $request, ?User $user): ?array
+    {
+        $farm = $request->route('farm');
+        if (! $farm instanceof Farm || ! $user) {
+            return null;
+        }
+        $status = app(FarmBillingStatus::class)->of($farm);
+        $endsAt = $status['ends_at'];
+        $show = match ($status['state']) {
+            'grace', 'expired', 'pending' => true,
+            'trial' => $endsAt !== null && $endsAt->lte(now()->addDays(7)),
+            default => false,
+        };
+        if (! $show) {
+            return null;
+        }
+        $organization = Organization::query()->find($farm->organization_id);
+        $canPay = $organization && app(AccessManager::class)->can($user, $organization, Permission::BillingManage);
+
+        return [
+            'state' => $status['state'],
+            'message' => __('billing.banner.'.$status['state'], ['date' => $endsAt?->translatedFormat('j F Y')]),
+            'read_only' => $status['read_only'],
+            'url' => $canPay ? Billing::getUrl(panel: 'org', tenant: $organization) : null,
+            'action' => __('billing.banner.renew'),
         ];
     }
 }

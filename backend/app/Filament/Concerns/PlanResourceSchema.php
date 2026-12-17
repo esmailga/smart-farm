@@ -2,8 +2,11 @@
 
 namespace App\Filament\Concerns;
 
+use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Enums\FeatureType;
 use App\Domains\Billing\Models\Feature;
+use App\Domains\Billing\Models\Plan;
+use App\Support\Money;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -31,10 +34,11 @@ final class PlanResourceSchema
                 TranslatableInputs::make('description', required: false, textarea: true)->columnSpanFull(),
             ]),
             Section::make(__('sections.pricing'))->columns(3)->schema([
-                TextInput::make('price_monthly')->label(__('fields.price_monthly'))->numeric()->minValue(0)->required()->default(0),
-                TextInput::make('price_yearly')->label(__('fields.price_yearly'))->numeric()->minValue(0)->required()->default(0),
-                Select::make('currency')->label(__('fields.currency'))
-                    ->options(['USD' => 'USD', 'YER' => 'YER', 'SAR' => 'SAR'])->default('USD')->required(),
+                // All prices are in Yemeni rials.
+                TextInput::make('price_monthly')->label(__('fields.price_monthly'))->numeric()->minValue(0)->required()->default(0)
+                    ->suffix(__('billing.currency')),
+                TextInput::make('price_yearly')->label(__('fields.price_yearly'))->numeric()->minValue(0)->required()->default(0)
+                    ->suffix(__('billing.currency')),
                 Toggle::make('is_active')->label(__('fields.is_active'))->default(true),
             ]),
             Section::make(__('sections.features'))->columnSpanFull()->schema([
@@ -56,6 +60,20 @@ final class PlanResourceSchema
         ]);
     }
 
+    /** Limits shown in the packages and add-ons lists, so they are easy to check and change. */
+    private const LIMIT_COLUMNS = [FeatureCode::MaxPlants, FeatureCode::MaxCrops, FeatureCode::MaxUsers];
+
+    /** "Unlimited", a number, or a dash when the package does not set it. */
+    public static function limitLabel(Plan $plan, FeatureCode $code): string
+    {
+        $value = $plan->featureValues->first(fn ($v) => $v->feature?->code === $code->value);
+        if ($value === null || ! $value->enabled) {
+            return '—';
+        }
+
+        return $value->limit_value === null ? __('fields.unlimited') : number_format((int) $value->limit_value);
+    }
+
     /** Whether the chosen feature is a numeric limit (shows the limit field). */
     public static function isLimit(mixed $featureId): bool
     {
@@ -66,12 +84,15 @@ final class PlanResourceSchema
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with('featureValues.feature'))
             ->columns([
                 TextColumn::make('code')->label(__('fields.code'))->searchable(),
                 TextColumn::make('name')->label(__('fields.name')),
-                TextColumn::make('price_monthly')->label(__('fields.price_monthly'))->numeric(2),
-                TextColumn::make('price_yearly')->label(__('fields.price_yearly'))->numeric(2),
-                TextColumn::make('currency')->label(__('fields.currency')),
+                TextColumn::make('price_monthly')->label(__('fields.price_monthly'))->formatStateUsing(fn ($state) => Money::format($state)),
+                TextColumn::make('price_yearly')->label(__('fields.price_yearly'))->formatStateUsing(fn ($state) => Money::format($state)),
+                ...array_map(fn (FeatureCode $code) => TextColumn::make('limit_'.$code->value)
+                    ->label(fn () => Feature::query()->where('code', $code->value)->first()?->name ?? $code->value)
+                    ->state(fn (Plan $record) => self::limitLabel($record, $code)), self::LIMIT_COLUMNS),
                 IconColumn::make('is_active')->label(__('fields.is_active'))->boolean(),
             ])
             ->filters([TrashedFilter::make()])

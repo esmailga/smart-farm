@@ -5,7 +5,10 @@ namespace App\Providers;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Enums\FeatureType;
+use App\Domains\Billing\Services\BillingSettings;
 use App\Domains\Billing\Services\Entitlements;
+use App\Domains\Billing\Services\FarmBillingStatus;
+use App\Domains\Billing\Support\ReadOnlyFarms;
 use App\Domains\Calendar\Models\CropCalendar;
 use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Calendar\Policies\CropCalendarPolicy;
@@ -92,6 +95,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(Entitlements::class);
+        $this->app->scoped(FarmBillingStatus::class);
+        $this->app->scoped(BillingSettings::class);
         $this->app->scoped(UnitConverter::class);
         $this->app->scoped(CropCatalogue::class);
         $this->app->scoped(KnowledgeBase::class);
@@ -151,6 +156,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->definePackageFeatures();
+        ReadOnlyFarms::register();
         $this->addActivityContext();
         $this->logAuthenticationEvents();
     }

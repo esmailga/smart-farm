@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Domains\Billing\Services\FarmBillingStatus;
+use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Middleware\InitializeTenancyFromFilament;
 use App\Http\Middleware\SetLocale;
@@ -17,6 +19,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -31,6 +34,26 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  */
 class OrgPanelProvider extends PanelProvider
 {
+    /** @return list<array{name: string, message: string, read_only: bool}> */
+    public static function farmsNeedingRenewal(): array
+    {
+        $organization = tenant();
+        $user = auth()->user();
+        if (! $organization instanceof Organization || ! $user) {
+            return [];
+        }
+        $status = app(FarmBillingStatus::class);
+
+        return Farm::query()->orderBy('name')->get()
+            ->map(fn (Farm $farm) => ['farm' => $farm, 'status' => $status->of($farm)])
+            ->filter(fn (array $row) => in_array($row['status']['state'], ['grace', 'expired', 'pending'], true))
+            ->map(fn (array $row) => [
+                'name' => $row['farm']->name,
+                'message' => __('billing.banner.'.$row['status']['state'], ['date' => $row['status']['ends_at']?->translatedFormat('j F Y')]),
+                'read_only' => $row['status']['read_only'],
+            ])->values()->all();
+    }
+
     public function panel(Panel $panel): Panel
     {
         return PanelAppearance::apply(LanguageSwitcher::register($panel))
@@ -41,6 +64,10 @@ class OrgPanelProvider extends PanelProvider
             ->profile()
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
+            // Farms in their grace period or read-only, so owners notice before it matters.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => view('filament.partials.billing-banner', [
+                'farms' => self::farmsNeedingRenewal(),
+            ]))
             ->brandName(fn () => __('app.name'))
             ->colors([
                 'primary' => Color::Green,

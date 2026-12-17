@@ -4,6 +4,8 @@ namespace App\Domains\Tenancy\Services;
 
 use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Enums\MembershipStatus;
 use App\Domains\Tenancy\Enums\MembershipType;
@@ -101,9 +103,30 @@ class Members
         $all = Farm::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->pluck('id');
         $keep = self::seesEveryFarm($role) ? [] : $farmIds;
         $existing = DB::table('farm_user')->where('user_id', $user->id)->whereIn('farm_id', $all)->pluck('farm_id')->all();
+        $this->assertRoomOnFarms(array_values(array_diff($keep, $existing)));
         DB::table('farm_user')->where('user_id', $user->id)->whereIn('farm_id', array_diff($existing, $keep))->delete();
         foreach (array_diff($keep, $existing) as $farmId) {
             DB::table('farm_user')->insert(['id' => (string) Str::uuid7(), 'farm_id' => $farmId, 'user_id' => $user->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+    }
+
+    /**
+     * The farm's package can cap how many people are assigned to it (owners and farm
+     * managers, who see every farm, are not counted).
+     *
+     * @param  list<string>  $farmIds  farms the person is being added to
+     */
+    private function assertRoomOnFarms(array $farmIds): void
+    {
+        $entitlements = app(Entitlements::class);
+        foreach (Farm::query()->withoutGlobalScopes()->whereIn('id', $farmIds)->get() as $farm) {
+            $limit = $entitlements->definedLimit($farm, FeatureCode::MaxUsers);
+            if ($limit === null) {
+                continue;
+            }
+            if (DB::table('farm_user')->where('farm_id', $farm->id)->count() + 1 > $limit) {
+                throw ValidationException::withMessages(['farm_ids' => __('messages.member_limit_reached', ['farm' => $farm->name, 'limit' => $limit])]);
+            }
         }
     }
 
