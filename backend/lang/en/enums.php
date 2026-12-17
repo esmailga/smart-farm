@@ -386,4 +386,16 @@ return [
         'tanker' => 'Bought water (tanker)',
         'other' => 'Other',
     ],
+    'weather_alert_kind' => [
+        'frost' => 'Frost',
+        'heat' => 'Heat',
+        'wind' => 'Strong wind',
+        'heavy_rain' => 'Heavy rain',
+        'disease_risk' => 'Disease risk',
+    ],
+    'spray_rating' => [
+        'good' => 'Good for spraying',
+        'marginal' => 'Spray with care',
+        'poor' => 'Don\'t spray',
+    ],
 ];

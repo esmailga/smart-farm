@@ -386,4 +386,16 @@ return [
         'tanker' => 'ماء مشترى (وايت)',
         'other' => 'أخرى',
     ],
+    'weather_alert_kind' => [
+        'frost' => 'صقيع',
+        'heat' => 'حرارة شديدة',
+        'wind' => 'رياح قوية',
+        'heavy_rain' => 'مطر غزير',
+        'disease_risk' => 'خطر أمراض',
+    ],
+    'spray_rating' => [
+        'good' => 'مناسب للرش',
+        'marginal' => 'رش بحذر',
+        'poor' => 'لا ترش',
+    ],
 ];

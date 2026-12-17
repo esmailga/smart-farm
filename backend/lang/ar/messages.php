@@ -138,4 +138,6 @@ return [
     'lot_corrected_note' => 'تصحيح وزن الدفعة.',
     'harvest_cancel_lot_used' => 'الدفعة :lot بيعت أو استُخدمت أو صُحّحت، لذا لا يمكن إلغاء هذا الحصاد.',
     'harvest_cancelled_note' => 'إلغاء الحصاد.',
+    'weather_updated' => 'حُدّثت التوقعات لـ :locations موقع؛ و:alerts تنبيه طقس جديد.',
+    'weather_history_updated' => 'حُفظ :days يوم من بيانات الطقس المقاسة.',
 ];

@@ -30,4 +30,15 @@ return [
         'body' => 'الشدة: :severity.',
         'open' => 'فتح الحالة',
     ],
+    'list_separator' => '، ',
+    'weather_alert' => [
+        'title' => 'تنبيه طقس لمزرعة :farm: :kinds',
+        'open' => 'افتح الطقس',
+        'frost' => 'صقيع يوم :date (:from–:to): حتى :value °م (الحد :limit °م).',
+        'heat' => 'حرارة شديدة يوم :date (:from–:to): حتى :value °م (الحد :limit °م).',
+        'wind' => 'رياح قوية يوم :date (:from–:to): هبّات :value كم/س (الحد :limit كم/س).',
+        'heavy_rain' => 'مطر غزير يوم :date: :value مم (الحد :limit مم).',
+        'disease_risk' => 'خطر أمراض فطرية من يوم :date الساعة :from: :value ساعة رطوبة متتالية (الحد :limit).',
+        'for_crop' => 'محصول :crop: :text',
+    ],
 ];

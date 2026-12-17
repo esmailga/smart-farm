@@ -61,6 +61,7 @@ use App\Domains\Reference\Policies\UnitOverridePolicy;
 use App\Domains\Reference\Services\UnitConverter;
 use App\Domains\Reports\Reports\FarmOverviewReport;
 use App\Domains\Reports\Reports\HarvestSummaryReport;
+use App\Domains\Reports\Reports\WeatherReport;
 use App\Domains\Reports\Reports\YieldReport;
 use App\Domains\Reports\Services\ReportRegistry;
 use App\Domains\Tasks\Models\Task;
@@ -68,6 +69,10 @@ use App\Domains\Tasks\Policies\TaskPolicy;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Tenancy\Policies\MembershipPolicy;
+use App\Domains\Weather\Contracts\ForecastProvider;
+use App\Domains\Weather\Contracts\HistoryProvider;
+use App\Domains\Weather\Services\MetNorwayClient;
+use App\Domains\Weather\Services\NasaPowerClient;
 use App\Models\User;
 use App\Support\Localization\Locales;
 use Illuminate\Auth\Events\Failed;
@@ -90,11 +95,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CropCatalogue::class);
         $this->app->scoped(KnowledgeBase::class);
         $this->app->singleton(AccessManager::class);
+        $this->app->bind(ForecastProvider::class, MetNorwayClient::class);
+        $this->app->bind(HistoryProvider::class, NasaPowerClient::class);
         $this->app->singleton(ReportRegistry::class, function (): ReportRegistry {
             $registry = new ReportRegistry;
             $registry->register(FarmOverviewReport::class);
             $registry->register(HarvestSummaryReport::class);
             $registry->register(YieldReport::class);
+            $registry->register(WeatherReport::class);
 
             return $registry;
         });
