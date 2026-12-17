@@ -123,8 +123,8 @@ class FieldHistoryTest extends TestCase
         $this->assertSame(FieldHistory::CATEGORIES, array_keys($history));
         $fertilizer = collect($history['fertilizer']['entries']);
         $this->assertSame(['Block A', __('history.whole_farm')], $fertilizer->pluck('area')->sort()->values()->all(), 'its block and the whole farm, not block B or older than a year');
-        $this->assertSame(['Pump A'], collect($history['irrigation']['entries'])->pluck('title')->all());
-        $this->assertTrue($history['irrigation']['entries'][0]['warning'], 'a pump that needs repair is flagged');
+        $this->assertSame(['Pump A'], collect($history['irrigation']['entries'])->where('kind', 'equipment')->pluck('title')->values()->all());
+        $this->assertTrue(collect($history['irrigation']['entries'])->firstWhere('kind', 'equipment')['warning'], 'a pump that needs repair is flagged');
         $this->assertSame(['Prune block A'], collect($history['tasks']['entries'])->pluck('title')->all());
         $this->assertSame(1, $history['treatments']['count']);
         $this->assertStringContainsString($earlier->reference(), $history['treatments']['entries'][0]['title']);
@@ -143,7 +143,7 @@ class FieldHistoryTest extends TestCase
         $history = app(FieldHistory::class)->forCase($case);
 
         $this->assertSame(3, $history['fertilizer']['count']);
-        $this->assertSame(['Pump A', 'Pump B'], collect($history['irrigation']['entries'])->pluck('title')->sort()->values()->all());
+        $this->assertSame(['Pump A', 'Pump B'], collect($history['irrigation']['entries'])->where('kind', 'equipment')->pluck('title')->sort()->values()->all());
         $this->assertSame(2, $history['tasks']['count']);
         $this->assertSame(2, $history['notes']['count'], 'notes of the trees inside the area');
     }

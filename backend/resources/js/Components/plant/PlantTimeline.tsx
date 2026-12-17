@@ -41,12 +41,13 @@ const DOT: Record<TimelineEntry['type'], string> = {
     note: 'bg-sky-600',
     treatment: 'bg-red-600',
     task: 'bg-violet-600',
+    watering: 'bg-cyan-600',
 };
 
 /** Filter chips, in the order shown. "added" entries are listed with the changes. */
-const FILTERS = ['fertilizer', 'treatment', 'task', 'stage', 'harvest', 'fruit_count', 'note', 'changed'] as const;
+const FILTERS = ['fertilizer', 'irrigation', 'treatment', 'task', 'stage', 'harvest', 'fruit_count', 'note', 'changed'] as const;
 type Filter = (typeof FILTERS)[number];
-const filterOf = (type: TimelineEntry['type']): Filter => (type === 'added' ? 'changed' : type);
+const filterOf = (type: TimelineEntry['type']): Filter => (type === 'added' ? 'changed' : type === 'watering' ? 'irrigation' : type);
 
 /** A plant's history, newest first, with a form to add a note and photos. */
 export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, maxPhotoMb, onChange }: Props) {
@@ -210,10 +211,11 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
                 );
             case 'treatment':
             case 'task':
+            case 'watering':
                 return (
                     <div className="text-sm">
                         <p className="font-medium">
-                            <bdi>{entry.type === 'treatment' ? entry.title : t('history.task', { title: entry.title })}</bdi>
+                            <bdi>{entry.type === 'treatment' ? entry.title : t(entry.type === 'task' ? 'history.task' : 'watering.history', { title: entry.title, method: entry.title })}</bdi>
                             {entry.details.length > 0 && <span className="font-normal text-stone-600"> · {entry.details.join(' · ')}</span>}
                         </p>
                         {entry.area && <p className="text-stone-600">{entry.area}</p>}

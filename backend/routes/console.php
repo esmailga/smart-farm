@@ -24,6 +24,12 @@ Artisan::command('tasks:fertilization', function (TaskBoard $board) {
 
 Schedule::command('tasks:fertilization')->dailyAt('05:00')->withoutOverlapping();
 
+Artisan::command('tasks:irrigation', function (TaskBoard $board) {
+    $this->info(__('messages.tasks_created', ['count' => $board->createDueIrrigationTasks()]));
+})->purpose('Create watering tasks for irrigation plans whose watering is due');
+
+Schedule::command('tasks:irrigation')->dailyAt('05:05')->withoutOverlapping();
+
 Artisan::command('weather:forecast {--force : Download even when the last forecast has not expired}', function (WeatherSync $sync, WeatherAlerts $alerts) {
     $farms = Farm::query()->withoutGlobalScopes()->where('is_active', true)->whereNull('deleted_at')->get();
     $locations = [];

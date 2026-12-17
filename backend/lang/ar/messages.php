@@ -156,4 +156,8 @@ return [
     'billing_paid_on_future' => 'لا يمكن أن يكون تاريخ الدفع في المستقبل.',
     'billing_payment_reviewed' => 'سبقت مراجعة هذه الدفعة.',
     'member_limit_reached' => 'تسمح باقة :farm بـ :limit أشخاص في المزرعة.',
+    'watering_plan_not_on_farm' => 'خطة الري هذه ليست في هذه المزرعة.',
+    'watering_source_not_on_farm' => 'مصدر الماء هذا ليس في هذه المزرعة.',
+    'task_watering_title' => 'ري :area',
+    'task_watering_farm_title' => 'ري: :plan',
 ];
