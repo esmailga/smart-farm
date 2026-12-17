@@ -45,3 +45,13 @@ def test_overlay_colours_and_transparency():
     assert rgba[0, 2, 3] == 0  # outside the farm
     assert rgba[0, 3, 3] == 0  # no data
     assert render.png_base64(rgba).startswith("iVBOR")
+
+
+def test_the_reflectance_offset_is_only_applied_when_the_data_carries_it():
+    from worker.sentinel import offset_in_data
+
+    with_offset = np.array([[1150, 1300], [1800, 0]], dtype="uint16")   # blue of baseline 04.00 data
+    without = np.array([[250, 390], [820, 0]], dtype="uint16")          # reprocessed: no offset
+    assert offset_in_data(with_offset) is True
+    assert offset_in_data(without) is False
+    assert offset_in_data(np.zeros((2, 2), dtype="uint16")) is True

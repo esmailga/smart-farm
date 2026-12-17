@@ -151,12 +151,12 @@ export default function ImageryShow({ farm, enabled, has_areas, checked_at, inde
                                     </div>
                                     {area.latest && (
                                         <div className="text-end text-sm">
-                                            <span className="font-semibold">NDVI {num(area.latest.ndvi)}</span>
+                                            <bdi className="font-semibold" dir="ltr">NDVI {num(area.latest.ndvi)}</bdi>
                                             {area.latest.change !== null && (
-                                                <span className={`ms-1 text-xs ${area.latest.change < 0 ? 'text-red-700' : 'text-green-700'}`} dir="ltr">
+                                                <bdi className={`ms-2 text-xs ${area.latest.change < 0 ? 'text-red-700' : 'text-green-700'}`} dir="ltr">
                                                     {area.latest.change > 0 ? '+' : ''}
                                                     {num(area.latest.change)}
-                                                </span>
+                                                </bdi>
                                             )}
                                         </div>
                                     )}

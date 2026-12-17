@@ -14,7 +14,8 @@ const PAD = { top: 8, right: 8, bottom: 18, left: 30 };
 
 /** An area's index over time: the mean as a line, and the band where most of its pixels fall (10th–90th percentile). */
 export default function IndexChart({ points, label }: { points: IndexPoint[]; label: string }) {
-    const { t, locale } = useTranslation();
+    const { t, locale, dir } = useTranslation();
+    const date = (value: string) => (dir === 'rtl' ? `\u2067${formatDate(value, locale)}\u2069` : formatDate(value, locale));
     if (points.length === 0) return <p className="text-xs text-stone-500">{t('imagery.no_values')}</p>;
 
     const times = points.map((p) => new Date(`${p.date}T12:00:00`).getTime());
@@ -51,10 +52,10 @@ export default function IndexChart({ points, label }: { points: IndexPoint[]; la
                 </circle>
             ))}
             <text x={PAD.left} y={H - 4} fontSize="9" fill="#78716c">
-                {formatDate(points[0]!.date, locale)}
+                {date(points[0]!.date)}
             </text>
             <text x={W - PAD.right} y={H - 4} fontSize="9" fill="#78716c" textAnchor="end">
-                {formatDate(points[points.length - 1]!.date, locale)}
+                {date(points[points.length - 1]!.date)}
             </text>
         </svg>
     );

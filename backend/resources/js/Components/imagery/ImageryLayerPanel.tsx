@@ -17,7 +17,9 @@ interface Props {
 
 /** Index choice, date slider and legend for the map's satellite imagery layer. */
 export default function ImageryLayerPanel({ layer, loading, index, sceneId, pageUrl, onIndex, onScene, onClose }: Props) {
-    const { t, locale } = useTranslation();
+    const { t, locale, dir } = useTranslation();
+    // Dates in a left-to-right row keep their own reading order.
+    const date = (value: string) => (dir === 'rtl' ? `\u2067${formatDate(value, locale)}\u2069` : formatDate(value, locale));
     // Oldest on the left, so the slider runs forward in time.
     const scenes = [...(layer?.scenes ?? [])].filter((s) => s.overlays[index]).reverse();
     const position = Math.max(0, scenes.findIndex((s) => s.id === sceneId));
@@ -71,9 +73,9 @@ export default function ImageryLayerPanel({ layer, loading, index, sceneId, page
                             dir="ltr"
                         />
                         <div className="flex justify-between text-xs text-stone-500" dir="ltr">
-                            <span>{formatDate(scenes[0]!.date, locale)}</span>
+                            <span>{date(scenes[0]!.date)}</span>
                             <span>{t('imagery.scene_count', { count: scenes.length })}</span>
-                            <span>{formatDate(scenes[scenes.length - 1]!.date, locale)}</span>
+                            <span>{date(scenes[scenes.length - 1]!.date)}</span>
                         </div>
                     </div>
                 )}

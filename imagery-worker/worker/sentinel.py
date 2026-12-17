@@ -93,12 +93,18 @@ def read(item: dict, bbox: list[float]) -> Grid:
             transform = src.window_transform(window)
             shape = (int(window.height), int(window.width))
 
-        bands = {}
+        raws, metas = {}, {}
         for name in BANDS:
             asset = item["assets"][name]
-            meta = (asset.get("raster:bands") or [{}])[0]
-            scale, offset, nodata = meta.get("scale", 0.0001), meta.get("offset", 0.0), meta.get("nodata", 0)
-            raw = _read(asset["href"], bounds, shape, Resampling.bilinear)
+            metas[name] = (asset.get("raster:bands") or [{}])[0]
+            raws[name] = _read(asset["href"], bounds, shape, Resampling.bilinear)
+        apply_offset = offset_in_data(raws["blue"], metas["blue"].get("nodata", 0))
+
+        bands = {}
+        for name, raw in raws.items():
+            meta = metas[name]
+            scale, nodata = meta.get("scale", 0.0001), meta.get("nodata", 0)
+            offset = meta.get("offset", 0.0) if apply_offset else 0.0
             # The offset can take very dark pixels slightly below zero.
             values = np.clip(raw.astype("float32") * scale + offset, 0, None)
             values[raw == nodata] = np.nan
@@ -106,6 +112,18 @@ def read(item: dict, bbox: list[float]) -> Grid:
         scl = _read(item["assets"]["scl"]["href"], bounds, shape, Resampling.nearest)
 
     return Grid(crs=crs, transform=transform, shape=shape, bands=bands, scl=scl)
+
+
+def offset_in_data(blue: np.ndarray, nodata: int = 0) -> bool:
+    """Whether the stored numbers still carry the +1000 offset of processing baseline 04.00.
+
+    The item metadata always lists offset -0.1, but part of the archive was reprocessed
+    without it. With the offset in the data even the darkest blue pixels (water, deep
+    shadow) are stored as 1000 or more; without it, ordinary land is below 1000."""
+    valid = blue[blue != nodata]
+    if valid.size == 0:
+        return True
+    return bool(np.percentile(valid, 1) >= 1000)
 
 
 def _read(href: str, bounds: tuple[float, float, float, float], shape: tuple[int, int], resampling: Resampling) -> np.ndarray:
