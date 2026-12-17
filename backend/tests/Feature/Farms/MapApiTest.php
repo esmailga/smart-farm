@@ -196,10 +196,10 @@ class MapApiTest extends TestCase
         // No subscription: no cap.
         $this->postJson($this->url('/plants/grid'), $grid)->assertCreated();
 
-        // A package that sets max plants = 10.
+        // A package that sets max plants = 10 (Basic lists the limit, unlimited until set).
         $subscription = $this->subscribe($this->farm);
         $feature = Feature::query()->where('code', 'limits.max_plants')->firstOrFail();
-        $subscription->package->featureValues()->create(['feature_id' => $feature->id, 'enabled' => true, 'limit_value' => 10]);
+        $subscription->package->featureValues()->updateOrCreate(['feature_id' => $feature->id], ['enabled' => true, 'limit_value' => 10]);
         app(Entitlements::class)->flush();
 
         $this->postJson($this->url('/plants'), ['longitude' => 44.2, 'latitude' => 15.35])
