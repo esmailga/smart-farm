@@ -1,4 +1,4 @@
-import type { Feature, FeatureCollection, Geometry, LineString, Point, Polygon } from 'geojson';
+import type { Feature, FeatureCollection, Geometry, LineString, MultiPolygon, Point, Polygon } from 'geojson';
 
 export type { Feature, FeatureCollection, Geometry, LineString, Point, Polygon };
 
@@ -162,6 +162,8 @@ export interface PlantFeatureProperties {
 }
 
 export interface MapFeatures {
+    /** The farm's own outline. */
+    outline: MultiPolygon | null;
     land_units: FeatureCollection<Geometry, { id: string; parent_id: string | null; type: string; name: string; color: string; label_point: [number, number] | null }>;
     plants: FeatureCollection<Point, PlantFeatureProperties>;
     irrigation: FeatureCollection<Geometry, { id: string; type: string; name: string; color: string; condition: string }>;

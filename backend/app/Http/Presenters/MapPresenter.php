@@ -189,9 +189,13 @@ class MapPresenter
             ORDER BY type
             SQL, [$farm->id]);
 
+        $outline = DB::selectOne('SELECT ST_AsGeoJSON(boundary, 7) AS geometry FROM farms WHERE id = ? AND boundary IS NOT NULL', [$farm->id]);
+
         $colors = collect(PlantStatus::cases())->mapWithKeys(fn (PlantStatus $s) => [$s->value => $s->color()]);
 
         return [
+            // The farm's own outline (MultiPolygon), or null.
+            'outline' => $outline ? json_decode($outline->geometry, true) : null,
             'land_units' => [
                 'type' => 'FeatureCollection',
                 'features' => array_map(fn ($u) => [
