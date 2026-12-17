@@ -113,4 +113,6 @@ return [
         'singular' => 'علاج',
         'plural' => 'العلاجات',
     ],
+    'invoice' => ['singular' => 'فاتورة', 'plural' => 'الفواتير'],
+    'payment' => ['singular' => 'دفعة', 'plural' => 'الدفعات'],
 ];

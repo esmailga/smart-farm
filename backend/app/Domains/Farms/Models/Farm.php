@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $area_m2
  * @property bool $is_active
  * @property Carbon|null $imagery_checked_at
+ * @property Carbon|null $trial_used_at
  */
 class Farm extends Model
 {
@@ -64,6 +65,7 @@ class Farm extends Model
             'is_active' => 'boolean',
             'workers_create_tasks' => 'boolean',
             'imagery_checked_at' => 'datetime',
+            'trial_used_at' => 'datetime',
         ];
     }
 

@@ -43,4 +43,6 @@ return [
     'sign_prescription' => 'Sign prescription',
     'write_prescription' => 'Write prescription',
     'add_member' => 'Add member',
+    'reject' => 'Reject',
+    'save' => 'Save',
 ];

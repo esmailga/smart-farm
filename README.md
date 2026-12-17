@@ -7,6 +7,8 @@ A multi-tenant SaaS platform for farm management: from fertilizer effects on eac
 
 ## Status
 
+Phases 0 to 6 are built. Phase 6 (billing): per-farm plans in YER, invoices with PDFs, payments recorded by owners with a receipt photo and approved by the platform admin, renewals and plan changes, a free trial for every farm, reminders, a grace period and read-only farms after that, and billing settings for the platform admin.
+
 Phase 0 (foundations): Laravel 13 + PostgreSQL/PostGIS, single-database multi-tenancy, roles and permissions, Arabic/English with RTL, platform admin and organization panels (Filament 5), packages, add-ons and feature limits, manual subscription approval, full activity log, units of measure, seasons and the reports/analytics groundwork.
 
 ## Local development (Docker)

@@ -4,6 +4,7 @@ namespace App\Filament\Org\Resources\MembershipResource\Pages;
 
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Services\Members;
+use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\MembershipResource;
 use Filament\Resources\Pages\EditRecord;
 
@@ -35,6 +36,6 @@ class EditMembership extends EditRecord
     {
         /** @var Membership $membership */
         $membership = $this->getRecord();
-        app(Members::class)->update($membership, $this->access);
+        ViewHealthCase::guard(fn () => app(Members::class)->update($membership, $this->access));
     }
 }

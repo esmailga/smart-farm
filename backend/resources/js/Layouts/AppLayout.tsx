@@ -5,7 +5,7 @@ import { useTranslation } from '../lib/i18n';
 import type { SharedProps } from '../types';
 
 export default function AppLayout({ title, children, fullWidth = false }: PropsWithChildren<{ title: string; fullWidth?: boolean }>) {
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, farmBilling } = usePage<SharedProps>().props;
     const { t } = useTranslation();
 
     return (
@@ -38,6 +38,23 @@ export default function AppLayout({ title, children, fullWidth = false }: PropsW
                     </div>
                 </div>
             </header>
+            {farmBilling && (
+                <div
+                    role="status"
+                    className={`shrink-0 border-b px-4 py-2 text-sm print:hidden ${
+                        farmBilling.read_only ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-900'
+                    }`}
+                >
+                    <div className={`mx-auto flex flex-wrap items-center justify-between gap-2 ${fullWidth ? '' : 'max-w-6xl'}`}>
+                        <span>{farmBilling.message}</span>
+                        {farmBilling.url && (
+                            <a href={farmBilling.url} className="font-medium underline">
+                                {farmBilling.action}
+                            </a>
+                        )}
+                    </div>
+                </div>
+            )}
             {fullWidth ? <main className="min-h-0 flex-1">{children}</main> : <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>}
         </div>
     );

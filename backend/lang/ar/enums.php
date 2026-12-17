@@ -398,4 +398,9 @@ return [
         'marginal' => 'رش بحذر',
         'poor' => 'لا ترش',
     ],
+    'invoice_kind' => ['new' => 'اشتراك جديد', 'renewal' => 'تجديد', 'change' => 'تغيير الباقة'],
+    'invoice_status' => ['unpaid' => 'غير مدفوعة', 'paid' => 'مدفوعة', 'cancelled' => 'ملغاة'],
+    'invoice_line_type' => ['package' => 'باقة', 'addon' => 'إضافة', 'discount' => 'خصم'],
+    'payment_method' => ['bank_transfer' => 'حوالة بنكية', 'exchange_office' => 'صرّاف أو شركة تحويل', 'cash' => 'نقدًا', 'other' => 'أخرى'],
+    'payment_status' => ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمدة', 'rejected' => 'مرفوضة'],
 ];

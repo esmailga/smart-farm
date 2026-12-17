@@ -33,6 +33,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('60s')
             ->brandName(fn () => __('app.admin_panel'))
             ->colors([
                 'primary' => Color::Emerald,

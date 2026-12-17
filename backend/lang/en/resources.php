@@ -113,4 +113,7 @@ return [
         'singular' => 'Treatment',
         'plural' => 'Treatments',
     ],
+
+    'invoice' => ['singular' => 'Invoice', 'plural' => 'Invoices'],
+    'payment' => ['singular' => 'Payment', 'plural' => 'Payments'],
 ];

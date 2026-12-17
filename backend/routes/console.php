@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Services\BillingLifecycle;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Imagery\Jobs\RefreshFarmImagery;
@@ -80,6 +81,11 @@ Artisan::command('imagery:refresh {--farm= : Only this farm (id)} {--sync : Proc
     }
 })->purpose('Process new Sentinel-2 scenes for farms with the Satellite Imagery add-on');
 
+Artisan::command('billing:check', function (BillingLifecycle $lifecycle) {
+    $this->info(__('messages.billing_checked', $lifecycle->run()));
+})->purpose('Free trials for new farms, reminders before the end date, grace period, then read-only');
+
+Schedule::command('billing:check')->hourlyAt(3)->withoutOverlapping();
 Schedule::command('weather:forecast')->hourlyAt(7)->withoutOverlapping();
 Schedule::command('weather:history')->dailyAt('04:30')->withoutOverlapping();
 Schedule::command('imagery:refresh')->dailyAt('05:15')->withoutOverlapping();

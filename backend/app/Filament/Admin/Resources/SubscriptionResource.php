@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources;
 
 use App\Domains\Billing\Enums\BillingCycle;
+use App\Domains\Billing\Enums\InvoiceStatus;
 use App\Domains\Billing\Enums\SubscriptionStatus;
 use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Models\Package;
@@ -88,7 +89,9 @@ class SubscriptionResource extends Resource
                     ->label(__('actions.approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
-                    ->visible(fn (Subscription $record): bool => $record->status === SubscriptionStatus::Pending)
+                    // Orders placed by owners are approved through their invoice's payment instead.
+                    ->visible(fn (Subscription $record): bool => $record->status === SubscriptionStatus::Pending
+                        && ! $record->invoices()->where('status', InvoiceStatus::Unpaid->value)->exists())
                     ->requiresConfirmation()
                     ->action(function (Subscription $record): void {
                         app(SubscriptionApprover::class)->approve($record, auth()->user());

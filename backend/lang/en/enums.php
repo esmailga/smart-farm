@@ -398,4 +398,9 @@ return [
         'marginal' => 'Spray with care',
         'poor' => 'Don\'t spray',
     ],
+    'invoice_kind' => ['new' => 'New subscription', 'renewal' => 'Renewal', 'change' => 'Plan change'],
+    'invoice_status' => ['unpaid' => 'Unpaid', 'paid' => 'Paid', 'cancelled' => 'Cancelled'],
+    'invoice_line_type' => ['package' => 'Package', 'addon' => 'Add-on', 'discount' => 'Discount'],
+    'payment_method' => ['bank_transfer' => 'Bank transfer', 'exchange_office' => 'Exchange or remittance office', 'cash' => 'Cash', 'other' => 'Other'],
+    'payment_status' => ['pending' => 'Waiting for review', 'approved' => 'Approved', 'rejected' => 'Rejected'],
 ];
