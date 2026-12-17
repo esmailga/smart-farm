@@ -9,6 +9,8 @@ import TaskList from '../../Components/map/TaskList';
 import HarvestDialog from '../../Components/map/HarvestDialog';
 import FruitCountDialog from '../../Components/map/FruitCountDialog';
 import HealthLayerPanel from '../../Components/map/HealthLayerPanel';
+import ImageryLayerPanel from '../../Components/imagery/ImageryLayerPanel';
+import type { ImageryLayer, VegetationIndex } from '../../Components/imagery/types';
 import ImportDialog from '../../Components/map/ImportDialog';
 import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
 import LandUnitForm from '../../Components/map/LandUnitForm';
@@ -38,7 +40,7 @@ interface Props {
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
     can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'health_layer' | 'fruit_counts' | 'weather' | 'outline' | 'outline_import', string> & { warehouses_manage: string | null; fruit: string | null };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'health_layer' | 'fruit_counts' | 'weather' | 'outline' | 'outline_import', string> & { warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -194,6 +196,35 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
             current = false;
         };
     }, [healthOn, healthClosed, urls.health_layer, t]);
+
+    // Satellite imagery layer: a vegetation index image of one date over the farm.
+    const [imageryOn, setImageryOn] = useState(false);
+    const [imagery, setImagery] = useState<ImageryLayer | null>(null);
+    const [imageryLoading, setImageryLoading] = useState(false);
+    const [imageryIndex, setImageryIndex] = useState<VegetationIndex>('ndvi');
+    const [imagerySceneId, setImagerySceneId] = useState<string | null>(null);
+    useEffect(() => {
+        if (!imageryOn || imagery || !urls.imagery_layer) return;
+        let current = true;
+        setImageryLoading(true);
+        http.get<ImageryLayer>(urls.imagery_layer)
+            .then((layer) => {
+                if (!current) return;
+                setImagery(layer);
+                setImagerySceneId(layer.scenes[0]?.id ?? null);
+            })
+            .catch(() => current && setNotice({ tone: 'error', text: t('common.error') }))
+            .finally(() => current && setImageryLoading(false));
+        return () => {
+            current = false;
+        };
+    }, [imageryOn, imagery, urls.imagery_layer, t]);
+    const imageryOverlay = useMemo(() => {
+        if (!imageryOn || !imagery) return null;
+        const withIndex = imagery.scenes.filter((s) => s.overlays[imageryIndex]);
+        const scene = withIndex.find((s) => s.id === imagerySceneId) ?? withIndex[0];
+        return scene?.overlays[imageryIndex] ?? null;
+    }, [imageryOn, imagery, imageryIndex, imagerySceneId]);
 
     const mapFeatures = useMemo<MapFeatures | null>(() => {
         if (!features || !healthOn || !health) return features;
@@ -532,6 +563,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             <Link href={urls.weather} className="text-xs font-medium text-green-700 hover:underline">
                                 {t('weather.page_link')}
                             </Link>
+                            {urls.imagery && (
+                                <Link href={urls.imagery} className="text-xs font-medium text-green-700 hover:underline">
+                                    {t('imagery.page_link')}
+                                </Link>
+                            )}
                             {urls.fruit && (
                                 <Link href={urls.fruit} className="text-xs font-medium text-green-700 hover:underline">
                                     {t('fruit.page_link')}
@@ -889,6 +925,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         selectedPlantIds={selectedIds}
                         preview={preview}
                         focus={focus}
+                        overlay={imageryOverlay}
                         dir={dir}
                         onDrawn={onDrawn}
                         onEditChange={setEditedShape}
@@ -948,11 +985,41 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         </div>
                     )}
 
+                    {urls.imagery_layer && (
+                        <button
+                            type="button"
+                            aria-pressed={imageryOn}
+                            onClick={() => {
+                                setImageryOn((on) => !on);
+                                setHealthOn(false);
+                            }}
+                            className={`absolute ${can.cases ? 'bottom-[7.5rem]' : 'bottom-20'} end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${imageryOn ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
+                        >
+                            {t('imagery.button')}
+                        </button>
+                    )}
+
+                    {imageryOn && task.kind === 'browse' && urls.imagery && (
+                        <ImageryLayerPanel
+                            layer={imagery}
+                            loading={imageryLoading}
+                            index={imageryIndex}
+                            sceneId={imagerySceneId}
+                            pageUrl={urls.imagery}
+                            onIndex={setImageryIndex}
+                            onScene={setImagerySceneId}
+                            onClose={() => setImageryOn(false)}
+                        />
+                    )}
+
                     {can.cases && (
                         <button
                             type="button"
                             aria-pressed={healthOn}
-                            onClick={() => setHealthOn((on) => !on)}
+                            onClick={() => {
+                                setHealthOn((on) => !on);
+                                setImageryOn(false);
+                            }}
                             className={`absolute bottom-20 end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${healthOn ? 'border-red-700 bg-red-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
                         >
                             {t('map.health.button')}

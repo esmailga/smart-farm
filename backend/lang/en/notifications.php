@@ -41,4 +41,10 @@ return [
         'disease_risk' => 'Fungal disease risk from :date :from: :value wet hours in a row (limit :limit).',
         'for_crop' => ':crop: :text',
     ],
+    'imagery_alert' => [
+        'title' => 'Crop vigour fell in :count area(s) of :farm',
+        'line' => ':area: :index :value on :date, :drop% below its recent average of :baseline.',
+        'open' => 'Open satellite imagery',
+        'open_case' => 'Open a health case',
+    ],
 ];

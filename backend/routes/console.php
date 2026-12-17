@@ -1,6 +1,10 @@
 <?php
 
+use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Imagery\Jobs\RefreshFarmImagery;
+use App\Domains\Imagery\Services\ImageryRefresher;
 use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Weather\Models\WeatherLocation;
 use App\Domains\Weather\Services\WeatherAlerts;
@@ -53,5 +57,29 @@ Artisan::command('weather:history', function (WeatherSync $sync) {
     $this->info(__('messages.weather_history_updated', ['days' => $days]));
 })->purpose('Load measured daily weather for every farm location (NASA POWER)');
 
+Artisan::command('imagery:refresh {--farm= : Only this farm (id)} {--sync : Process now instead of queueing}', function (Entitlements $entitlements, ImageryRefresher $refresher) {
+    $farms = Farm::query()->withoutGlobalScopes()->where('is_active', true)->whereNull('deleted_at')
+        ->when($this->option('farm'), fn ($q, $id) => $q->whereKey($id))->get()
+        ->filter(fn (Farm $farm) => $entitlements->enabled($farm, FeatureCode::SatelliteImagery));
+    foreach ($farms as $farm) {
+        if (! $this->option('sync')) {
+            RefreshFarmImagery::dispatch($farm->id);
+
+            continue;
+        }
+        try {
+            $result = $refresher->refresh($farm);
+            $this->info(__('messages.imagery_refreshed', ['farm' => $farm->name, 'scenes' => $result['scenes'] ?? 0, 'usable' => $result['usable'] ?? 0]));
+        } catch (Throwable $e) {
+            report($e);
+            $this->warn("{$farm->name}: {$e->getMessage()}");
+        }
+    }
+    if (! $this->option('sync')) {
+        $this->info(__('messages.imagery_queued', ['farms' => $farms->count()]));
+    }
+})->purpose('Process new Sentinel-2 scenes for farms with the Satellite Imagery add-on');
+
 Schedule::command('weather:forecast')->hourlyAt(7)->withoutOverlapping();
 Schedule::command('weather:history')->dailyAt('04:30')->withoutOverlapping();
+Schedule::command('imagery:refresh')->dailyAt('05:15')->withoutOverlapping();

@@ -165,8 +165,8 @@ Three levels so it scales (a tree can have thousands of fruits):
 - `seasons`, `costs` (per land unit, per activity) for cost-per-kg reporting.
 
 ### 6.10 Environment & integrations
-- `weather_stations` (virtual per farm, or physical), `weather_observations`, `weather_forecasts` (hourly), `weather_alerts` (frost, heat, high disease-risk windows).
-- `imagery_scenes` (provider, date, cloud %), `imagery_indices` per land unit (NDVI, NDRE, NDWI, EVI: mean/min/max + raster tile URL), `imagery_alerts`.
+- Weather (built in Phase 5): `weather_locations` (rounded coordinates shared by nearby farms), `weather_hours` (forecast), `weather_days` (measured history and forecast days, with ET0), `farm_weather_settings` (a farm's own alert limits, base temperature and Kc per crop), `weather_alerts` (frost, heat, wind, heavy rain, fungal disease risk), and a `weather` snapshot on fertilizer and treatment records.
+- Imagery (built in Phase 5): `imagery_scenes` per farm (Sentinel-2 scene, date, cloud %, usable), `imagery_stats` per area, scene and index (NDVI, NDRE, NDWI, EVI: mean, min, max, p10, p90, std, clear pixels), `imagery_overlays` (coloured PNG per scene and index with its map corners), `imagery_alerts` (NDVI drops).
 - `media` (spatie/laravel-medialibrary): photos linked to any entity, with GPS and capture time.
 - `sensors` and `sensor_readings` (table design ready; IoT later).
 
@@ -237,6 +237,14 @@ Two different needs, with different licensing:
 **Decision: Option B (Sentinel-2, free).** Basemap: Esri World Imagery or MapTiler satellite (display only, both have free tiers; final pick at implementation).
 
 Pipeline: on schedule per field → fetch scenes with < X% cloud → clip to field polygon → compute indices → store stats + Cloud-Optimised GeoTIFF/PNG tiles in S3 → overlay on map, chart over time, alert on sudden drops → optionally open a health case.
+
+**As built in Phase 5:**
+- `imagery-worker/` is a small Python service (FastAPI, rasterio, shapely) in Docker. It finds Sentinel-2 L2A scenes with the Earth Search STAC API and reads only the pixels over the farm from the public cloud-optimised GeoTIFFs on AWS Open Data (no account). Copernicus Data Space is the backup source.
+- Clouds, cloud shadows and snow are masked per pixel with the scene classification layer. An area with more than 20 % of its pixels masked is skipped for that date.
+- Indices: NDVI, NDRE, NDWI (leaf water, Gao: NIR and SWIR) and EVI, for fields, blocks, sections and greenhouses (rows and single plants are smaller than a 10 m pixel).
+- The app's `imagery:refresh` command (daily, queued per farm) sends the farm's areas and outline to the worker. The first run fetches 12 months, later runs look back 10 days. Only farms with the Satellite Imagery add-on are processed, with no scene limit.
+- Overlays are PNGs clipped to the farm outline, kept on a private disk and served through an authorized route. The map shows them with an index switch and a date slider; the imagery page has a chart per area and a monthly table (the "Vegetation index" report).
+- Alert: when an area's NDVI in a new scene is more than 15 % below the average of its clear scenes in the previous 60 days (at least 2 scenes, average at least 0.2), owners, managers and the farm's doctors are notified, with a link that opens a health case for the area.
 
 ## 11. Internationalisation & RTL
 
@@ -368,6 +376,9 @@ Reports and analytics are a main selling point, so data is captured from day one
 | Hosting | Deferred until launch; development and testing locally with Docker. |
 | Weather | Free only: MET Norway (forecast) + NASA POWER (history), self-hosted Open-Meteo as fallback. |
 | Satellite analysis | Free Sentinel-2 with own processing worker. |
+| Phase 5 weather | Forecast hourly and history daily per rounded location; alerts for frost, heat, wind, heavy rain and fungal risk with per-crop limits a manager can change; GDD per crop from the season start; water need = ET0 × Kc (advice only); spray windows; weather snapshot on fertilizer and treatment records. Weather is in every package. |
+| Phase 5 imagery | Sentinel-2 from AWS (Earth Search), Copernicus as backup; NDVI, NDRE, NDWI, EVI per field, block, section and greenhouse; skip an area above 20 % cloud; 12-month backfill; NDVI drop alert above 15 %; behind the Satellite Imagery add-on. |
+| Farm shapes | Farms and areas are freehand polygons of any shape: draw point by point or freehand, round corners with Smooth corners, and draw, edit or import the farm outline. |
 | Languages | Arabic (default) + English, RTL. |
 | Billing | Per farm, feature packages, manual payments approved by platform admin. |
 | Crops at launch | 7 fruits + 5 vegetables + coffee and qat, more by package. |

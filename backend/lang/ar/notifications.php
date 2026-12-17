@@ -41,4 +41,10 @@ return [
         'disease_risk' => 'خطر أمراض فطرية من يوم :date الساعة :from: :value ساعة رطوبة متتالية (الحد :limit).',
         'for_crop' => 'محصول :crop: :text',
     ],
+    'imagery_alert' => [
+        'title' => 'انخفض نشاط النبات في :count منطقة من :farm',
+        'line' => ':area: قيمة :index :value في :date، أقل بنسبة :drop% من متوسطها الأخير :baseline.',
+        'open' => 'فتح صور الأقمار الصناعية',
+        'open_case' => 'فتح حالة صحية',
+    ],
 ];

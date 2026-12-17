@@ -140,4 +140,6 @@ return [
     'harvest_cancelled_note' => 'إلغاء الحصاد.',
     'weather_updated' => 'حُدّثت التوقعات لـ :locations موقع؛ و:alerts تنبيه طقس جديد.',
     'weather_history_updated' => 'حُفظ :days يوم من بيانات الطقس المقاسة.',
+    'imagery_refreshed' => ':farm: عولجت :scenes صورة فضائية، منها :usable صافية بما يكفي للاستخدام.',
+    'imagery_queued' => 'أُدرجت صور الأقمار الصناعية لـ :farms مزرعة في قائمة الانتظار.',
 ];

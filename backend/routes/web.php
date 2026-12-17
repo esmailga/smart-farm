@@ -10,6 +10,7 @@ use App\Http\Controllers\Farms\FruitController;
 use App\Http\Controllers\Farms\HarvestController;
 use App\Http\Controllers\Farms\HarvestPlanController;
 use App\Http\Controllers\Farms\HealthCaseController;
+use App\Http\Controllers\Farms\ImageryController;
 use App\Http\Controllers\Farms\IrrigationAssetController;
 use App\Http\Controllers\Farms\LandUnitController;
 use App\Http\Controllers\Farms\PlantController;
@@ -109,6 +110,11 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/weather', [WeatherController::class, 'show'])->name('weather');
             Route::get('/weather/report', [WeatherController::class, 'report'])->name('weather.report');
             Route::put('/weather/settings', [WeatherController::class, 'settings'])->name('weather.settings');
+
+            Route::get('/imagery', [ImageryController::class, 'show'])->name('imagery');
+            Route::get('/map/imagery', [ImageryController::class, 'layer'])->name('map.imagery');
+            Route::post('/imagery/refresh', [ImageryController::class, 'refresh'])->name('imagery.refresh');
+            Route::get('/imagery-overlays/{overlay}', [ImageryController::class, 'overlay'])->name('imagery.overlay')->withoutScopedBindings();
 
             Route::get('/fruit', [FruitController::class, 'index'])->name('fruit.index');
             Route::get('/fruit/labels', [FruitController::class, 'labels'])->name('fruit.labels');

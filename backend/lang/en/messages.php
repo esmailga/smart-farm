@@ -140,4 +140,6 @@ return [
     'harvest_cancelled_note' => 'Harvest cancelled.',
     'weather_updated' => 'Forecasts updated for :locations locations; :alerts new weather alerts.',
     'weather_history_updated' => ':days days of measured weather stored.',
+    'imagery_refreshed' => ':farm: :scenes satellite images processed, :usable clear enough to use.',
+    'imagery_queued' => 'Satellite imagery queued for :farms farms.',
 ];

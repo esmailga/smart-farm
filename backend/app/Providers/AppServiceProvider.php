@@ -61,6 +61,7 @@ use App\Domains\Reference\Policies\UnitOverridePolicy;
 use App\Domains\Reference\Services\UnitConverter;
 use App\Domains\Reports\Reports\FarmOverviewReport;
 use App\Domains\Reports\Reports\HarvestSummaryReport;
+use App\Domains\Reports\Reports\ImageryReport;
 use App\Domains\Reports\Reports\WeatherReport;
 use App\Domains\Reports\Reports\YieldReport;
 use App\Domains\Reports\Services\ReportRegistry;
@@ -103,6 +104,7 @@ class AppServiceProvider extends ServiceProvider
             $registry->register(HarvestSummaryReport::class);
             $registry->register(YieldReport::class);
             $registry->register(WeatherReport::class);
+            $registry->register(ImageryReport::class);
 
             return $registry;
         });

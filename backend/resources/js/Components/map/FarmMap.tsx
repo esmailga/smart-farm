@@ -21,6 +21,12 @@ export interface PlantPosition {
     latitude: number;
 }
 
+/** A satellite index image laid over the farm (corners: top-left, top-right, bottom-right, bottom-left). */
+export interface MapOverlay {
+    url: string;
+    coordinates: [number, number][];
+}
+
 export interface MapFocus {
     key: number;
     bounds?: Bounds;
@@ -43,6 +49,7 @@ interface Props {
     selectedPlantIds: string[];
     preview: [number, number][] | null;
     focus: MapFocus | null;
+    overlay?: MapOverlay | null;
     dir: 'rtl' | 'ltr';
     onDrawn: (geometry: Geometry) => void;
     onEditChange: (geometry: Geometry) => void;
@@ -385,6 +392,26 @@ export default function FarmMap(props: Props) {
             mapRef.current = null;
         };
     }, []);
+
+    // Satellite index overlay, under the outline and the areas.
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!ready || !map) return;
+        const overlay = props.overlay;
+        const source = map.getSource('imagery') as maplibregl.ImageSource | undefined;
+        if (!overlay) {
+            if (map.getLayer('imagery')) map.removeLayer('imagery');
+            if (source) map.removeSource('imagery');
+            return;
+        }
+        const coordinates = overlay.coordinates.slice(0, 4) as [[number, number], [number, number], [number, number], [number, number]];
+        if (source) {
+            source.updateImage({ url: overlay.url, coordinates });
+            return;
+        }
+        map.addSource('imagery', { type: 'image', url: overlay.url, coordinates });
+        map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery', paint: { 'raster-opacity': 0.85, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } }, 'outline-casing');
+    }, [ready, props.overlay]);
 
     // Data
     useEffect(() => {
