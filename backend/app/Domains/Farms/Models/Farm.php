@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property MultiPolygon|null $boundary
  * @property string|null $area_m2
  * @property bool $is_active
+ * @property Carbon|null $imagery_checked_at
  */
 class Farm extends Model
 {
@@ -61,6 +63,7 @@ class Farm extends Model
             'elevation_m' => 'decimal:2',
             'is_active' => 'boolean',
             'workers_create_tasks' => 'boolean',
+            'imagery_checked_at' => 'datetime',
         ];
     }
 

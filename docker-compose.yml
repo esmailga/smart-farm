@@ -65,6 +65,14 @@ services:
     volumes:
       - ./backend:/app
 
+  # Sentinel-2 vegetation indices (Python). Called by the app's imagery:refresh command.
+  imagery-worker:
+    build:
+      context: ./imagery-worker
+    image: smart-farm-imagery-worker
+    ports:
+      - "8001:8001"
+
   pgsql:
     image: postgis/postgis:17-3.5
     environment:

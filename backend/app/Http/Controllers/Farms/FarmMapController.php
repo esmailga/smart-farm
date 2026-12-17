@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Farms\Models\Farm;
@@ -94,6 +96,12 @@ class FarmMapController extends Controller
                 'fertilizer_applications' => route('farms.fertilizer-applications.store', $farm),
                 'tasks' => route('farms.tasks.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
+                'weather' => route('farms.weather', $farm),
+                'outline' => route('farms.outline.update', $farm),
+                'outline_import' => route('farms.outline.import', $farm),
+                ...(app(Entitlements::class)->enabled($farm, FeatureCode::SatelliteImagery)
+                    ? ['imagery' => route('farms.imagery', $farm), 'imagery_layer' => route('farms.map.imagery', $farm)]
+                    : ['imagery' => null, 'imagery_layer' => null]),
                 'fruit' => Gate::allows('viewFruit', [Fruit::class, $farm]) ? route('farms.fruit.index', $farm) : null,
                 'fruit_counts' => route('farms.fruit-counts.store', $farm),
                 'cases' => route('farms.cases.index', $farm),

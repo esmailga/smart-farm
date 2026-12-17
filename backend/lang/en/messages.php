@@ -138,4 +138,8 @@ return [
     'lot_corrected_note' => 'Lot weight corrected.',
     'harvest_cancel_lot_used' => 'Lot :lot was already sold, used or corrected, so this harvest cannot be cancelled.',
     'harvest_cancelled_note' => 'Harvest cancelled.',
+    'weather_updated' => 'Forecasts updated for :locations locations; :alerts new weather alerts.',
+    'weather_history_updated' => ':days days of measured weather stored.',
+    'imagery_refreshed' => ':farm: :scenes satellite images processed, :usable clear enough to use.',
+    'imagery_queued' => 'Satellite imagery queued for :farms farms.',
 ];

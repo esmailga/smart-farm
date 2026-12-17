@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatNumber } from '../../lib/format';
+import { formatArea } from '../../lib/measure';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import type { LandUnit, LandUnitTypeOption } from '../../types/farm';
@@ -10,7 +11,7 @@ interface Props {
     units: LandUnit[];
     types: LandUnitTypeOption[];
     extensions: string[];
-    urls: { plants: string; areas: string; template: string };
+    urls: { plants: string; areas: string; template: string; outline: string | null };
     onPreview: (points: [number, number][] | null) => void;
     onClose: () => void;
     onSaved: (message: string) => void;
@@ -24,22 +25,24 @@ interface PlantPreview {
     points: [number, number][];
 }
 
-/** Import plants (CSV, GeoJSON, KML, KMZ) or areas (GeoJSON, KML, KMZ). Always previews first. */
+/** Import plants (CSV, GeoJSON, KML, KMZ), areas or the farm outline (GeoJSON, KML, KMZ). Always previews first. */
 export default function ImportDialog({ open, units, types, extensions, urls, onPreview, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
-    const [kind, setKind] = useState<'plants' | 'areas'>('plants');
+    const [kind, setKind] = useState<'plants' | 'areas' | 'outline'>('plants');
     const [file, setFile] = useState<File | null>(null);
     const [landUnitId, setLandUnitId] = useState('');
     const [areaType, setAreaType] = useState('field');
     const [skipInvalid, setSkipInvalid] = useState(false);
     const [plantPreview, setPlantPreview] = useState<PlantPreview | null>(null);
     const [areaPreview, setAreaPreview] = useState<{ count: number; names: string[] } | null>(null);
+    const [outlinePreview, setOutlinePreview] = useState<{ pieces: number; area_m2: number } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
     const reset = () => {
         setPlantPreview(null);
         setAreaPreview(null);
+        setOutlinePreview(null);
         setError(null);
         onPreview(null);
     };
@@ -56,7 +59,7 @@ export default function ImportDialog({ open, units, types, extensions, urls, onP
         if (kind === 'plants') {
             if (landUnitId) form.append('land_unit_id', landUnitId);
             if (skipInvalid) form.append('skip_invalid', '1');
-        } else {
+        } else if (kind === 'areas') {
             form.append('type', areaType);
             if (landUnitId) form.append('parent_id', landUnitId);
         }
@@ -70,6 +73,13 @@ export default function ImportDialog({ open, units, types, extensions, urls, onP
                     const result = await http.post<PlantPreview>(urls.plants, form);
                     setPlantPreview(result);
                     onPreview(result.points);
+                }
+            } else if (kind === 'outline' && urls.outline) {
+                if (commit) {
+                    await http.post(urls.outline, form);
+                    onSaved(t('import.outline_saved'));
+                } else {
+                    setOutlinePreview(await http.post<{ pieces: number; area_m2: number }>(urls.outline, form));
                 }
             } else if (commit) {
                 const result = await http.post<{ created: number }>(urls.areas, form);
@@ -90,7 +100,7 @@ export default function ImportDialog({ open, units, types, extensions, urls, onP
         onClose();
     };
 
-    const canSave = kind === 'plants' ? !!plantPreview && plantPreview.valid > 0 && (plantPreview.invalid === 0 || skipInvalid) : !!areaPreview;
+    const canSave = kind === 'plants' ? !!plantPreview && plantPreview.valid > 0 && (plantPreview.invalid === 0 || skipInvalid) : kind === 'outline' ? !!outlinePreview : !!areaPreview;
 
     return (
         <Modal
@@ -111,7 +121,7 @@ export default function ImportDialog({ open, units, types, extensions, urls, onP
             }
         >
             <div role="radiogroup" aria-label={t('import.what')} className="flex gap-2">
-                {(['plants', 'areas'] as const).map((option) => (
+                {(urls.outline ? (['plants', 'areas', 'outline'] as const) : (['plants', 'areas'] as const)).map((option) => (
                     <button
                         key={option}
                         type="button"
@@ -123,12 +133,12 @@ export default function ImportDialog({ open, units, types, extensions, urls, onP
                         }}
                         className={`rounded-md border px-3 py-1.5 text-sm ${kind === option ? 'border-green-700 bg-green-50 text-green-800' : 'border-stone-300'}`}
                     >
-                        {option === 'plants' ? t('import.kind_plants') : t('import.kind_areas')}
+                        {t(`import.kind_${option}`)}
                     </button>
                 ))}
             </div>
 
-            <p className="text-sm text-stone-600">{kind === 'plants' ? t('import.plants_intro') : t('import.areas_intro')}</p>
+            <p className="text-sm text-stone-600">{t(`import.${kind}_intro`)}</p>
             {kind === 'plants' && (
                 <p className="text-sm">
                     <a href={urls.template} className="text-green-700 hover:underline">
@@ -168,14 +178,16 @@ export default function ImportDialog({ open, units, types, extensions, urls, onP
                     ))}
                 </SelectField>
             )}
-            <SelectField label={kind === 'plants' ? t('plant.land_unit') : t('land_unit.parent')} value={landUnitId} onChange={(e) => setLandUnitId(e.target.value)}>
-                <option value="">{kind === 'plants' ? t('plant.auto_land_unit') : t('land_unit.no_parent')}</option>
-                {units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                        {u.name} · {u.type_label}
-                    </option>
-                ))}
-            </SelectField>
+            {kind !== 'outline' && (
+                <SelectField label={kind === 'plants' ? t('plant.land_unit') : t('land_unit.parent')} value={landUnitId} onChange={(e) => setLandUnitId(e.target.value)}>
+                    <option value="">{kind === 'plants' ? t('plant.auto_land_unit') : t('land_unit.no_parent')}</option>
+                    {units.map((u) => (
+                        <option key={u.id} value={u.id}>
+                            {u.name} · {u.type_label}
+                        </option>
+                    ))}
+                </SelectField>
+            )}
 
             {error && <Alert>{error}</Alert>}
 
@@ -204,6 +216,11 @@ export default function ImportDialog({ open, units, types, extensions, urls, onP
                         </>
                     )}
                 </div>
+            )}
+            {outlinePreview && (
+                <Alert tone="success">
+                    {t('import.outline_preview', { pieces: formatNumber(outlinePreview.pieces, locale), area: formatArea(outlinePreview.area_m2, locale, t) })}
+                </Alert>
             )}
             {areaPreview && (
                 <Alert tone="success">

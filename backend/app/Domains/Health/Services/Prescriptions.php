@@ -22,6 +22,7 @@ use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
+use App\Domains\Weather\Services\WeatherSnapshot;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -222,7 +223,7 @@ class Prescriptions
                 ?? throw ValidationException::withMessages(['warehouse_id' => __('messages.warehouse_not_available')]);
         }
 
-        return DB::transaction(function () use ($application, $by, $data, $prescription, $case, $farm, $appliedAt, $lines, $stocked, $warehouse): PrescriptionApplication {
+        return DB::transaction(function () use ($application, $by, $data, $prescription, $case, $farm, $appliedAt, $appliedOn, $lines, $stocked, $warehouse): PrescriptionApplication {
             foreach ($stocked as $line) {
                 $used = $data['items'][$line->id] ?? null;
                 $quantity = $used['quantity'] ?? null;
@@ -248,6 +249,7 @@ class Prescriptions
                 'warehouse_id' => $warehouse?->id,
                 'recorded_by' => $by->id,
                 'notes' => $data['notes'] ?? null,
+                'weather' => app(WeatherSnapshot::class)->at($farm, $appliedAt, ! $appliedOn->isToday()),
             ])->save();
 
             $this->safety->record($farm, $appliedAt, $lines->max('phi_days'), $lines->max('rei_hours'),

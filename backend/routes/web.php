@@ -4,11 +4,13 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Farms\FarmController;
 use App\Http\Controllers\Farms\FarmMapController;
+use App\Http\Controllers\Farms\FarmOutlineController;
 use App\Http\Controllers\Farms\FertilizerApplicationController;
 use App\Http\Controllers\Farms\FruitController;
 use App\Http\Controllers\Farms\HarvestController;
 use App\Http\Controllers\Farms\HarvestPlanController;
 use App\Http\Controllers\Farms\HealthCaseController;
+use App\Http\Controllers\Farms\ImageryController;
 use App\Http\Controllers\Farms\IrrigationAssetController;
 use App\Http\Controllers\Farms\LandUnitController;
 use App\Http\Controllers\Farms\PlantController;
@@ -18,6 +20,7 @@ use App\Http\Controllers\Farms\StageObservationController;
 use App\Http\Controllers\Farms\TagController;
 use App\Http\Controllers\Farms\TaskController;
 use App\Http\Controllers\Farms\TreatmentController;
+use App\Http\Controllers\Farms\WeatherController;
 use App\Http\Middleware\InitializeTenancyFromFarm;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +46,8 @@ Route::middleware('auth')->group(function (): void {
         ->group(function (): void {
             Route::get('/map', [FarmMapController::class, 'show'])->name('map');
             Route::get('/map/features', [FarmMapController::class, 'features'])->name('map.features');
+            Route::put('/outline', [FarmOutlineController::class, 'update'])->name('outline.update');
+            Route::post('/outline/import', [FarmOutlineController::class, 'import'])->name('outline.import');
 
             Route::post('/land-units', [LandUnitController::class, 'store'])->name('land-units.store');
             Route::post('/land-units/import', [LandUnitController::class, 'import'])->name('land-units.import');
@@ -101,6 +106,15 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/harvest-plans', [HarvestPlanController::class, 'store'])->name('harvest-plans.store');
             Route::post('/harvest-plans/{plan}/task', [HarvestPlanController::class, 'task'])->name('harvest-plans.task')->withoutScopedBindings();
             Route::post('/harvest-plans/{plan}/cancel', [HarvestPlanController::class, 'cancel'])->name('harvest-plans.cancel')->withoutScopedBindings();
+
+            Route::get('/weather', [WeatherController::class, 'show'])->name('weather');
+            Route::get('/weather/report', [WeatherController::class, 'report'])->name('weather.report');
+            Route::put('/weather/settings', [WeatherController::class, 'settings'])->name('weather.settings');
+
+            Route::get('/imagery', [ImageryController::class, 'show'])->name('imagery');
+            Route::get('/map/imagery', [ImageryController::class, 'layer'])->name('map.imagery');
+            Route::post('/imagery/refresh', [ImageryController::class, 'refresh'])->name('imagery.refresh');
+            Route::get('/imagery-overlays/{overlay}', [ImageryController::class, 'overlay'])->name('imagery.overlay')->withoutScopedBindings();
 
             Route::get('/fruit', [FruitController::class, 'index'])->name('fruit.index');
             Route::get('/fruit/labels', [FruitController::class, 'labels'])->name('fruit.labels');

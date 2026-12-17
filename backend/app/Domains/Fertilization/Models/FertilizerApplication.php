@@ -39,12 +39,12 @@ class FertilizerApplication extends Model
 
     protected $fillable = [
         'organization_id', 'farm_id', 'fertilization_plan_id', 'fertilization_plan_line_id', 'item_id', 'warehouse_id',
-        'method', 'applied_on', 'notes', 'created_by',
+        'method', 'applied_on', 'notes', 'created_by', 'weather',
     ];
 
     protected function casts(): array
     {
-        return ['method' => ApplicationMethod::class, 'applied_on' => 'date'];
+        return ['method' => ApplicationMethod::class, 'applied_on' => 'date', 'weather' => 'array'];
     }
 
     /** @return HasMany<FertilizerApplicationArea, $this> */

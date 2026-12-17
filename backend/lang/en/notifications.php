@@ -30,4 +30,21 @@ return [
         'body' => 'Severity: :severity.',
         'open' => 'Open case',
     ],
+    'list_separator' => ', ',
+    'weather_alert' => [
+        'title' => 'Weather alert for :farm: :kinds',
+        'open' => 'Open weather',
+        'frost' => 'Frost on :date (:from–:to): down to :value °C (limit :limit °C).',
+        'heat' => 'Heat on :date (:from–:to): up to :value °C (limit :limit °C).',
+        'wind' => 'Strong wind on :date (:from–:to): gusts of :value km/h (limit :limit km/h).',
+        'heavy_rain' => 'Heavy rain on :date: :value mm (limit :limit mm).',
+        'disease_risk' => 'Fungal disease risk from :date :from: :value wet hours in a row (limit :limit).',
+        'for_crop' => ':crop: :text',
+    ],
+    'imagery_alert' => [
+        'title' => 'Crop vigour fell in :count area(s) of :farm',
+        'line' => ':area: :index :value on :date, :drop% below its recent average of :baseline.',
+        'open' => 'Open satellite imagery',
+        'open_case' => 'Open a health case',
+    ],
 ];

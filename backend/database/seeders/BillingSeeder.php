@@ -9,7 +9,7 @@ use App\Domains\Billing\Models\Package;
 use Illuminate\Database\Seeder;
 
 /**
- * Feature catalogue plus a starting package and the Advanced Analytics add-on.
+ * Feature catalogue plus a starting package and the add-ons.
  *
  * Feature codes and names are kept in sync on every run. Packages and add-ons are
  * only created if missing: after that, platform admins own their prices and limits.
@@ -74,6 +74,11 @@ class BillingSeeder extends Seeder
         'modules.agri_doctor' => [true, null],
     ];
 
+    /** @var array<string, array{0: bool, 1: int|null}> */
+    private const SATELLITE_IMAGERY = [
+        'modules.satellite_imagery' => [true, null],
+    ];
+
     public function run(): void
     {
         foreach (FeatureCode::cases() as $code) {
@@ -114,6 +119,14 @@ class BillingSeeder extends Seeder
         ]);
         if ($fruit->wasRecentlyCreated) {
             $this->attach($fruit, self::FRUIT_TRACKING);
+        }
+
+        $imagery = Addon::query()->firstOrCreate(['code' => 'satellite_imagery'], [
+            'name_translations' => ['en' => 'Satellite Imagery', 'ar' => 'صور الأقمار الصناعية'],
+            'price_monthly' => 0, 'price_yearly' => 0, 'currency' => 'USD', 'sort' => 4,
+        ]);
+        if ($imagery->wasRecentlyCreated) {
+            $this->attach($imagery, self::SATELLITE_IMAGERY);
         }
     }
 

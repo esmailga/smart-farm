@@ -9,6 +9,8 @@ import TaskList from '../../Components/map/TaskList';
 import HarvestDialog from '../../Components/map/HarvestDialog';
 import FruitCountDialog from '../../Components/map/FruitCountDialog';
 import HealthLayerPanel from '../../Components/map/HealthLayerPanel';
+import ImageryLayerPanel from '../../Components/imagery/ImageryLayerPanel';
+import type { ImageryLayer, VegetationIndex } from '../../Components/imagery/types';
 import ImportDialog from '../../Components/map/ImportDialog';
 import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
 import LandUnitForm from '../../Components/map/LandUnitForm';
@@ -24,6 +26,7 @@ import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
+import { smoothCorners } from '../../lib/smooth';
 import type { Bounds, CropSelection, Geometry, HealthLayer, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, MapTask, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
 
 interface Props {
@@ -37,7 +40,7 @@ interface Props {
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
     can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'health_layer' | 'fruit_counts', string> & { warehouses_manage: string | null; fruit: string | null };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'health_layer' | 'fruit_counts' | 'weather' | 'outline' | 'outline_import', string> & { warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -52,7 +55,12 @@ type Task =
     | { kind: 'select' }
     | { kind: 'move-plants' }
     | { kind: 'draw-asset'; type: string }
-    | { kind: 'redraw-asset'; assetId: string; type: string };
+    | { kind: 'redraw-asset'; assetId: string; type: string }
+    | { kind: 'draw-outline' }
+    | { kind: 'edit-outline' };
+
+/** Tasks that draw an area, which can be drawn point by point or freehand. */
+const AREA_TASKS: Task['kind'][] = ['draw-unit', 'draw-shape', 'grid-area', 'select', 'draw-outline'];
 
 function geometryBounds(geometry: Geometry): Bounds {
     const coords: number[][] = [];
@@ -118,6 +126,9 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [importOpen, setImportOpen] = useState(false);
     const [preview, setPreview] = useState<[number, number][] | null>(null);
     const [editedShape, setEditedShape] = useState<Geometry | null>(null);
+    // A changed shape loaded back into the editor (e.g. after Smooth corners).
+    const [shapeDraft, setShapeDraft] = useState<Geometry | null>(null);
+    const [freehand, setFreehand] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState<'unit' | 'plant' | 'asset' | null>(null);
     const [stage, setStage] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
     const [activeAssetId, setActiveAssetId] = useState<string | null>(null);
@@ -185,6 +196,35 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
             current = false;
         };
     }, [healthOn, healthClosed, urls.health_layer, t]);
+
+    // Satellite imagery layer: a vegetation index image of one date over the farm.
+    const [imageryOn, setImageryOn] = useState(false);
+    const [imagery, setImagery] = useState<ImageryLayer | null>(null);
+    const [imageryLoading, setImageryLoading] = useState(false);
+    const [imageryIndex, setImageryIndex] = useState<VegetationIndex>('ndvi');
+    const [imagerySceneId, setImagerySceneId] = useState<string | null>(null);
+    useEffect(() => {
+        if (!imageryOn || imagery || !urls.imagery_layer) return;
+        let current = true;
+        setImageryLoading(true);
+        http.get<ImageryLayer>(urls.imagery_layer)
+            .then((layer) => {
+                if (!current) return;
+                setImagery(layer);
+                setImagerySceneId(layer.scenes[0]?.id ?? null);
+            })
+            .catch(() => current && setNotice({ tone: 'error', text: t('common.error') }))
+            .finally(() => current && setImageryLoading(false));
+        return () => {
+            current = false;
+        };
+    }, [imageryOn, imagery, urls.imagery_layer, t]);
+    const imageryOverlay = useMemo(() => {
+        if (!imageryOn || !imagery) return null;
+        const withIndex = imagery.scenes.filter((s) => s.overlays[imageryIndex]);
+        const scene = withIndex.find((s) => s.id === imagerySceneId) ?? withIndex[0];
+        return scene?.overlays[imageryIndex] ?? null;
+    }, [imageryOn, imagery, imageryIndex, imagerySceneId]);
 
     const mapFeatures = useMemo<MapFeatures | null>(() => {
         if (!features || !healthOn || !health) return features;
@@ -342,6 +382,16 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                 }
                 setTask({ kind: 'browse' });
                 break;
+            case 'draw-outline':
+                try {
+                    await http.put(urls.outline, { geometry });
+                    setNotice({ tone: 'success', text: t('map.outline_saved') });
+                    await refresh();
+                } catch (error) {
+                    fail(error);
+                }
+                setTask({ kind: 'browse' });
+                break;
             case 'select':
                 try {
                     const { ids } = await http.post<{ ids: string[] }>(urls.plants_select, { geometry });
@@ -357,12 +407,18 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     };
 
     const saveShape = async () => {
-        if (task.kind !== 'edit-shape' || !editedShape) return;
+        if ((task.kind !== 'edit-shape' && task.kind !== 'edit-outline') || !editedShape) return;
         try {
-            await http.patch(`${urls.land_units}/${task.unitId}`, { geometry: editedShape });
-            setNotice({ tone: 'success', text: t('map.shape_saved') });
+            if (task.kind === 'edit-outline') {
+                await http.put(urls.outline, { geometry: editedShape });
+                setNotice({ tone: 'success', text: t('map.outline_saved') });
+            } else {
+                await http.patch(`${urls.land_units}/${task.unitId}`, { geometry: editedShape });
+                setNotice({ tone: 'success', text: t('map.shape_saved') });
+            }
             setTask({ kind: 'browse' });
             setEditedShape(null);
+            setShapeDraft(null);
             await refresh();
         } catch (error) {
             fail(error);
@@ -408,21 +464,44 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         }
     };
 
+    const area: DrawMode = freehand ? 'freehand' : 'polygon';
     const drawMode: DrawMode = {
         browse: 'none',
-        'draw-unit': task.kind === 'draw-unit' ? task.shape : 'polygon',
-        'draw-shape': task.kind === 'draw-shape' ? task.shape : 'polygon',
+        'draw-unit': task.kind === 'draw-unit' && task.shape === 'linestring' ? 'linestring' : area,
+        'draw-shape': task.kind === 'draw-shape' && task.shape === 'linestring' ? 'linestring' : area,
         'edit-shape': 'edit',
         'add-plants': 'point',
         'move-plant': 'point',
-        'grid-area': 'polygon',
-        select: 'polygon',
+        'grid-area': area,
+        select: area,
         'move-plants': 'drag',
         'draw-asset': task.kind === 'draw-asset' ? assetShape(task.type) : 'point',
         'redraw-asset': task.kind === 'redraw-asset' ? assetShape(task.type) : 'point',
+        'draw-outline': area,
+        'edit-outline': 'edit',
     }[task.kind] as DrawMode;
 
-    const editGeometry = task.kind === 'edit-shape' ? unitGeometry(task.unitId) : null;
+    /** The farm outline as one polygon for editing; an outline in several pieces can only be redrawn or imported. */
+    const outlinePolygon: Geometry | null = features?.outline?.coordinates.length === 1 ? { type: 'Polygon', coordinates: features.outline.coordinates[0] } : null;
+    const editGeometry = shapeDraft ?? (task.kind === 'edit-shape' ? unitGeometry(task.unitId) : task.kind === 'edit-outline' ? outlinePolygon : null);
+    const canSmooth = (task.kind === 'edit-shape' || task.kind === 'edit-outline') && (editedShape ?? editGeometry)?.type === 'Polygon';
+    const smooth = () => {
+        const current = editedShape ?? editGeometry;
+        if (!current) return;
+        const rounded = smoothCorners(current);
+        setShapeDraft(rounded);
+        setEditedShape(rounded);
+    };
+    const removeOutline = async () => {
+        try {
+            await http.put(urls.outline, { geometry: null });
+            setNotice({ tone: 'success', text: t('map.outline_removed') });
+            startTask({ kind: 'browse' });
+            await refresh();
+        } catch (error) {
+            fail(error);
+        }
+    };
 
     const instructions: Record<Task['kind'], string> = {
         browse: '',
@@ -436,7 +515,10 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         'move-plants': t('map.help.move_plants'),
         'draw-asset': task.kind === 'draw-asset' && assetShape(task.type) === 'linestring' ? t('irrigation.help_line') : t('irrigation.help_point'),
         'redraw-asset': task.kind === 'redraw-asset' && assetShape(task.type) === 'linestring' ? t('irrigation.help_line') : t('irrigation.help_point'),
+        'draw-outline': t('map.help.draw_outline'),
+        'edit-outline': t('map.help.edit_shape'),
     };
+    const instruction = drawMode === 'freehand' ? t('map.help.freehand') : instructions[task.kind];
 
     // Plants dragged in "Move plants" mode: saved straight away.
     const onPlantsMoved = async (positions: { id: string; longitude: number; latitude: number }[]) => {
@@ -452,6 +534,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const startTask = (next: Task) => {
         setTask(next);
         setEditedShape(null);
+        setShapeDraft(null);
         setConfirmDelete(null);
         if (next.kind !== 'add-plants') setActivePlant(null);
     };
@@ -477,6 +560,14 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             <Link href={urls.harvests} className="text-xs font-medium text-green-700 hover:underline">
                                 {t('harvest.list_link')}
                             </Link>
+                            <Link href={urls.weather} className="text-xs font-medium text-green-700 hover:underline">
+                                {t('weather.page_link')}
+                            </Link>
+                            {urls.imagery && (
+                                <Link href={urls.imagery} className="text-xs font-medium text-green-700 hover:underline">
+                                    {t('imagery.page_link')}
+                                </Link>
+                            )}
                             {urls.fruit && (
                                 <Link href={urls.fruit} className="text-xs font-medium text-green-700 hover:underline">
                                     {t('fruit.page_link')}
@@ -505,6 +596,9 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             <Button onClick={() => startTask({ kind: 'select' })}>{t('map.tools.select')}</Button>
                             <Button onClick={() => startTask({ kind: 'move-plants' })}>{t('map.tools.move_plants')}</Button>
                             <Button onClick={() => startTask({ kind: 'draw-asset', type: options.irrigation_types[0]?.value ?? 'well' })}>{t('irrigation.add')}</Button>
+                            <Button className="col-span-2" onClick={() => startTask(outlinePolygon ? { kind: 'edit-outline' } : { kind: 'draw-outline' })}>
+                                {outlinePolygon ? t('map.tools.edit_outline') : features?.outline ? t('map.tools.redraw_outline') : t('map.tools.draw_outline')}
+                            </Button>
                         </div>
                     )}
 
@@ -831,6 +925,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         selectedPlantIds={selectedIds}
                         preview={preview}
                         focus={focus}
+                        overlay={imageryOverlay}
                         dir={dir}
                         onDrawn={onDrawn}
                         onEditChange={setEditedShape}
@@ -843,7 +938,29 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
 
                     {task.kind !== 'browse' && (
                         <div className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[90%] flex-wrap items-center gap-3 rounded-lg bg-white/95 px-4 py-2 text-sm shadow-md">
-                            <span>{instructions[task.kind]}</span>
+                            <span>{instruction}</span>
+                            {AREA_TASKS.includes(task.kind) && (drawMode === 'polygon' || drawMode === 'freehand') && (
+                                <div role="radiogroup" aria-label={t('map.draw_style')} className="flex overflow-hidden rounded-md border border-stone-300 text-xs">
+                                    {([false, true] as const).map((option) => (
+                                        <button
+                                            key={String(option)}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={freehand === option}
+                                            onClick={() => setFreehand(option)}
+                                            className={`px-2 py-1 ${freehand === option ? 'bg-green-700 text-white' : 'bg-white hover:bg-stone-50'}`}
+                                        >
+                                            {option ? t('map.tools.freehand') : t('map.tools.by_points')}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            {canSmooth && <Button onClick={smooth}>{t('map.tools.smooth')}</Button>}
+                            {task.kind === 'edit-outline' && (
+                                <Button variant="danger-ghost" onClick={removeOutline}>
+                                    {t('map.tools.remove_outline')}
+                                </Button>
+                            )}
                             {task.kind === 'draw-asset' && (
                                 <select
                                     aria-label={t('irrigation.type')}
@@ -859,7 +976,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                 </select>
                             )}
                             {task.kind === 'add-plants' && options.crops.length > 0 && <CompactCropPicker crops={options.crops} value={newPlantCrop} onChange={setNewPlantCrop} noneLabel={t('crop.no_crop')} />}
-                            {task.kind === 'edit-shape' && (
+                            {(task.kind === 'edit-shape' || task.kind === 'edit-outline') && (
                                 <Button variant="primary" onClick={saveShape} disabled={!editedShape}>
                                     {t('common.save')}
                                 </Button>
@@ -868,11 +985,41 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         </div>
                     )}
 
+                    {urls.imagery_layer && (
+                        <button
+                            type="button"
+                            aria-pressed={imageryOn}
+                            onClick={() => {
+                                setImageryOn((on) => !on);
+                                setHealthOn(false);
+                            }}
+                            className={`absolute ${can.cases ? 'bottom-[7.5rem]' : 'bottom-20'} end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${imageryOn ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
+                        >
+                            {t('imagery.button')}
+                        </button>
+                    )}
+
+                    {imageryOn && task.kind === 'browse' && urls.imagery && (
+                        <ImageryLayerPanel
+                            layer={imagery}
+                            loading={imageryLoading}
+                            index={imageryIndex}
+                            sceneId={imagerySceneId}
+                            pageUrl={urls.imagery}
+                            onIndex={setImageryIndex}
+                            onScene={setImagerySceneId}
+                            onClose={() => setImageryOn(false)}
+                        />
+                    )}
+
                     {can.cases && (
                         <button
                             type="button"
                             aria-pressed={healthOn}
-                            onClick={() => setHealthOn((on) => !on)}
+                            onClick={() => {
+                                setHealthOn((on) => !on);
+                                setImageryOn(false);
+                            }}
                             className={`absolute bottom-20 end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${healthOn ? 'border-red-700 bg-red-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
                         >
                             {t('map.health.button')}
@@ -1080,7 +1227,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     units={landUnits}
                     types={options.land_unit_types}
                     extensions={options.import_extensions}
-                    urls={{ plants: urls.import, areas: urls.land_units_import, template: urls.import_template }}
+                    urls={{ plants: urls.import, areas: urls.land_units_import, template: urls.import_template, outline: can.edit ? urls.outline_import : null }}
                     onPreview={setPreview}
                     onClose={() => setImportOpen(false)}
                     onSaved={async (message) => {

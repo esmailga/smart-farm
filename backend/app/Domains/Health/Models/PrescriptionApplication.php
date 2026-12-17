@@ -33,7 +33,7 @@ class PrescriptionApplication extends Model
 {
     use HasSyncVersion, HasUuids, LogsAllActivity;
 
-    protected $fillable = ['prescription_id', 'sequence', 'due_on', 'status', 'task_id', 'applied_at', 'warehouse_id', 'recorded_by', 'notes'];
+    protected $fillable = ['prescription_id', 'sequence', 'due_on', 'status', 'task_id', 'applied_at', 'warehouse_id', 'recorded_by', 'notes', 'weather'];
 
     protected function casts(): array
     {
@@ -42,6 +42,7 @@ class PrescriptionApplication extends Model
             'due_on' => 'date',
             'status' => ApplicationStatus::class,
             'applied_at' => 'datetime',
+            'weather' => 'array',
         ];
     }
 

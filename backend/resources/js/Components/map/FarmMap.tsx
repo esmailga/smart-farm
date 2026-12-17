@@ -5,17 +5,26 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // file must be emitted by Vite and pointed to explicitly.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
-import { TerraDraw, TerraDrawLineStringMode, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
+import { TerraDraw, TerraDrawFreehandMode, TerraDrawLineStringMode, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { Bounds, Geometry, MapConfig, MapFeatures, PlantFeatureProperties } from '../../types/farm';
 
-/** What a click on the map does right now. "drag": plants can be dragged to new positions. */
-export type DrawMode = 'none' | 'polygon' | 'linestring' | 'point' | 'edit' | 'drag';
+/**
+ * What a click on the map does right now. "freehand": hold and drag (or click, move and
+ * click) along an edge to draw an area of any shape. "drag": plants can be dragged to new positions.
+ */
+export type DrawMode = 'none' | 'polygon' | 'freehand' | 'linestring' | 'point' | 'edit' | 'drag';
 
 export interface PlantPosition {
     id: string;
     longitude: number;
     latitude: number;
+}
+
+/** A satellite index image laid over the farm (corners: top-left, top-right, bottom-right, bottom-left). */
+export interface MapOverlay {
+    url: string;
+    coordinates: [number, number][];
 }
 
 export interface MapFocus {
@@ -40,6 +49,7 @@ interface Props {
     selectedPlantIds: string[];
     preview: [number, number][] | null;
     focus: MapFocus | null;
+    overlay?: MapOverlay | null;
     dir: 'rtl' | 'ltr';
     onDrawn: (geometry: Geometry) => void;
     onEditChange: (geometry: Geometry) => void;
@@ -106,12 +116,26 @@ export default function FarmMap(props: Props) {
         }
 
         map.on('load', () => {
+            map.addSource('outline', { type: 'geojson', data: EMPTY });
             map.addSource('units', { type: 'geojson', data: EMPTY, promoteId: 'id' });
             map.addSource('plants', { type: 'geojson', data: EMPTY });
             map.addSource('irrigation', { type: 'geojson', data: EMPTY, promoteId: 'id' });
             map.addSource('selection', { type: 'geojson', data: EMPTY });
             map.addSource('preview', { type: 'geojson', data: EMPTY });
 
+            // The farm's own outline, under its areas.
+            map.addLayer({
+                id: 'outline-casing',
+                type: 'line',
+                source: 'outline',
+                paint: { 'line-color': '#000000', 'line-width': 5, 'line-opacity': 0.35 },
+            });
+            map.addLayer({
+                id: 'outline-line',
+                type: 'line',
+                source: 'outline',
+                paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-dasharray': ['literal', [3, 2]] },
+            });
             map.addLayer({
                 id: 'units-fill',
                 type: 'fill',
@@ -190,6 +214,11 @@ export default function FarmMap(props: Props) {
                 adapter: new TerraDrawMapLibreGLAdapter({ map }),
                 modes: [
                     new TerraDrawPolygonMode({ styles: { fillColor: DRAW_COLOR, outlineColor: DRAW_COLOR, closingPointColor: DRAW_COLOR, fillOpacity: 0.25, outlineWidth: 3 } }),
+                    new TerraDrawFreehandMode({
+                        drawInteraction: 'click-move-or-drag',
+                        minDistance: 10,
+                        styles: { fillColor: DRAW_COLOR, outlineColor: DRAW_COLOR, closingPointColor: DRAW_COLOR, fillOpacity: 0.25, outlineWidth: 3 },
+                    }),
                     new TerraDrawLineStringMode({ styles: { lineStringColor: DRAW_COLOR, lineStringWidth: 4, closingPointColor: DRAW_COLOR } }),
                     new TerraDrawPointMode({ styles: { pointColor: DRAW_COLOR, pointWidth: 7, pointOutlineColor: '#000000', pointOutlineWidth: 1 } }),
                     new TerraDrawSelectMode({
@@ -364,10 +393,31 @@ export default function FarmMap(props: Props) {
         };
     }, []);
 
+    // Satellite index overlay, under the outline and the areas.
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!ready || !map) return;
+        const overlay = props.overlay;
+        const source = map.getSource('imagery') as maplibregl.ImageSource | undefined;
+        if (!overlay) {
+            if (map.getLayer('imagery')) map.removeLayer('imagery');
+            if (source) map.removeSource('imagery');
+            return;
+        }
+        const coordinates = overlay.coordinates.slice(0, 4) as [[number, number], [number, number], [number, number], [number, number]];
+        if (source) {
+            source.updateImage({ url: overlay.url, coordinates });
+            return;
+        }
+        map.addSource('imagery', { type: 'image', url: overlay.url, coordinates });
+        map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery', paint: { 'raster-opacity': 0.85, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } }, 'outline-casing');
+    }, [ready, props.overlay]);
+
     // Data
     useEffect(() => {
         const map = mapRef.current;
         if (!ready || !map || !props.features) return;
+        (map.getSource('outline') as GeoJSONSource).setData(props.features.outline ? { type: 'Feature', geometry: props.features.outline, properties: {} } : EMPTY);
         (map.getSource('units') as GeoJSONSource).setData(props.features.land_units);
         (map.getSource('plants') as GeoJSONSource).setData(props.features.plants);
         (map.getSource('irrigation') as GeoJSONSource).setData(props.features.irrigation ?? EMPTY);

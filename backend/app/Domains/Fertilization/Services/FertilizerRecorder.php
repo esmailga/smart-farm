@@ -14,6 +14,7 @@ use App\Domains\Inventory\Enums\MovementType;
 use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Inventory\Services\InventoryLedger;
+use App\Domains\Weather\Services\WeatherSnapshot;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -101,6 +102,8 @@ class FertilizerRecorder
                 'applied_on' => $appliedOn->toDateString(),
                 'notes' => $data['notes'] ?? null,
                 'created_by' => auth()->id(),
+                // Applied today: the weather now; an earlier day: that day's weather.
+                'weather' => app(WeatherSnapshot::class)->at($farm, $appliedOn->isToday() ? now() : $appliedOn, ! $appliedOn->isToday()),
             ]);
             foreach ($areas as $i => $area) {
                 try {
