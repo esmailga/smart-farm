@@ -390,7 +390,7 @@ return [
         ],
         'filter_empty' => 'لا يوجد شيء من هذا النوع بعد.',
     ],
-    'irrigation' => [
+    'watering' => [
         'record' => 'تسجيل ري',
         'title' => 'تسجيل رية',
         'plan_line' => 'من الخطة',

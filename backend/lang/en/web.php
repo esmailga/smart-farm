@@ -390,7 +390,7 @@ return [
         ],
         'filter_empty' => 'Nothing of this kind yet.',
     ],
-    'irrigation' => [
+    'watering' => [
         'record' => 'Record watering',
         'title' => 'Record watering',
         'plan_line' => 'From plan',

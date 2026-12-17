@@ -196,7 +196,7 @@ class IrrigationPlansTest extends TestCase
             'land_unit_id' => $this->blockA->id, 'watered_on' => today()->toDateString(),
         ])->assertUnprocessable()->assertJsonValidationErrors('method');
         $this->actingAs($this->worker)->postJson("/farms/{$this->farm->id}/waterings", [
-            'land_unit_id' => $this->blockA->id, 'method' => 'drip', 'watered_on' => today()->addDay()->toDateString(),
+            'land_unit_id' => $this->blockA->id, 'method' => 'drip', 'watered_on' => now($this->farm->timezone)->addDay()->toDateString(),
         ])->assertUnprocessable()->assertJsonValidationErrors('watered_on');
         $this->actingAs($this->viewer)->postJson("/farms/{$this->farm->id}/waterings", [
             'land_unit_id' => $this->blockA->id, 'method' => 'drip', 'watered_on' => today()->toDateString(),

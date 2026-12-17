@@ -215,7 +215,7 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
                 return (
                     <div className="text-sm">
                         <p className="font-medium">
-                            <bdi>{entry.type === 'treatment' ? entry.title : t(entry.type === 'task' ? 'history.task' : 'irrigation.history', { title: entry.title, method: entry.title })}</bdi>
+                            <bdi>{entry.type === 'treatment' ? entry.title : t(entry.type === 'task' ? 'history.task' : 'watering.history', { title: entry.title, method: entry.title })}</bdi>
                             {entry.details.length > 0 && <span className="font-normal text-stone-600"> · {entry.details.join(' · ')}</span>}
                         </p>
                         {entry.area && <p className="text-stone-600">{entry.area}</p>}

@@ -589,7 +589,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             )}
                             {can.irrigation && (
                                 <button type="button" onClick={() => setWatering({ landUnitId: null })} className="text-xs font-medium text-green-700 hover:underline">
-                                    {t('irrigation.record')}
+                                    {t('watering.record')}
                                 </button>
                             )}
                         </div>
@@ -849,7 +849,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                             {can.harvest && selectedUnit.plants > 0 && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('harvest.log')}</Button>}
                                             {can.stages && selectedUnit.plants > 0 && <Button onClick={() => setStage({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('stage.record')}</Button>}
                                             {can.fertilizer && <Button onClick={() => setFertilizer({ landUnitId: selectedUnit.id })}>{t('fertilizer.record')}</Button>}
-                                            {can.irrigation && <Button onClick={() => setWatering({ landUnitId: selectedUnit.id })}>{t('irrigation.record')}</Button>}
+                                            {can.irrigation && <Button onClick={() => setWatering({ landUnitId: selectedUnit.id })}>{t('watering.record')}</Button>}
                                             {can.fruit && selectedUnit.plants > 0 && <Button onClick={() => setFruitCount({ landUnitId: selectedUnit.id, name: selectedUnit.name })}>{t('fruit.count_button')}</Button>}
                                             {can.edit && (
                                                 <>
@@ -1179,7 +1179,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     onSaved={() => {
                         const task = watering.taskId ? tasks.find((item) => item.id === watering.taskId) : undefined;
                         setWatering(null);
-                        setNotice({ tone: 'success', text: t('irrigation.saved') });
+                        setNotice({ tone: 'success', text: t('watering.saved') });
                         if (task) void taskRequest(task, 'complete');
                     }}
                 />

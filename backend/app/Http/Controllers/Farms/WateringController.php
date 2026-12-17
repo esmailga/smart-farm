@@ -31,7 +31,8 @@ class WateringController extends Controller
             'plant_ids.*' => ['uuid'],
             'irrigation_asset_id' => ['nullable', 'uuid'],
             'method' => ['nullable', 'string', 'in:'.implode(',', array_column(IrrigationMethod::cases(), 'value'))],
-            'watered_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            // "Today" on the farm, which can be a day ahead of the server.
+            'watered_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now($farm->timezone ?: config('app.timezone'))->toDateString()],
             'hours' => ['nullable', 'numeric', 'min:0', 'max:240'],
             'litres' => ['nullable', 'numeric', 'min:0', 'max:1000000000'],
             'notes' => ['nullable', 'string', 'max:2000'],

@@ -82,7 +82,7 @@ export default function WateringDialog({ landUnitId, units, options, url, onClos
         <Modal
             open
             onClose={onClose}
-            title={t('irrigation.title')}
+            title={t('watering.title')}
             footer={
                 <>
                     <Button onClick={onClose}>{t('common.cancel')}</Button>
@@ -94,44 +94,44 @@ export default function WateringDialog({ landUnitId, units, options, url, onClos
         >
             {failed && <Alert>{failed}</Alert>}
             {errors.irrigation_plan_line_id && <Alert>{errors.irrigation_plan_line_id}</Alert>}
-            <SelectField label={t('irrigation.plan_line')} value={lineId} onChange={(e) => chooseLine(e.target.value)}>
-                <option value="">{t('irrigation.no_plan')}</option>
+            <SelectField label={t('watering.plan_line')} value={lineId} onChange={(e) => chooseLine(e.target.value)}>
+                <option value="">{t('watering.no_plan')}</option>
                 {lines.map((line) => (
                     <option key={line.id} value={line.id}>
                         {[line.plan.name, line.stage, line.summary].filter(Boolean).join(' · ')}
-                        {line.due_now ? ` (${t('irrigation.due_now')})` : ''}
+                        {line.due_now ? ` (${t('watering.due_now')})` : ''}
                     </option>
                 ))}
             </SelectField>
             <div className="grid gap-3 sm:grid-cols-2">
-                <SelectField label={t('irrigation.area')} value={unitId} onChange={(e) => setUnitId(e.target.value)} error={errors.land_unit_id}>
-                    <option value="">{t('irrigation.whole_farm')}</option>
+                <SelectField label={t('watering.area')} value={unitId} onChange={(e) => setUnitId(e.target.value)} error={errors.land_unit_id}>
+                    <option value="">{t('watering.whole_farm')}</option>
                     {units.map((u) => (
                         <option key={u.id} value={u.id}>
                             {u.name}
                         </option>
                     ))}
                 </SelectField>
-                <TextField label={t('irrigation.date')} type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} error={errors.watered_on} />
-                <SelectField label={t('irrigation.method')} value={method} onChange={(e) => setMethod(e.target.value)} error={errors.method}>
+                <TextField label={t('watering.date')} type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} error={errors.watered_on} />
+                <SelectField label={t('watering.method')} value={method} onChange={(e) => setMethod(e.target.value)} error={errors.method}>
                     {options.methods.map((m) => (
                         <option key={m.value} value={m.value}>
                             {m.label}
                         </option>
                     ))}
                 </SelectField>
-                <SelectField label={t('irrigation.source')} value={sourceId} onChange={(e) => setSourceId(e.target.value)} error={errors.irrigation_asset_id}>
-                    <option value="">{t('irrigation.no_source')}</option>
+                <SelectField label={t('watering.source')} value={sourceId} onChange={(e) => setSourceId(e.target.value)} error={errors.irrigation_asset_id}>
+                    <option value="">{t('watering.no_source')}</option>
                     {options.sources.map((s) => (
                         <option key={s.value} value={s.value}>
                             {s.label}
                         </option>
                     ))}
                 </SelectField>
-                <TextField label={t('irrigation.hours')} type="number" min={0} step="any" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} error={errors.hours} />
-                <TextField label={t('irrigation.litres')} type="number" min={0} step="any" inputMode="decimal" value={litres} onChange={(e) => setLitres(e.target.value)} error={errors.litres} />
+                <TextField label={t('watering.hours')} type="number" min={0} step="any" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} error={errors.hours} />
+                <TextField label={t('watering.litres')} type="number" min={0} step="any" inputMode="decimal" value={litres} onChange={(e) => setLitres(e.target.value)} error={errors.litres} />
             </div>
-            <TextArea label={t('irrigation.notes')} value={notes} onChange={(e) => setNotes(e.target.value)} error={errors.notes} maxLength={2000} />
+            <TextArea label={t('watering.notes')} value={notes} onChange={(e) => setNotes(e.target.value)} error={errors.notes} maxLength={2000} />
         </Modal>
     );
 }
