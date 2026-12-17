@@ -24,6 +24,8 @@ interface LotRow {
     quantity: string;
     unit: string;
     warehouse_id: string;
+    sold_to: string;
+    sale_price: string;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -32,12 +34,17 @@ const today = () => new Date().toISOString().slice(0, 10);
 export default function HarvestDialog({ source, crop, crops, options, url, manageUrl, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
     const firstWarehouse = options.warehouses[0]?.value ?? '';
-    const newLot = (grade = ''): LotRow => ({ harvest_grade_id: grade, quantity: '', unit: 'kg', warehouse_id: firstWarehouse });
+    const newLot = (grade = ''): LotRow => ({ harvest_grade_id: grade, quantity: '', unit: 'kg', warehouse_id: firstWarehouse, sold_to: '', sale_price: '' });
     const [date, setDate] = useState(today());
     const [selection, setSelection] = useState<CropSelection>(crop ?? { crop_id: null, crop_variety_id: null, rootstock_id: null });
     const [lots, setLots] = useState<LotRow[]>([newLot(options.grades[0]?.value ?? '')]);
     const [notes, setNotes] = useState('');
     const [overrideReason, setOverrideReason] = useState('');
+    const sourceUnit = 'landUnitId' in source ? source.landUnitId : null;
+    const [planId, setPlanId] = useState(() => options.plans.find((p) => p.land_unit_id === sourceUnit && sourceUnit !== null)?.value ?? '');
+    const [flush, setFlush] = useState('');
+    const [selling, setSelling] = useState(false);
+    const leaf = selection.crop_id ? crops.find((c) => c.id === selection.crop_id)?.harvest_part === 'leaf' : false;
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failed, setFailed] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -57,7 +64,16 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
                 ...('plantIds' in source ? { plant_ids: source.plantIds } : { land_unit_id: source.landUnitId }),
                 notes: notes.trim() || null,
                 phi_override_reason: overrideReason.trim() || null,
-                lots: lots.map((lot) => ({ ...lot, harvest_grade_id: lot.harvest_grade_id || null, quantity: Number(lot.quantity) })),
+                harvest_plan_id: planId || null,
+                flush_trigger: leaf && flush ? flush : null,
+                lots: lots.map((lot) => ({
+                    harvest_grade_id: lot.harvest_grade_id || null,
+                    quantity: Number(lot.quantity),
+                    unit: lot.unit,
+                    warehouse_id: lot.warehouse_id,
+                    sold_to: selling && lot.sold_to.trim() ? lot.sold_to.trim() : null,
+                    sale_price: selling && lot.sale_price !== '' ? Number(lot.sale_price) : null,
+                })),
             });
             onSaved(result.harvest.lots);
         } catch (error) {
@@ -114,6 +130,32 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
             )}
             <TextField label={t('harvest.date')} type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} error={errors.harvested_on} />
             <CropFields crops={crops} value={selection} onChange={setSelection} errors={errors} allowNone={false} hideRootstock />
+            {options.plans.length > 0 && (
+                <SelectField label={t('harvest.plan')} value={planId} onChange={(e) => setPlanId(e.target.value)} error={errors.harvest_plan_id}>
+                    <option value="">{t('harvest.no_plan')}</option>
+                    {options.plans.map((p) => (
+                        <option key={p.value} value={p.value}>
+                            {p.label}
+                        </option>
+                    ))}
+                </SelectField>
+            )}
+            {leaf && (
+                <SelectField label={t('harvest.flush_trigger')} hint={t('harvest.flush_hint')} value={flush} onChange={(e) => setFlush(e.target.value)} error={errors.flush_trigger}>
+                    <option value="">{t('common.none')}</option>
+                    {options.flush_triggers.map((f) => (
+                        <option key={f.value} value={f.value}>
+                            {f.label}
+                        </option>
+                    ))}
+                </SelectField>
+            )}
+            {options.can_sell && (
+                <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={selling} onChange={(e) => setSelling(e.target.checked)} />
+                    {t('harvest.sold_at_harvest')}
+                </label>
+            )}
 
             <fieldset className="space-y-2">
                 <legend className="text-sm font-medium text-stone-700">{t('harvest.lots')}</legend>
@@ -143,6 +185,12 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
                                 </option>
                             ))}
                         </SelectField>
+                        {selling && (
+                            <div className="col-span-2 grid gap-2 sm:col-span-5 sm:grid-cols-2">
+                                <TextField label={t('harvest.buyer')} value={lot.sold_to} onChange={(e) => setLot(i, 'sold_to', e.target.value)} error={errors[`lots.${i}.sold_to`]} />
+                                <TextField label={t('harvest.sale_price')} type="number" min={0} step="any" inputMode="decimal" value={lot.sale_price} onChange={(e) => setLot(i, 'sale_price', e.target.value)} error={errors[`lots.${i}.sale_price`]} />
+                            </div>
+                        )}
                         <Button variant="danger-ghost" className="mt-6" disabled={lots.length === 1} onClick={() => setLots(lots.filter((_, j) => j !== i))} aria-label={t('harvest.remove_lot')}>
                             ✕
                         </Button>

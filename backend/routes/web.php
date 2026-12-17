@@ -5,7 +5,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Farms\FarmController;
 use App\Http\Controllers\Farms\FarmMapController;
 use App\Http\Controllers\Farms\FertilizerApplicationController;
+use App\Http\Controllers\Farms\FruitController;
 use App\Http\Controllers\Farms\HarvestController;
+use App\Http\Controllers\Farms\HarvestPlanController;
 use App\Http\Controllers\Farms\HealthCaseController;
 use App\Http\Controllers\Farms\IrrigationAssetController;
 use App\Http\Controllers\Farms\LandUnitController;
@@ -90,5 +92,26 @@ Route::middleware('auth')->group(function (): void {
 
             Route::get('/harvests', [HarvestController::class, 'index'])->name('harvests.index');
             Route::post('/harvests', [HarvestController::class, 'store'])->name('harvests.store');
+            Route::get('/harvests/yield', [HarvestController::class, 'yield'])->name('harvests.yield');
+            Route::post('/harvests/{harvest}/cancel', [HarvestController::class, 'cancel'])->name('harvests.cancel')->withoutScopedBindings();
+            Route::get('/lots/{lot}', [HarvestController::class, 'lot'])->name('lots.show')->withoutScopedBindings();
+            Route::post('/lots/{lot}/out', [HarvestController::class, 'lotOut'])->name('lots.out')->withoutScopedBindings();
+            Route::post('/lots/{lot}/correct', [HarvestController::class, 'correctLot'])->name('lots.correct')->withoutScopedBindings();
+
+            Route::post('/harvest-plans', [HarvestPlanController::class, 'store'])->name('harvest-plans.store');
+            Route::post('/harvest-plans/{plan}/task', [HarvestPlanController::class, 'task'])->name('harvest-plans.task')->withoutScopedBindings();
+            Route::post('/harvest-plans/{plan}/cancel', [HarvestPlanController::class, 'cancel'])->name('harvest-plans.cancel')->withoutScopedBindings();
+
+            Route::get('/fruit', [FruitController::class, 'index'])->name('fruit.index');
+            Route::get('/fruit/labels', [FruitController::class, 'labels'])->name('fruit.labels');
+            Route::post('/fruit-counts', [FruitController::class, 'storeAreaCount'])->name('fruit-counts.store');
+            Route::get('/land-units/{landUnit}/sample-plants', [FruitController::class, 'samplePlants'])->name('land-units.sample-plants')->withoutScopedBindings();
+            Route::get('/plants/{plant}/fruit', [FruitController::class, 'plant'])->name('plants.fruit')->withoutScopedBindings();
+            Route::post('/plants/{plant}/fruit-counts', [FruitController::class, 'storePlantCount'])->name('plants.fruit-counts.store')->withoutScopedBindings();
+            Route::post('/plants/{plant}/fruits', [FruitController::class, 'tag'])->name('plants.fruits.store')->withoutScopedBindings();
+            Route::get('/fruits/{fruit}', [FruitController::class, 'show'])->name('fruits.show')->withoutScopedBindings();
+            Route::patch('/fruits/{fruit}', [FruitController::class, 'update'])->name('fruits.update')->withoutScopedBindings();
+            Route::post('/fruits/{fruit}/measurements', [FruitController::class, 'measure'])->name('fruits.measurements.store')->withoutScopedBindings();
+            Route::get('/fruit-photos/{measurement}', [FruitController::class, 'photo'])->name('fruit-photos.show')->withoutScopedBindings();
         });
 });

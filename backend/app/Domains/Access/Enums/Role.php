@@ -38,6 +38,7 @@ enum Role: string implements HasLabel
                 Permission::TasksManage, Permission::HealthCasesReport, Permission::HealthCasesView, Permission::ActivityView,
                 Permission::UnitsManage, Permission::CatalogueManage,
                 Permission::InventoryView, Permission::InventoryManage, Permission::HarvestsRecord,
+                Permission::HarvestsPlan, Permission::HarvestsCorrect, Permission::FruitRecord,
                 Permission::EquipmentView, Permission::EquipmentManage, Permission::EquipmentLog,
                 Permission::StagesRecord, Permission::FertilizationManage, Permission::FertilizationApply,
                 Permission::KnowledgeBaseManage, Permission::SymptomCheckerUse,
@@ -58,11 +59,11 @@ enum Role: string implements HasLabel
             self::Supervisor => [
                 Permission::FarmsView, Permission::ReportsView, Permission::TasksManage,
                 Permission::TasksExecute, Permission::HealthCasesReport, Permission::HealthCasesView,
-                Permission::InventoryView, Permission::HarvestsRecord,
+                Permission::InventoryView, Permission::HarvestsRecord, Permission::HarvestsPlan, Permission::FruitRecord,
                 Permission::EquipmentView, Permission::EquipmentLog, Permission::StagesRecord, Permission::FertilizationApply,
             ],
             self::Worker => [
-                Permission::FarmsView, Permission::TasksExecute, Permission::HarvestsRecord, Permission::HealthCasesReport,
+                Permission::FarmsView, Permission::TasksExecute, Permission::HarvestsRecord, Permission::FruitRecord, Permission::HealthCasesReport,
                 Permission::EquipmentView, Permission::EquipmentLog, Permission::StagesRecord, Permission::FertilizationApply,
             ],
             self::Viewer => [

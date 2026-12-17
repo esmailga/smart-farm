@@ -7,6 +7,7 @@ import FertilizerDialog from '../../Components/map/FertilizerDialog';
 import TaskForm from '../../Components/map/TaskForm';
 import TaskList from '../../Components/map/TaskList';
 import HarvestDialog from '../../Components/map/HarvestDialog';
+import FruitCountDialog from '../../Components/map/FruitCountDialog';
 import HealthLayerPanel from '../../Components/map/HealthLayerPanel';
 import ImportDialog from '../../Components/map/ImportDialog';
 import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
@@ -35,8 +36,8 @@ interface Props {
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
-    can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'health_layer', string> & { warehouses_manage: string | null };
+    can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'health_layer' | 'fruit_counts', string> & { warehouses_manage: string | null; fruit: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -110,6 +111,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [taskForm, setTaskForm] = useState<{ landUnitId: string | null } | null>(null);
     const [taskBusy, setTaskBusy] = useState<string | null>(null);
     useEffect(() => setTasks(initialTasks), [initialTasks]);
+    const [fruitCount, setFruitCount] = useState<{ plantId: string; tag: string } | { landUnitId: string; name: string } | null>(null);
     const [harvest, setHarvest] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
     const [unitForm, setUnitForm] = useState<{ unit: LandUnit | null; geometry: Geometry | null; parentId: string | null } | null>(null);
     const [grid, setGrid] = useState<{ unit: LandUnit | null; geometry: Geometry | null } | null>(null);
@@ -124,6 +126,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
 
     const unitsById = useMemo(() => Object.fromEntries(landUnits.map((u) => [u.id, u])), [landUnits]);
     const cropsById = useMemo(() => Object.fromEntries(options.crops.map((c) => [c.id, c])), [options.crops]);
+    /** Leaf crops (qat) are harvested by cuts, not counted. */
+    const countable = (cropId: string | null) => !!cropId && cropsById[cropId]?.harvest_part !== 'leaf';
     /** The crop (and variety) the chosen plants share, if they share one. */
     const sharedCrop = (ids: string[]): CropSelection | null => {
         const wanted = new Set(ids);
@@ -473,6 +477,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             <Link href={urls.harvests} className="text-xs font-medium text-green-700 hover:underline">
                                 {t('harvest.list_link')}
                             </Link>
+                            {urls.fruit && (
+                                <Link href={urls.fruit} className="text-xs font-medium text-green-700 hover:underline">
+                                    {t('fruit.page_link')}
+                                </Link>
+                            )}
                             {can.cases && (
                                 <Link href={urls.cases} className="text-xs font-medium text-green-700 hover:underline">
                                     {t('cases.list_link')}
@@ -661,6 +670,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                                     {t('stage.record')}
                                                 </Button>
                                             )}
+                                            {can.fruit && countable(activePlant.crop_id) && <Button onClick={() => setFruitCount({ plantId: activePlant.id, tag: activePlant.tag_code })}>{t('fruit.count_button')}</Button>}
                                             {can.edit && (
                                                 <>
                                                     <Button onClick={() => setEditingPlant(true)}>{t('common.edit')}</Button>
@@ -736,6 +746,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                             {can.harvest && selectedUnit.plants > 0 && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('harvest.log')}</Button>}
                                             {can.stages && selectedUnit.plants > 0 && <Button onClick={() => setStage({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('stage.record')}</Button>}
                                             {can.fertilizer && <Button onClick={() => setFertilizer({ landUnitId: selectedUnit.id })}>{t('fertilizer.record')}</Button>}
+                                            {can.fruit && selectedUnit.plants > 0 && <Button onClick={() => setFruitCount({ landUnitId: selectedUnit.id, name: selectedUnit.name })}>{t('fruit.count_button')}</Button>}
                                             {can.edit && (
                                                 <>
                                                     <Button onClick={() => setUnitForm({ unit: selectedUnit, geometry: null, parentId: null })}>{t('common.edit')}</Button>
@@ -1015,6 +1026,20 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                 />
             )}
 
+            {fruitCount && (
+                <FruitCountDialog
+                    source={
+                        'plantId' in fruitCount
+                            ? { ...fruitCount, url: `/farms/${farm.id}/plants/${fruitCount.plantId}/fruit-counts` }
+                            : { ...fruitCount, url: urls.fruit_counts, samplesUrl: `/farms/${farm.id}/land-units/${fruitCount.landUnitId}/sample-plants` }
+                    }
+                    onClose={() => setFruitCount(null)}
+                    onSaved={(estimate) => {
+                        setFruitCount(null);
+                        setNotice({ tone: 'success', text: t('fruit.saved', { estimate: formatNumber(estimate, locale) }) });
+                    }}
+                />
+            )}
             {harvest && (
                 <HarvestDialog
                     source={harvest.source}

@@ -28,6 +28,7 @@ export interface CatalogueItem {
 export interface CropOption extends CatalogueItem {
     code: string;
     category: string;
+    harvest_part?: string;
     image_url: string | null;
     varieties: CatalogueItem[];
     rootstocks: CatalogueItem[];
@@ -45,6 +46,11 @@ export interface HarvestOptions {
     warehouses: (Option & { shared: boolean })[];
     units: Option[];
     can_override_phi: boolean;
+    /** Open harvest plans (and qat cuts) this harvest can fulfil. */
+    plans: (Option & { land_unit_id: string | null; crop_id: string })[];
+    flush_triggers: Option[];
+    /** Whether the person may record a sale straight from the field. */
+    can_sell: boolean;
 }
 
 export interface MapOptions {
@@ -228,6 +234,7 @@ export type TimelineEntry =
           plan: string | null;
           body: string | null;
       })
+    | (TimelineBase & { type: 'fruit_count'; stage: string; method: string; count: number; sampled: boolean; body: string | null })
     | (TimelineBase & {
           type: 'note';
           note_id: string;

@@ -46,6 +46,9 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'fruit' => [
+            'record' => 'عدّ الثمار وقياس ثمار العينة',
+        ],
         'knowledge_base' => [
             'manage' => 'إدارة دليل أمراض النبات',
         ],
@@ -72,6 +75,8 @@ return [
         'harvests' => [
             'record' => 'تسجيل الحصاد',
             'override_phi' => 'الحصاد خلال فترة ما قبل الحصاد (مع ذكر السبب)',
+            'plan' => 'التخطيط للحصاد وإرسال مهام الحصاد',
+            'correct' => 'إلغاء الحصاد وتصحيح أوزان الدفعات',
         ],
         'catalogue' => [
             'manage' => 'إدارة دليل المحاصيل',
@@ -216,6 +221,7 @@ return [
         'maintenance' => 'صيانة',
         'treatment' => 'معالجة',
         'follow_up' => 'متابعة',
+        'harvest' => 'حصاد',
     ],
     'task_status' => [
         'open' => 'مفتوحة',
@@ -228,6 +234,7 @@ return [
         'fertilization_plan' => 'خطة التسميد',
         'equipment_service' => 'صيانة المعدات',
         'prescription' => 'وصفة علاجية',
+        'harvest_plan' => 'خطة حصاد',
     ],
     'affected_part' => [
         'leaf' => 'الأوراق',
@@ -342,5 +349,41 @@ return [
         'pending' => 'قيد التنفيذ',
         'done' => 'منفذة',
         'cancelled' => 'ملغاة',
+    ],
+    'fruit_stage' => [
+        'flower' => 'أزهار',
+        'fruit_set' => 'عقد الثمار',
+        'young' => 'ثمار صغيرة',
+        'mature' => 'ثمار مكتملة',
+        'ripe' => 'ثمار ناضجة',
+    ],
+    'count_method' => [
+        'full' => 'عُدّت كل الثمار',
+        'sampled' => 'عينة من النباتات وتعميمها',
+        'estimated' => 'تقدير سريع',
+    ],
+    'fruit_status' => [
+        'growing' => 'تنمو',
+        'harvested' => 'قُطفت',
+        'dropped' => 'سقطت',
+        'damaged' => 'تضررت',
+        'removed' => 'أُزيلت',
+    ],
+    'fruit_colour' => [
+        'green' => 'أخضر',
+        'breaking' => 'بداية التلوّن',
+        'coloured' => 'ملوّنة غالباً',
+        'full_colour' => 'ملوّنة بالكامل',
+    ],
+    'harvest_plan_status' => [
+        'planned' => 'مخطط',
+        'done' => 'حُصد',
+        'cancelled' => 'ملغى',
+    ],
+    'flush_trigger' => [
+        'rain' => 'مطر',
+        'irrigation' => 'ري',
+        'tanker' => 'ماء مشترى (وايت)',
+        'other' => 'أخرى',
     ],
 ];

@@ -48,7 +48,7 @@ class HarvestSummaryReport extends Report
         $rows = DB::table('harvest_lots as l')
             ->join('harvests as h', 'h.id', '=', 'l.harvest_id')
             ->leftJoin('harvest_grades as g', 'g.id', '=', 'l.harvest_grade_id')
-            ->where('h.farm_id', $farmId)->whereNull('h.deleted_at')
+            ->where('h.farm_id', $farmId)->whereNull('h.deleted_at')->whereNull('h.cancelled_at')
             ->when($period['from'] ?? null, fn ($q, $d) => $q->where('h.harvested_on', '>=', $d))
             ->when($period['to'] ?? null, fn ($q, $d) => $q->where('h.harvested_on', '<=', $d))
             ->groupBy('h.crop_id', 'l.harvest_grade_id', 'g.name', 'g.sort')

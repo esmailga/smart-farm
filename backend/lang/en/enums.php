@@ -46,6 +46,9 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'fruit' => [
+            'record' => 'Count fruit and measure sample fruits',
+        ],
         'knowledge_base' => [
             'manage' => 'Manage the health knowledge base',
         ],
@@ -72,6 +75,8 @@ return [
         'harvests' => [
             'record' => 'Record harvests',
             'override_phi' => 'Harvest during a pre-harvest interval (with a reason)',
+            'plan' => 'Plan harvests and send harvest tasks',
+            'correct' => 'Cancel harvests and correct lot weights',
         ],
         'catalogue' => [
             'manage' => 'Manage crop catalogue',
@@ -216,6 +221,7 @@ return [
         'maintenance' => 'Maintenance',
         'treatment' => 'Treatment',
         'follow_up' => 'Follow-up',
+        'harvest' => 'Harvest',
     ],
     'task_status' => [
         'open' => 'Open',
@@ -228,6 +234,7 @@ return [
         'fertilization_plan' => 'Fertilization plan',
         'equipment_service' => 'Equipment service',
         'prescription' => 'Prescription',
+        'harvest_plan' => 'Harvest plan',
     ],
     'affected_part' => [
         'leaf' => 'Leaves',
@@ -342,5 +349,41 @@ return [
         'pending' => 'To do',
         'done' => 'Done',
         'cancelled' => 'Cancelled',
+    ],
+    'fruit_stage' => [
+        'flower' => 'Flowers',
+        'fruit_set' => 'Fruit set',
+        'young' => 'Young fruit',
+        'mature' => 'Mature fruit',
+        'ripe' => 'Ripe fruit',
+    ],
+    'count_method' => [
+        'full' => 'Every fruit counted',
+        'sampled' => 'Sample plants, scaled up',
+        'estimated' => 'Quick estimate',
+    ],
+    'fruit_status' => [
+        'growing' => 'Growing',
+        'harvested' => 'Picked',
+        'dropped' => 'Dropped',
+        'damaged' => 'Damaged',
+        'removed' => 'Removed',
+    ],
+    'fruit_colour' => [
+        'green' => 'Green',
+        'breaking' => 'Starting to colour',
+        'coloured' => 'Mostly coloured',
+        'full_colour' => 'Full colour',
+    ],
+    'harvest_plan_status' => [
+        'planned' => 'Planned',
+        'done' => 'Harvested',
+        'cancelled' => 'Cancelled',
+    ],
+    'flush_trigger' => [
+        'rain' => 'Rain',
+        'irrigation' => 'Irrigation',
+        'tanker' => 'Bought water (tanker)',
+        'other' => 'Other',
     ],
 ];
