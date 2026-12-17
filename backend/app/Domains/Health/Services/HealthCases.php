@@ -9,6 +9,7 @@ use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Health\Enums\ApplicationStatus;
 use App\Domains\Health\Enums\CaseOutcome;
@@ -70,10 +71,11 @@ class HealthCases
         $target = CaseTarget::from($data['target']);
         [$plants, $unit] = $this->target($farm, $target, $data);
         $symptomIds = $this->symptomIds($farm, $data['symptom_ids'] ?? []);
+        $stemIds = $this->stemIds($plants, $data['stem_ids'] ?? []);
 
         $stored = [];
         try {
-            $case = DB::transaction(function () use ($farm, $by, $data, $target, $plants, $unit, $symptomIds, $photos, &$stored): HealthCase {
+            $case = DB::transaction(function () use ($farm, $by, $data, $target, $plants, $unit, $symptomIds, $stemIds, $photos, &$stored): HealthCase {
                 // One number sequence per organization: serialise concurrent reports.
                 DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ['health_case_number:'.$farm->organization_id]);
                 $number = (int) DB::table('health_cases')->where('organization_id', $farm->organization_id)->max('number') + 1;
@@ -96,6 +98,9 @@ class HealthCases
                 if ($plants->isNotEmpty()) {
                     $case->plants()->attach($plants->pluck('id')->all());
                 }
+                if ($stemIds !== []) {
+                    $case->stems()->attach($stemIds);
+                }
                 foreach ($symptomIds as $symptomId) {
                     $case->symptoms()->create(['symptom_id' => $symptomId]);
                 }
@@ -114,6 +119,27 @@ class HealthCases
         }
 
         return $case;
+    }
+
+    /**
+     * Stems named on a report must stand on the reported mats.
+     *
+     * @param  Collection<int, Plant>  $plants
+     * @param  list<string>  $stemIds
+     * @return list<string>
+     */
+    private function stemIds(Collection $plants, array $stemIds): array
+    {
+        $stemIds = array_values(array_unique($stemIds));
+        if ($stemIds === []) {
+            return [];
+        }
+        $found = PlantStem::query()->whereIn('id', $stemIds)->whereIn('plant_id', $plants->pluck('id'))->standing()->pluck('id')->all();
+        if (count($found) !== count($stemIds)) {
+            throw ValidationException::withMessages(['stem_ids' => __('messages.stem_not_on_plants')]);
+        }
+
+        return $stemIds;
     }
 
     /**

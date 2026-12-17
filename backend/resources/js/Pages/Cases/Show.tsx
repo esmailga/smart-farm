@@ -185,6 +185,18 @@ export default function CaseShow({ farm, case: c, panel_url, list_url, just_repo
                                 ))}
                                 {c.plant_count > c.plants.length && <li className="text-xs text-stone-500">…</li>}
                             </ul>
+                            {c.stems && c.stems.length > 0 && (
+                                <>
+                                    <h3 className="mt-3 text-xs font-semibold text-stone-600">{t('stems.affected')}</h3>
+                                    <ul className="mt-1 flex flex-wrap gap-1">
+                                        {c.stems.map((label) => (
+                                            <li key={label} className="rounded bg-yellow-100 px-1.5 py-0.5 text-xs text-yellow-900">
+                                                <bdi>{label}</bdi>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </>
+                            )}
                         </section>
                     )}
                 </aside>

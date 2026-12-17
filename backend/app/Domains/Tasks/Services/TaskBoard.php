@@ -110,6 +110,7 @@ class TaskBoard
                 'title' => $data['title'],
                 'description' => $data['description'] ?? null,
                 'due_on' => $data['due_on'] ?? null,
+                'repeat_every_days' => $data['repeat_every_days'] ?? null,
                 'source' => $source,
                 'fertilization_plan_line_id' => $data['fertilization_plan_line_id'] ?? null,
                 'equipment_id' => $data['equipment_id'] ?? null,
@@ -171,10 +172,37 @@ class TaskBoard
         }
         $assignees = $task->assignees()->get();
         $done = $assignees->isNotEmpty() && $assignees->every(fn (TaskAssignee $a) => $a->completed_at !== null);
+        $wasOpen = $task->status === TaskStatus::Open;
         $task->update([
             'status' => $done ? TaskStatus::Done : TaskStatus::Open,
             'completed_at' => $done ? $assignees->max('completed_at') : null,
         ]);
+        if ($done && $wasOpen && $task->repeat_every_days) {
+            $this->repeat($task, $assignees->pluck('user_id')->all());
+        }
+    }
+
+    /**
+     * A repeating task (such as the next desuckering round) comes back the set number
+     * of days after it was finished, for the same people.
+     *
+     * @param  list<string>  $assigneeIds
+     */
+    private function repeat(Task $task, array $assigneeIds): void
+    {
+        $farm = $task->farm;
+        $timezone = $farm?->timezone ?: (string) config('app.timezone');
+        $finished = $task->completed_at ? $task->completed_at->copy()->setTimezone($timezone) : now($timezone);
+        $stillOnFarm = $farm ? $this->workers($farm)->pluck('id')->all() : [];
+
+        $this->create($farm, $task->organization_id, [
+            'land_unit_id' => $task->land_unit_id,
+            'kind' => $task->kind,
+            'title' => $task->title,
+            'description' => $task->description,
+            'due_on' => $finished->addDays((int) $task->repeat_every_days)->toDateString(),
+            'repeat_every_days' => $task->repeat_every_days,
+        ], array_values(array_intersect($assigneeIds, $stillOnFarm)), $task->creator, $task->source);
     }
 
     /**

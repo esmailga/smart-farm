@@ -9,9 +9,11 @@ use App\Domains\Tenancy\Concerns\BelongsToOrganization;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
 use Clickbar\Magellan\Data\Geometries\Point;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -41,6 +43,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $import_batch_id
  * @property-read Farm $farm
  * @property-read LandUnit|null $landUnit
+ * @property-read Collection<int, PlantStem> $stems
  */
 class Plant extends Model
 {
@@ -106,6 +109,16 @@ class Plant extends Model
     public function landUnit(): BelongsTo
     {
         return $this->belongsTo(LandUnit::class);
+    }
+
+    /**
+     * Pseudostems of a mat (crops that grow in mats, such as banana), oldest first.
+     *
+     * @return HasMany<PlantStem, $this>
+     */
+    public function stems(): HasMany
+    {
+        return $this->hasMany(PlantStem::class)->orderBy('number');
     }
 
     /** Address encoded in the QR tag. Scanning it opens this plant's card. */

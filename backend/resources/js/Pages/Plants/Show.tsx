@@ -1,12 +1,16 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import PlantDetails from '../../Components/map/PlantDetails';
+import HarvestDialog from '../../Components/map/HarvestDialog';
+import DesuckerDialog from '../../Components/plant/DesuckerDialog';
 import PlantFruit, { type PlantFruitData } from '../../Components/plant/PlantFruit';
+import PlantStems, { type PlantStemsData, type StemRow } from '../../Components/plant/PlantStems';
+import { Alert } from '../../Components/ui';
 import PlantTimeline from '../../Components/plant/PlantTimeline';
 import AppLayout from '../../Layouts/AppLayout';
-import { formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
-import type { Plant, TimelineEntry } from '../../types/farm';
+import type { CropOption, HarvestOptions, Option, Plant, TimelineEntry } from '../../types/farm';
 
 interface Props {
     farm: { id: string; name: string; organization: string; map_url: string };
@@ -14,16 +18,23 @@ interface Props {
     qrSvg: string;
     timeline: TimelineEntry[];
     fruit: PlantFruitData | null;
-    can: { edit: boolean; note: boolean; report: boolean; fruit: boolean };
+    stems: PlantStemsData | null;
+    harvest: { options: HarvestOptions; crops: CropOption[]; url: string; manage_url: string | null } | null;
+    taskWorkers: Option[];
+    can: { edit: boolean; note: boolean; report: boolean; fruit: boolean; stems: boolean; tasks_manage: boolean };
     urls: { notes: string; timeline: string; report: string };
     limits: { photos: number; photo_mb: number };
 }
 
 /** The plant card: what a scanned tag opens, with the plant's full history. */
-export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, can, urls, limits }: Props) {
+export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, stems, harvest, taskWorkers, can, urls, limits }: Props) {
     const { t, locale } = useTranslation();
     const [entries, setEntries] = useState(timeline);
     useEffect(() => setEntries(timeline), [timeline]);
+    const [harvesting, setHarvesting] = useState<StemRow[] | null>(null);
+    const [desuckering, setDesuckering] = useState(false);
+    const [notice, setNotice] = useState<string | null>(null);
+    const reload = () => router.reload({ only: ['stems', 'timeline', 'plant', 'fruit'] });
 
     return (
         <AppLayout title={t('plant.card_title', { tag: plant.tag_code })}>
@@ -55,6 +66,19 @@ export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, can, ur
                     <p className="mt-4 text-xs text-stone-500">
                         {plant.updated_at && t('plant.updated_at', { date: formatDateTime(plant.updated_at, locale) })}
                     </p>
+                    {notice && (
+                        <div className="mt-4">
+                            <Alert tone="success">{notice}</Alert>
+                        </div>
+                    )}
+                    {stems && (
+                        <PlantStems
+                            data={stems}
+                            canRecord={can.stems}
+                            onHarvest={harvest ? (list) => setHarvesting(list) : null}
+                            onDesucker={can.stems ? () => setDesuckering(true) : null}
+                        />
+                    )}
                     {fruit && <PlantFruit plantId={plant.id} tag={plant.tag_code} data={fruit} canRecord={can.fruit} />}
                     <PlantTimeline entries={entries} canNote={can.note} notesUrl={urls.notes} maxPhotos={limits.photos} maxPhotoMb={limits.photo_mb} onChange={setEntries} />
                 </section>
@@ -80,6 +104,40 @@ export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, can, ur
                     </Link>
                 </aside>
             </div>
+            {harvesting && harvest && (
+                <HarvestDialog
+                    source={{ plantIds: [plant.id] }}
+                    crop={plant.crop_id ? { crop_id: plant.crop_id, crop_variety_id: plant.crop_variety_id, rootstock_id: null } : null}
+                    crops={harvest.crops}
+                    options={harvest.options}
+                    url={harvest.url}
+                    manageUrl={harvest.manage_url}
+                    stems={harvesting.map((stem) => ({ id: stem.id, label: stem.label }))}
+                    onClose={() => setHarvesting(null)}
+                    onSaved={(lots) => {
+                        setHarvesting(null);
+                        setNotice(t('harvest.saved', { lots: lots.join(locale === 'ar' ? '، ' : ', ') }));
+                        reload();
+                    }}
+                />
+            )}
+            {desuckering && stems && (
+                <DesuckerDialog
+                    url={stems.urls.desucker}
+                    plantIds={[plant.id]}
+                    mats={1}
+                    canPlanNext={can.tasks_manage}
+                    workers={taskWorkers}
+                    units={plant.land_unit_path}
+                    landUnitId={plant.land_unit_id}
+                    onClose={() => setDesuckering(false)}
+                    onSaved={(_, nextDue) => {
+                        setDesuckering(false);
+                        setNotice(nextDue ? t('stems.desucker_saved_next', { count: 1, date: formatDate(nextDue, locale) }) : t('stems.desucker_saved', { count: 1 }));
+                        reload();
+                    }}
+                />
+            )}
         </AppLayout>
     );
 }

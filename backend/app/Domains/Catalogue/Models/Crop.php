@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Storage;
  * @property CropCategory $category
  * @property CropLifecycle $lifecycle
  * @property HarvestPart $harvest_part
+ * @property int|null $max_stems stems kept per mat; null: the crop does not grow in mats
  * @property string|null $image_path
  * @property string|null $notes
  * @property int $sort
@@ -41,7 +42,7 @@ class Crop extends Model
 
     protected $fillable = [
         'organization_id', 'base_id', 'code', 'name', 'name_translations', 'notes', 'notes_translations',
-        'scientific_name', 'category', 'lifecycle', 'harvest_part', 'image_path', 'is_active', 'sort',
+        'scientific_name', 'category', 'lifecycle', 'harvest_part', 'max_stems', 'image_path', 'is_active', 'sort',
     ];
 
     protected $attributes = [
@@ -57,6 +58,7 @@ class Crop extends Model
             'harvest_part' => HarvestPart::class,
             'is_active' => 'boolean',
             'sort' => 'integer',
+            'max_stems' => 'integer',
         ];
     }
 

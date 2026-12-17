@@ -55,6 +55,15 @@ export function plantSummary(plant: PlantFeatureProperties, { t, locale, statuse
 
     // Map tiles drop null properties, so missing values arrive as undefined: test with != null.
     const rows: [string, string | null][] = [
+        [
+            t('stems.section'),
+            plant.stems != null
+                ? t(plant.bunches ? 'stems.summary_bunches_short' : 'stems.summary_short', {
+                      standing: formatNumber(plant.stems, locale),
+                      bunches: formatNumber(plant.bunches ?? 0, locale),
+                  })
+                : null,
+        ],
         [t('plant.land_unit'), unitName(plant.land_unit_id ?? null)],
         [t('plant.row_no'), plant.row != null ? formatNumber(plant.row, locale) : null],
         [t('plant.position_no'), plant.pos != null ? formatNumber(plant.pos, locale) : null],

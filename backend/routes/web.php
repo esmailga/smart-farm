@@ -17,6 +17,7 @@ use App\Http\Controllers\Farms\LandUnitController;
 use App\Http\Controllers\Farms\PlantController;
 use App\Http\Controllers\Farms\PlantNoteController;
 use App\Http\Controllers\Farms\PlantPlacementController;
+use App\Http\Controllers\Farms\PlantStemController;
 use App\Http\Controllers\Farms\StageObservationController;
 use App\Http\Controllers\Farms\TagController;
 use App\Http\Controllers\Farms\TaskController;
@@ -77,6 +78,14 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/plants/{plant}/notes', [PlantNoteController::class, 'store'])->name('plants.notes.store');
             Route::delete('/plants/{plant}/notes/{note}', [PlantNoteController::class, 'destroy'])->name('plants.notes.destroy')->withoutScopedBindings();
             Route::get('/plant-photos/{photo}', [PlantNoteController::class, 'photo'])->name('plant-photos.show')->withoutScopedBindings();
+
+            // Banana mats: stems (pseudostems) of one mat, and desuckering rounds.
+            Route::post('/plants/{plant}/stems', [PlantStemController::class, 'store'])->name('plants.stems.store')->withoutScopedBindings();
+            Route::post('/plants/{plant}/stems/undo', [PlantStemController::class, 'undoMoveUp'])->name('plants.stems.undo')->withoutScopedBindings();
+            Route::patch('/stems/{stem}', [PlantStemController::class, 'update'])->name('stems.update')->withoutScopedBindings();
+            Route::post('/stems/{stem}/remove', [PlantStemController::class, 'remove'])->name('stems.remove')->withoutScopedBindings();
+            Route::post('/stems/{stem}/restore', [PlantStemController::class, 'restore'])->name('stems.restore')->withoutScopedBindings();
+            Route::post('/desuckerings', [PlantStemController::class, 'desucker'])->name('desuckerings.store');
 
             Route::get('/labels', [PlantController::class, 'labels'])->name('labels');
 

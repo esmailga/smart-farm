@@ -6,6 +6,7 @@ use App\Domains\Catalogue\Enums\CropCategory;
 use App\Domains\Catalogue\Enums\CropLifecycle;
 use App\Domains\Catalogue\Enums\HarvestPart;
 use App\Domains\Catalogue\Models\Crop;
+use App\Domains\Farms\Services\PlantStems;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -40,6 +41,8 @@ final class CatalogueSchema
             Select::make('category')->label(__('fields.crop_category'))->options(CropCategory::class)->required(),
             Select::make('lifecycle')->label(__('fields.crop_lifecycle'))->options(CropLifecycle::class)->required(),
             Select::make('harvest_part')->label(__('fields.harvest_part'))->options(HarvestPart::class)->required(),
+            TextInput::make('max_stems')->label(__('fields.max_stems'))->helperText(__('fields.max_stems_help'))
+                ->integer()->minValue(PlantStems::MIN_STEMS)->maxValue(PlantStems::MAX_STEMS)->nullable(),
             TextInput::make('sort')->label(__('fields.sort'))->integer()->minValue(0)->default(0),
             FileUpload::make('image_path')->label(__('fields.crop_image'))
                 ->helperText(__('fields.crop_image_help'))

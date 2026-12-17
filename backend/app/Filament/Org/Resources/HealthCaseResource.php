@@ -6,6 +6,7 @@ use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Health\Enums\CaseSeverity;
 use App\Domains\Health\Enums\CaseStatus;
 use App\Domains\Health\Models\Diagnosis;
@@ -125,6 +126,11 @@ class HealthCaseResource extends Resource
                 TextEntry::make('plants')->label(__('fields.plants'))->badge()->color('gray')->limitList(20)->placeholder('—')
                     ->state(fn (HealthCase $record) => $record->plants()->orderBy('tag_code')->limit(21)->pluck('tag_code')->all())
                     ->extraAttributes(['dir' => 'ltr']),
+                // Banana mats: the stems the problem was seen on.
+                TextEntry::make('stems')->label(__('fields.affected_stems'))->badge()->color('warning')
+                    ->state(fn (HealthCase $record) => $record->stems()->with('plant:id,tag_code')->get()
+                        ->map(fn (PlantStem $s) => $s->plant->tag_code.' · '.$s->label())->all())
+                    ->visible(fn (HealthCase $record) => $record->stems()->exists()),
                 TextEntry::make('web_link')->hiddenLabel()
                     ->state(__('fields.open_on_phone'))
                     ->url(fn (HealthCase $record) => route('farms.cases.show', [$record->farm_id, $record->id]))->color('primary'),

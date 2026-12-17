@@ -6,6 +6,7 @@ use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Farms\Services\QrCodes;
 use App\Domains\Harvest\Enums\CountMethod;
@@ -84,6 +85,7 @@ class FruitController extends Controller
             'counted_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'count' => ['required', 'integer', 'min:0', 'max:10000000'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'plant_stem_id' => ['nullable', 'uuid'],
         ]);
         $count = $counter->countPlant($farm, $plant, $data);
 
@@ -144,6 +146,7 @@ class FruitController extends Controller
     public static function plantData(Farm $farm, Plant $plant): array
     {
         $counts = FruitCount::query()->where('plant_id', $plant->id)->orderByDesc('counted_on')->orderByDesc('created_at')->limit(10)->get();
+        $stems = PlantStem::query()->where('plant_id', $plant->id)->orderBy('number')->get();
         $fruits = Fruit::query()->where('plant_id', $plant->id)->with(['measurements' => fn ($q) => $q->orderByDesc('measured_on')->orderByDesc('created_at')])
             ->orderByDesc('created_at')->get();
 
@@ -152,7 +155,10 @@ class FruitController extends Controller
             'counts' => $counts->map(fn (FruitCount $c) => [
                 'id' => $c->id, 'counted_on' => $c->counted_on->toDateString(), 'stage' => $c->stage->getLabel(),
                 'method' => $c->method->getLabel(), 'count' => $c->count,
+                'stem' => $c->plant_stem_id ? $stems->firstWhere('id', $c->plant_stem_id)?->label() : null,
             ])->all(),
+            // Banana mats: standing stems a count can be for.
+            'stems' => $stems->filter(fn (PlantStem $s) => $s->isStanding())->map(fn (PlantStem $s) => ['value' => $s->id, 'label' => $s->label()])->values()->all(),
             'fruits' => $fruits->each(fn (Fruit $f) => $f->setRelation('plant', $plant))->map(fn (Fruit $f) => (new self)->fruitRow($farm, $f))->all(),
             'urls' => [
                 'count' => route('farms.plants.fruit-counts.store', ['farm' => $farm, 'plant' => $plant->id]),

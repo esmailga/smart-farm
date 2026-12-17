@@ -60,6 +60,7 @@ class CropCatalogue
                 'name' => $crop->name,
                 'category' => $crop->category->value,
                 'harvest_part' => $crop->harvest_part->value,
+                'max_stems' => $crop->max_stems,
                 'image_url' => $crop->imageUrl(),
                 'active' => $crop->is_active,
                 'varieties' => ($varieties[$crop->rootId()] ?? collect())->map($item)->values()->all(),

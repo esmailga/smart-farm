@@ -9,6 +9,7 @@ import TaskForm from '../../Components/map/TaskForm';
 import TaskList from '../../Components/map/TaskList';
 import HarvestDialog from '../../Components/map/HarvestDialog';
 import FruitCountDialog from '../../Components/map/FruitCountDialog';
+import DesuckerDialog from '../../Components/plant/DesuckerDialog';
 import HealthLayerPanel from '../../Components/map/HealthLayerPanel';
 import ImageryLayerPanel from '../../Components/imagery/ImageryLayerPanel';
 import type { ImageryLayer, VegetationIndex } from '../../Components/imagery/types';
@@ -23,7 +24,7 @@ import SelectionBar from '../../Components/map/SelectionBar';
 import StageDialog, { stageResultText } from '../../Components/map/StageDialog';
 import { Alert, Button } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
-import { formatNumber } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
@@ -40,8 +41,8 @@ interface Props {
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
-    can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'weather' | 'outline' | 'outline_import', string> & { warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
+    can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean; stems: boolean };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'weather' | 'outline' | 'outline_import', string> & { warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -122,6 +123,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [taskBusy, setTaskBusy] = useState<string | null>(null);
     useEffect(() => setTasks(initialTasks), [initialTasks]);
     const [fruitCount, setFruitCount] = useState<{ plantId: string; tag: string } | { landUnitId: string; name: string } | null>(null);
+    const [desucker, setDesucker] = useState<string[] | null>(null);
     const [harvest, setHarvest] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
     const [unitForm, setUnitForm] = useState<{ unit: LandUnit | null; geometry: Geometry | null; parentId: string | null } | null>(null);
     const [grid, setGrid] = useState<{ unit: LandUnit | null; geometry: Geometry | null } | null>(null);
@@ -155,6 +157,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         if (found.size !== 1 || !crop) return null;
         const [variety] = [...varieties];
         return { crop_id: crop, crop_variety_id: varieties.size === 1 && variety ? variety : null, rootstock_id: null };
+    };
+    /** Banana mats among the chosen plants (they carry stems). */
+    const matCount = (ids: string[]): number => {
+        const wanted = new Set(ids);
+        return (features?.plants.features ?? []).filter((f) => wanted.has(f.properties.id) && f.properties.stems != null).length;
     };
     const activeAsset = activeAssetId ? (irrigationAssets.find((a) => a.id === activeAssetId) ?? null) : null;
     const assetType = (type: string) => options.irrigation_types.find((o) => o.value === type) ?? options.irrigation_types[0];
@@ -1072,6 +1079,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             canEdit={can.edit}
                             onHarvest={can.harvest ? () => setHarvest({ source: { plantIds: selectedIds }, crop: sharedCrop(selectedIds) }) : null}
                             onStage={can.stages ? () => setStage({ source: { plantIds: selectedIds }, crop: sharedCrop(selectedIds) }) : null}
+                            onDesucker={can.stems && matCount(selectedIds) > 0 ? () => setDesucker(selectedIds) : null}
                             bulkUrl={urls.plants_bulk}
                             labelsUrl={urls.labels}
                             reportUrl={can.report ? `${urls.cases}/new` : null}
@@ -1199,6 +1207,29 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                 />
             )}
 
+            {desucker && (
+                <DesuckerDialog
+                    url={urls.desuckerings}
+                    plantIds={desucker}
+                    mats={matCount(desucker)}
+                    canPlanNext={can.tasks_manage}
+                    workers={options.task_workers}
+                    units={landUnits}
+                    landUnitId={null}
+                    onClose={() => setDesucker(null)}
+                    onSaved={(recorded, nextDue) => {
+                        setDesucker(null);
+                        setSelectedIds([]);
+                        setNotice({
+                            tone: 'success',
+                            text: nextDue
+                                ? t('stems.desucker_saved_next', { count: formatNumber(recorded, locale), date: formatDate(nextDue, locale) })
+                                : t('stems.desucker_saved', { count: formatNumber(recorded, locale) }),
+                        });
+                    }}
+                />
+            )}
+
             {fruitCount && (
                 <FruitCountDialog
                     source={
@@ -1221,6 +1252,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     options={options.harvest}
                     url={urls.harvests}
                     manageUrl={urls.warehouses_manage}
+                    mats={'plantIds' in harvest.source ? matCount(harvest.source.plantIds) : 0}
                     onClose={() => setHarvest(null)}
                     onSaved={(lots) => {
                         setHarvest(null);

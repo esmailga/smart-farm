@@ -5,6 +5,7 @@ namespace App\Domains\Health\Models;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Health\Enums\CaseOutcome;
 use App\Domains\Health\Enums\CasePriority;
 use App\Domains\Health\Enums\CaseSeverity;
@@ -100,6 +101,16 @@ class HealthCase extends Model
     public function plants(): BelongsToMany
     {
         return $this->belongsToMany(Plant::class, 'health_case_plants');
+    }
+
+    /**
+     * Stems of banana mats the problem was seen on (optional; the case is on the mats).
+     *
+     * @return BelongsToMany<PlantStem, $this>
+     */
+    public function stems(): BelongsToMany
+    {
+        return $this->belongsToMany(PlantStem::class, 'health_case_stems')->orderBy('number');
     }
 
     /** @return HasMany<HealthCaseSymptom, $this> */

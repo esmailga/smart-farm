@@ -45,7 +45,7 @@ class Task extends Model
     use BelongsToOrganization, HasSyncVersion, HasUuids, LogsAllActivity, SoftDeletes;
 
     protected $fillable = [
-        'organization_id', 'farm_id', 'land_unit_id', 'kind', 'title', 'description', 'due_on', 'status', 'source',
+        'organization_id', 'farm_id', 'land_unit_id', 'kind', 'title', 'description', 'due_on', 'repeat_every_days', 'status', 'source',
         'fertilization_plan_line_id', 'equipment_id', 'health_case_id', 'source_key', 'completed_at', 'created_by',
     ];
 
@@ -55,7 +55,7 @@ class Task extends Model
     {
         return [
             'kind' => TaskKind::class, 'status' => TaskStatus::class, 'source' => TaskSource::class,
-            'due_on' => 'date', 'completed_at' => 'datetime',
+            'due_on' => 'date', 'completed_at' => 'datetime', 'repeat_every_days' => 'integer',
         ];
     }
 

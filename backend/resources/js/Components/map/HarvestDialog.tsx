@@ -15,6 +15,10 @@ interface Props {
     options: HarvestOptions;
     url: string;
     manageUrl: string | null;
+    /** Banana: the stems whose bunches are being cut (from the plant card), each with an optional weight. */
+    stems?: { id: string; label: string }[];
+    /** Banana: how many of the chosen plants are mats, for marking each mat's bunch stem as harvested. */
+    mats?: number;
     onClose: () => void;
     onSaved: (lots: string[]) => void;
 }
@@ -31,7 +35,7 @@ interface LotRow {
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Logs a harvest; each line (grade and quantity) goes into a warehouse as harvested-crop stock. */
-export default function HarvestDialog({ source, crop, crops, options, url, manageUrl, onClose, onSaved }: Props) {
+export default function HarvestDialog({ source, crop, crops, options, url, manageUrl, stems = [], mats = 0, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
     const firstWarehouse = options.warehouses[0]?.value ?? '';
     const newLot = (grade = ''): LotRow => ({ harvest_grade_id: grade, quantity: '', unit: 'kg', warehouse_id: firstWarehouse, sold_to: '', sale_price: '' });
@@ -44,6 +48,8 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
     const [planId, setPlanId] = useState(() => options.plans.find((p) => p.land_unit_id === sourceUnit && sourceUnit !== null)?.value ?? '');
     const [flush, setFlush] = useState('');
     const [selling, setSelling] = useState(false);
+    const [weights, setWeights] = useState<Record<string, string>>({});
+    const [bunchStems, setBunchStems] = useState(true);
     const leaf = selection.crop_id ? crops.find((c) => c.id === selection.crop_id)?.harvest_part === 'leaf' : false;
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failed, setFailed] = useState<string | null>(null);
@@ -66,6 +72,11 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
                 phi_override_reason: overrideReason.trim() || null,
                 harvest_plan_id: planId || null,
                 flush_trigger: leaf && flush ? flush : null,
+                ...(stems.length > 0
+                    ? { stems: stems.map((stem) => ({ id: stem.id, bunch_weight_kg: weights[stem.id] ? Number(weights[stem.id]) : null })) }
+                    : mats > 0
+                      ? { bunch_stems: bunchStems }
+                      : {}),
                 lots: lots.map((lot) => ({
                     harvest_grade_id: lot.harvest_grade_id || null,
                     quantity: Number(lot.quantity),
@@ -85,7 +96,7 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
     };
 
     const noWarehouse = options.warehouses.length === 0;
-    const general = errors.plant_ids ?? errors.land_unit_id ?? errors.lots;
+    const general = errors.plant_ids ?? errors.land_unit_id ?? errors.lots ?? Object.entries(errors).find(([key]) => key.startsWith('stems'))?.[1];
 
     return (
         <Modal
@@ -149,6 +160,35 @@ export default function HarvestDialog({ source, crop, crops, options, url, manag
                         </option>
                     ))}
                 </SelectField>
+            )}
+            {stems.length > 0 && (
+                <fieldset className="space-y-2 rounded-md border border-yellow-200 bg-yellow-50/50 p-2">
+                    <legend className="px-1 text-sm font-medium text-stone-700">{t('stems.harvest_bunches')}</legend>
+                    <p className="text-xs text-stone-600">{t('stems.harvest_bunches_hint')}</p>
+                    {stems.map((stem) => (
+                        <div key={stem.id} className="grid grid-cols-[1fr_9rem] items-end gap-2">
+                            <p className="pb-2 text-sm font-medium">{stem.label}</p>
+                            <TextField
+                                label={t('stems.bunch_weight')}
+                                type="number"
+                                min={0}
+                                step="any"
+                                inputMode="decimal"
+                                value={weights[stem.id] ?? ''}
+                                onChange={(e) => setWeights({ ...weights, [stem.id]: e.target.value })}
+                            />
+                        </div>
+                    ))}
+                </fieldset>
+            )}
+            {stems.length === 0 && mats > 0 && (
+                <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-0.5" checked={bunchStems} onChange={(e) => setBunchStems(e.target.checked)} />
+                    <span>
+                        {t('stems.mark_bunch_stems', { count: formatNumber(mats, locale) })}
+                        <span className="block text-xs text-stone-500">{t('stems.mark_bunch_stems_hint')}</span>
+                    </span>
+                </label>
             )}
             {options.can_sell && (
                 <label className="flex items-center gap-2 text-sm">

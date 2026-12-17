@@ -15,7 +15,7 @@ interface SamplePlant {
 
 interface Props {
     /** One plant, or an area counted on sample plants (or estimated as a whole). */
-    source: { plantId: string; tag: string; url: string } | { landUnitId: string; name: string; url: string; samplesUrl: string };
+    source: { plantId: string; tag: string; url: string; stems?: { value: string; label: string }[] } | { landUnitId: string; name: string; url: string; samplesUrl: string };
     onClose: () => void;
     onSaved: (estimate: number) => void;
 }
@@ -35,6 +35,8 @@ export default function FruitCountDialog({ source, onClose, onSaved }: Props) {
     const [count, setCount] = useState('');
     const [estimate, setEstimate] = useState('');
     const [notes, setNotes] = useState('');
+    const stems = !isArea ? (source.stems ?? []) : [];
+    const [stemId, setStemId] = useState('');
     const [sampleSize, setSampleSize] = useState(10);
     const [plants, setPlants] = useState<SamplePlant[]>([]);
     const [total, setTotal] = useState(0);
@@ -76,7 +78,7 @@ export default function FruitCountDialog({ source, onClose, onSaved }: Props) {
                       estimated_total: method === 'estimated' && estimate !== '' ? Number(estimate) : null,
                       notes: notes.trim() || null,
                   }
-                : { stage, method, counted_on: date, count: count === '' ? null : Number(count), notes: notes.trim() || null };
+                : { stage, method, counted_on: date, count: count === '' ? null : Number(count), notes: notes.trim() || null, plant_stem_id: stemId || null };
             const result = await http.post<{ count: { estimated_total: number } }>(source.url, body);
             onSaved(result.count.estimated_total);
         } catch (error) {
@@ -125,6 +127,16 @@ export default function FruitCountDialog({ source, onClose, onSaved }: Props) {
                 <TextField label={t('fruit.counted_on')} type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} error={errors.counted_on} />
             </div>
 
+            {stems.length > 0 && (
+                <SelectField label={t('stems.count_stem')} hint={t('stems.count_stem_hint')} value={stemId} onChange={(e) => setStemId(e.target.value)} error={errors.plant_stem_id}>
+                    <option value="">{t('stems.whole_mat')}</option>
+                    {stems.map((stem) => (
+                        <option key={stem.value} value={stem.value}>
+                            {stem.label}
+                        </option>
+                    ))}
+                </SelectField>
+            )}
             {!isArea && <TextField label={t('fruit.count')} type="number" min={0} step={1} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} error={errors.count} />}
 
             {isArea && method === 'estimated' && (

@@ -39,7 +39,7 @@ class FruitCount extends Model
     use BelongsToOrganization, HasSyncVersion, HasUuids, LogsAllActivity, SoftDeletes;
 
     protected $fillable = [
-        'organization_id', 'farm_id', 'plant_id', 'land_unit_id', 'season_id', 'crop_id', 'crop_variety_id', 'stage', 'method',
+        'organization_id', 'farm_id', 'plant_id', 'plant_stem_id', 'land_unit_id', 'season_id', 'crop_id', 'crop_variety_id', 'stage', 'method',
         'counted_on', 'count', 'sample_size', 'plants_total', 'estimated_total', 'notes', 'created_by',
     ];
 

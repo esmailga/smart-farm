@@ -228,6 +228,7 @@ return [
         'not_approved' => 'غير معتمدة',
     ],
     'task_kind' => [
+        'desuckering' => 'خف الخلفات',
         'irrigation' => 'ري',
         'general' => 'عام',
         'fertilizer' => 'تسميد',
@@ -417,4 +418,8 @@ return [
     'invoice_line_type' => ['package' => 'باقة', 'addon' => 'إضافة', 'discount' => 'خصم'],
     'payment_method' => ['bank_transfer' => 'حوالة بنكية', 'exchange_office' => 'صرّاف أو شركة تحويل', 'cash' => 'نقدًا', 'other' => 'أخرى'],
     'payment_status' => ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمدة', 'rejected' => 'مرفوضة'],
+    'stem_role' => ['mother' => 'الأم', 'daughter' => 'البنت', 'granddaughter' => 'الحفيدة', 'follower' => 'الخلفة التالية'],
+    'stem_stage' => ['growing' => 'نامية', 'bunch_emerged' => 'خرجت السباطة', 'ready' => 'جاهزة للحصاد', 'harvested' => 'محصودة'],
+    'sucker_type' => ['sword' => 'خلفة سيفية', 'water' => 'خلفة مائية'],
+    'stem_removal_reason' => ['harvested' => 'محصودة', 'desuckered' => 'قُطعت (خف الخلفات)', 'died' => 'ماتت', 'toppled' => 'سقطت (رياح)', 'other' => 'أخرى'],
 ];

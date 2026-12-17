@@ -7,6 +7,7 @@ use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Harvest\Enums\CountMethod;
@@ -39,10 +40,16 @@ class FruitCounter
             $method = CountMethod::Full;
         }
         $day = Carbon::parse($data['counted_on']);
+        // Banana mats: the count can be of one stem's bunch.
+        $stemId = $data['plant_stem_id'] ?? null;
+        if ($stemId !== null && ! PlantStem::query()->where('plant_id', $plant->id)->whereKey($stemId)->exists()) {
+            throw ValidationException::withMessages(['plant_stem_id' => __('messages.stem_not_on_plants')]);
+        }
 
         return FruitCount::query()->create([
             'farm_id' => $farm->id,
             'plant_id' => $plant->id,
+            'plant_stem_id' => $stemId,
             'land_unit_id' => $plant->land_unit_id,
             'season_id' => Season::forFarmOn($farm, $day)?->id,
             'crop_id' => $plant->crop_id,

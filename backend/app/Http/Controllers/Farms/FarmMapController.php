@@ -8,6 +8,7 @@ use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Farms\Services\GridGenerator;
 use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Farms\Services\PlantImporter;
@@ -81,6 +82,7 @@ class FarmMapController extends Controller
                 'tasks_manage' => Gate::allows('manageFarm', [Task::class, $farm]),
                 'tasks_own' => Gate::allows('createOwn', [Task::class, $farm]),
                 'fruit' => Gate::allows('recordFruit', [Fruit::class, $farm]),
+                'stems' => Gate::allows('record', [PlantStem::class, $farm]),
             ],
             'urls' => [
                 'features' => route('farms.map.features', $farm),
@@ -89,6 +91,7 @@ class FarmMapController extends Controller
                 'plants' => route('farms.plants.store', $farm),
                 'plants_select' => route('farms.plants.select', $farm),
                 'plants_bulk' => route('farms.plants.bulk', $farm),
+                'desuckerings' => route('farms.desuckerings.store', $farm),
                 'plants_move' => route('farms.plants.move', $farm),
                 'grid' => route('farms.plants.grid', $farm),
                 'import' => route('farms.plants.import', $farm),

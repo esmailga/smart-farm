@@ -6,6 +6,7 @@ use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Health\Enums\CaseSeverity;
 use App\Domains\Health\Enums\CaseStatus;
 use App\Domains\Health\Enums\CaseTarget;
@@ -91,6 +92,11 @@ class HealthCaseController extends Controller
         return Inertia::render('Cases/Report', [
             'farm' => $this->farm($farm),
             'plants' => $plants->map(fn (Plant $p) => ['id' => $p->id, 'tag_code' => $p->tag_code])->all(),
+            // Banana mats: the reporter may name the stems the problem is on (up to 10 mats).
+            'stems' => $plants->count() <= 10 ? PlantStem::query()->whereIn('plant_id', $plants->pluck('id'))->standing()
+                ->orderBy('number')->get()
+                ->map(fn (PlantStem $s) => ['value' => $s->id, 'label' => $plants->firstWhere('id', $s->plant_id)?->tag_code.' · '.$s->label()])
+                ->all() : [],
             'land_unit_id' => $unit?->id,
             'units' => $units->map(fn (LandUnit $u) => ['id' => $u->id, 'name' => $u->name, 'type_label' => $u->type->getLabel()])->all(),
             'crop' => $crop ? ['name' => $crop['name']] : null,
@@ -113,6 +119,8 @@ class HealthCaseController extends Controller
             'land_unit_id' => ['required_if:target,area', 'nullable', 'uuid'],
             'symptom_ids' => ['nullable', 'array', 'max:60'],
             'symptom_ids.*' => ['uuid'],
+            'stem_ids' => ['nullable', 'array', 'max:40'],
+            'stem_ids.*' => ['uuid'],
             'severity' => ['required', Rule::enum(CaseSeverity::class)],
             'urgent' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:5000'],

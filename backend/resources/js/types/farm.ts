@@ -29,6 +29,8 @@ export interface CropOption extends CatalogueItem {
     code: string;
     category: string;
     harvest_part?: string;
+    /** Stems kept per mat; null when the crop does not grow in mats. */
+    max_stems?: number | null;
     image_url: string | null;
     varieties: CatalogueItem[];
     rootstocks: CatalogueItem[];
@@ -130,6 +132,8 @@ export interface Plant {
     notes: string | null;
     created_at: string | null;
     updated_at: string | null;
+    /** Banana mats: stems kept, standing, and with a bunch. Null for other crops. */
+    stems?: { max: number; standing: number; with_bunch: number } | null;
     tag_url: string;
     qr_url: string;
     card_url: string;
@@ -160,6 +164,9 @@ export interface PlantFeatureProperties {
     pos: number | null;
     planted: string | null;
     health: number | null;
+    /** Banana mats: stems standing and how many carry a bunch. */
+    stems?: number | null;
+    bunches?: number | null;
 }
 
 export interface MapFeatures {
@@ -245,6 +252,7 @@ export type TimelineEntry =
           applications: { date: string | null; products: string }[];
           body: string | null;
       })
+    | (TimelineBase & { type: 'stem'; text: string; body: string | null })
     | (TimelineBase & { type: 'fruit_count'; stage: string; method: string; count: number; sampled: boolean; body: string | null })
     | (TimelineBase & {
           type: 'note';
