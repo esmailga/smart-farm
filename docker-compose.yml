@@ -23,7 +23,15 @@ services:
       REDIS_HOST: redis
       MAIL_HOST: mailpit
     depends_on:
-      pgsql:
+      # Sentinel-2 vegetation indices (Python). Called by the app's imagery:refresh command.
+  imagery-worker:
+    build:
+      context: ./imagery-worker
+    image: smart-farm-imagery-worker
+    ports:
+      - "8001:8001"
+
+  pgsql:
         condition: service_healthy
       redis:
         condition: service_healthy
