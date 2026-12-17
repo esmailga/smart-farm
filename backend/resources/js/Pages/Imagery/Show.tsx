@@ -150,13 +150,13 @@ export default function ImageryShow({ farm, enabled, has_areas, checked_at, inde
                                         <span className="ms-2 text-xs text-stone-500">{area.type_label}</span>
                                     </div>
                                     {area.latest && (
-                                        <div className="text-end text-sm">
-                                            <bdi className="font-semibold" dir="ltr">NDVI {num(area.latest.ndvi)}</bdi>
-                                            {area.latest.change !== null && (
-                                                <bdi className={`ms-2 text-xs ${area.latest.change < 0 ? 'text-red-700' : 'text-green-700'}`} dir="ltr">
-                                                    {area.latest.change > 0 ? '+' : ''}
-                                                    {num(area.latest.change)}
-                                                </bdi>
+                                        <div className="flex items-baseline gap-2 text-sm" dir="ltr">
+                                            <span className="font-semibold">NDVI {num(area.latest.ndvi)}</span>
+                                            {area.latest.change !== null && Math.abs(area.latest.change) >= 0.005 && (
+                                                <span className={`text-xs ${area.latest.change < 0 ? 'text-red-700' : 'text-green-700'}`} title={t('imagery.change_hint')}>
+                                                    {area.latest.change > 0 ? '+' : '−'}
+                                                    {num(Math.abs(area.latest.change))}
+                                                </span>
                                             )}
                                         </div>
                                     )}

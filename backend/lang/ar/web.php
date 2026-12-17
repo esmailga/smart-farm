@@ -735,6 +735,7 @@ return [
         'alert_line' => 'قيمة :index :value في :date، أقل بنسبة :drop% من متوسطها :baseline.',
         'open_case' => 'فتح حالة صحية',
         'areas_heading' => 'حسب المنطقة',
+        'change_hint' => 'التغيّر منذ الصورة الصافية السابقة',
         'chart_note' => 'الخط هو متوسط المنطقة، والشريط المظلل هو المدى الذي تقع فيه معظم نقاطها.',
         'monthly_heading' => ':index حسب الشهر',
         'area' => 'المنطقة',

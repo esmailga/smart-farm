@@ -735,6 +735,7 @@ return [
         'alert_line' => ':index :value on :date, :drop% below its average of :baseline.',
         'open_case' => 'Open a health case',
         'areas_heading' => 'By area',
+        'change_hint' => 'Change since the previous clear image',
         'chart_note' => 'The line is the area\'s average; the shaded band is where most of its pixels fall.',
         'monthly_heading' => ':index by month',
         'area' => 'Area',
