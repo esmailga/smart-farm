@@ -3,17 +3,23 @@
 namespace App\Support\Uploads;
 
 use Filament\Forms\Components\FileUpload;
+use Filament\Support\Contracts\HasLabel;
 
 /** What an image is for. Each use is kept as small as it can be and still do its job. */
-enum ImageUse
+enum ImageUse: string implements HasLabel
 {
     /** A doctor zooms in on spots and insects, so these stay the largest. */
-    case CasePhoto;
-    case FruitPhoto;
+    case CasePhoto = 'case_photo';
+    case FruitPhoto = 'fruit_photo';
     /** The amount and reference number must stay readable. */
-    case Receipt;
-    case CropPicture;
-    case HealthPicture;
+    case Receipt = 'receipt';
+    case CropPicture = 'crop_picture';
+    case HealthPicture = 'health_picture';
+
+    public function getLabel(): string
+    {
+        return __('uploads.uses.'.$this->value);
+    }
 
     /** Longest side in pixels. */
     public function maxSide(): int

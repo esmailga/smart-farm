@@ -16,7 +16,6 @@ use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 use App\Support\Uploads\ImageUploads;
 use App\Support\Uploads\ImageUse;
-use App\Support\Uploads\StoredImage;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Http\UploadedFile;
@@ -32,11 +31,6 @@ use Illuminate\Validation\ValidationException;
  */
 class Payments
 {
-    /** Receipt photos taken for one invoice in 30 days, and from one person in a day. */
-    public const RECEIPTS_PER_INVOICE = 5;
-
-    public const RECEIPTS_PER_DAY = 10;
-
     public function __construct(
         private readonly SubscriptionBilling $billing,
         private readonly AccessManager $access,
@@ -63,11 +57,6 @@ class Payments
             throw ValidationException::withMessages(['paid_on' => __('messages.billing_paid_on_future')]);
         }
 
-        if ($receipt !== null) {
-            $this->images->countTowards('invoice:'.$invoice->id, self::RECEIPTS_PER_INVOICE, 30 * 86400, 1, 'receipt', 'messages.receipt_upload_limit');
-            $this->images->countTowards('receipts:'.$by->id, self::RECEIPTS_PER_DAY, 86400, 1, 'receipt', 'messages.receipt_upload_limit');
-        }
-
         $payment = DB::transaction(function () use ($invoice, $data, $by, $receipt, $method, $amount): PaymentSubmission {
             // The invoice may have been paid or cancelled since the page was opened.
             $status = Invoice::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($invoice->id)->status;
@@ -87,11 +76,8 @@ class Payments
                 'status' => PaymentStatus::Pending,
             ]);
             if ($receipt) {
-                $image = $this->images->storeOne($receipt, "payment-receipts/{$invoice->organization_id}/{$invoice->id}", ImageUse::Receipt, $by, 'receipt');
-                $payment->forceFill([
-                    'receipt_path' => $image->path, 'receipt_original_hash' => $image->originalHash, 'receipt_hash' => $image->hash,
-                    'receipt_duplicate' => $this->receiptUsedBefore($invoice, $image),
-                ])->save();
+                $image = $this->images->storeOne($receipt, "payment-receipts/{$invoice->organization_id}/{$invoice->id}", ImageUse::Receipt, $by, 'receipt', place: "payment-receipts/{$payment->id}");
+                $payment->forceFill(['receipt_path' => $image->path, 'receipt_duplicate' => $image->reused])->save();
             }
 
             return $payment;
@@ -100,15 +86,6 @@ class Payments
         Notification::send(User::query()->where('is_platform_admin', true)->where('is_active', true)->get(), new PaymentSubmitted($payment->id));
 
         return $payment;
-    }
-
-    /** Whether the same picture was sent for another invoice, by anyone. */
-    private function receiptUsedBefore(Invoice $invoice, StoredImage $image): bool
-    {
-        $hashes = [$image->originalHash, $image->hash];
-
-        return PaymentSubmission::query()->withoutGlobalScopes()->where('invoice_id', '!=', $invoice->id)
-            ->where(fn ($q) => $q->whereIn('receipt_original_hash', $hashes)->orWhereIn('receipt_hash', $hashes))->exists();
     }
 
     /** Approves a payment; $amount corrects what was actually received. */

@@ -12,14 +12,13 @@ final readonly class StoredImage
         public string $path,
         public string $mime,
         public int $size,
-        /** SHA-256 of the file as it was uploaded, to spot the same picture sent twice. */
-        public string $originalHash,
-        /** SHA-256 of the saved file. */
-        public string $hash,
+        /** The picture is already used in another place. */
+        public bool $reused = false,
     ) {}
 
     public function delete(): void
     {
         Storage::disk($this->disk)->delete($this->path);
+        ImageUpload::query()->where('disk', $this->disk)->where('path', $this->path)->delete();
     }
 }

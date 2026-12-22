@@ -11,6 +11,7 @@ use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -33,6 +34,9 @@ class ImageUploads
     /** Decoding needs about 4 bytes per pixel, however small the file is. */
     private const MAX_MEGAPIXELS = 50;
 
+    /** Look-alikes compared closely per image. */
+    private const CLOSE_LOOKS = 20;
+
     private const DECODE_MEMORY = '512M';
 
     /** Types shown in the browser; anything else stored in the past is only downloaded. */
@@ -47,18 +51,19 @@ class ImageUploads
     }
 
     /** @param string $field the form field that gets the error */
-    public function storeOne(UploadedFile $file, string $directory, ImageUse $use, ?User $by, string $field, ?Farm $farm = null, ?string $disk = null): StoredImage
+    public function storeOne(UploadedFile $file, string $directory, ImageUse $use, ?User $by, string $field, ?Farm $farm = null, ?string $disk = null, ?string $place = null): StoredImage
     {
-        return $this->store([$file], $directory, $use, $by, $field, $farm, $disk)[0];
+        return $this->store([$file], $directory, $use, $by, $field, $farm, $disk, $place)[0];
     }
 
     /**
      * Saves all the images or none. Pass the farm when they count towards its storage.
      *
      * @param  list<UploadedFile>  $files
+     * @param  string|null  $place  the record the images belong to, when the folder is shared by several
      * @return list<StoredImage>
      */
-    public function store(array $files, string $directory, ImageUse $use, ?User $by, string $field, ?Farm $farm = null, ?string $disk = null): array
+    public function store(array $files, string $directory, ImageUse $use, ?User $by, string $field, ?Farm $farm = null, ?string $disk = null, ?string $place = null): array
     {
         if ($files === []) {
             return [];
@@ -93,7 +98,8 @@ class ImageUploads
                 array_walk($stored, fn (StoredImage $image) => $image->delete());
                 throw ValidationException::withMessages([$field => __('messages.photo_upload_failed')]);
             }
-            $stored[] = new StoredImage($disk, $path, 'image/webp', strlen($bytes), $hashes[$i], hash('sha256', $bytes));
+            $stored[] = new StoredImage($disk, $path, 'image/webp', strlen($bytes),
+                $this->remember($disk, $path, $bytes, $hashes[$i], $place ?? $directory, $use, $by, $farm));
         }
         $this->forgetOriginals($files);
 
@@ -127,8 +133,49 @@ class ImageUploads
         ], $shown ? 'inline' : 'attachment');
     }
 
+    /**
+     * Notes the upload and looks for the same picture in another place, in any organization.
+     * If there is one, the image is still accepted and the platform admins are told.
+     */
+    private function remember(string $disk, string $path, string $bytes, string $originalHash, string $place, ImageUse $use, ?User $by, ?Farm $farm): bool
+    {
+        $hash = hash('sha256', $bytes);
+        $fingerprint = ImageFingerprint::of($bytes);
+        $earlier = $this->findEarlier($place, [$originalHash, $hash], $fingerprint, $bytes);
+        $upload = ImageUpload::query()->create([
+            'organization_id' => $farm->organization_id ?? tenant()?->getTenantKey(), 'farm_id' => $farm?->id, 'user_id' => $by?->getKey(),
+            'use' => $use, 'place' => $place, 'disk' => $disk, 'path' => $path,
+            'original_hash' => $originalHash, 'hash' => $hash, 'fingerprint' => $fingerprint, 'repeats_id' => $earlier?->id,
+        ]);
+        // A repeated receipt is part of the payment notification.
+        if ($earlier !== null && $use !== ImageUse::Receipt) {
+            Notification::send(User::query()->where('is_platform_admin', true)->where('is_active', true)->get(), new ImageReused($upload->id));
+        }
+
+        return $earlier !== null;
+    }
+
+    /** @param list<string> $hashes */
+    private function findEarlier(string $place, array $hashes, ?string $fingerprint, string $bytes): ?ImageUpload
+    {
+        $elsewhere = fn () => ImageUpload::query()->where('place', '!=', $place);
+        $exact = $elsewhere()->where(fn ($q) => $q->whereIn('original_hash', $hashes)->orWhereIn('hash', $hashes))->oldest()->first();
+        if ($exact !== null || $fingerprint === null) {
+            return $exact;
+        }
+
+        // The same photo sent from another page or phone has other bytes: compare the pictures.
+        return $elsewhere()->whereRaw('bit_count(fingerprint # ?::bit(256)) <= ?', [$fingerprint, ImageFingerprint::MAX_DISTANCE])
+            ->orderByRaw('bit_count(fingerprint # ?::bit(256))', [$fingerprint])->oldest()->limit(self::CLOSE_LOOKS)->get()
+            ->first(function (ImageUpload $upload) use ($bytes): bool {
+                $saved = Storage::disk($upload->disk)->get($upload->path);
+
+                return $saved !== null && ImageFingerprint::same($bytes, $saved);
+            });
+    }
+
     /** Counts uploads against a limit; over it, nothing is counted and the field gets the message. */
-    public function countTowards(string $key, int $max, int $seconds, int $count, string $field, string $message): void
+    private function countTowards(string $key, int $max, int $seconds, int $count, string $field, string $message): void
     {
         $key = 'image-uploads:'.$key;
         if (RateLimiter::increment($key, $seconds, $count) > $max) {

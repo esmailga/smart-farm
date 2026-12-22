@@ -31,7 +31,7 @@ return [
     'receipt_help' => 'A photo of the receipt. Not needed for cash.',
     'payment_submitted' => 'Payment recorded. You will be notified when it is reviewed.',
     'cancel_invoice' => 'Cancel invoice',
-    'receipt_duplicate' => 'Same receipt photo used on another invoice',
+    'receipt_duplicate' => 'Same image used in another place',
     'view_receipt' => 'View receipt',
     'period_on_payment' => 'Starts when the payment is approved',
     'approved_amount_help' => 'Correct the amount if a different amount was received.',

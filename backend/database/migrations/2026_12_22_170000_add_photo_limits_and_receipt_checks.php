@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Receipt fingerprints, so the same picture on two invoices is noticed. Photo sizes of fruit measurements (case and note photos already have theirs), and the
+ * A list of image uploads, so that the same picture used in two places is noticed. Photo sizes of fruit measurements (case and note photos already have theirs), and the
  * photo storage limit on every package: unlimited until the platform admin sets it.
  */
 return new class extends Migration
@@ -19,9 +19,24 @@ return new class extends Migration
         Schema::table('fruit_measurements', function (Blueprint $table) {
             $table->unsignedBigInteger('photo_size')->nullable();
         });
+        Schema::create('image_uploads', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->foreignUuid('organization_id')->nullable()->index()->constrained()->nullOnDelete();
+            $table->foreignUuid('farm_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('use', 40);
+            $table->string('place');
+            $table->string('disk', 40);
+            $table->string('path');
+            $table->char('original_hash', 64)->index();
+            $table->char('hash', 64)->index();
+            $table->foreignUuid('repeats_id')->nullable()->index();
+            $table->timestamps();
+            $table->index(['disk', 'path']);
+        });
+        DB::statement('ALTER TABLE image_uploads ADD COLUMN fingerprint bit(256)');
+        Schema::table('image_uploads', fn (Blueprint $table) => $table->foreign('repeats_id')->references('id')->on('image_uploads')->nullOnDelete());
         Schema::table('payment_submissions', function (Blueprint $table) {
-            $table->char('receipt_original_hash', 64)->nullable()->index();
-            $table->char('receipt_hash', 64)->nullable()->index();
             $table->boolean('receipt_duplicate')->default(false);
         });
         $disk = Storage::disk((string) config('filesystems.default'));
@@ -51,7 +66,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('payment_submissions', fn (Blueprint $table) => $table->dropColumn(['receipt_original_hash', 'receipt_hash', 'receipt_duplicate']));
+        Schema::table('payment_submissions', fn (Blueprint $table) => $table->dropColumn('receipt_duplicate'));
         Schema::table('fruit_measurements', fn (Blueprint $table) => $table->dropColumn('photo_size'));
+        Schema::dropIfExists('image_uploads');
     }
 };

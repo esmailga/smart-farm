@@ -20,6 +20,8 @@ use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\HealthCaseResource\RelationManagers\LabSamplesRelationManager;
 use App\Filament\Org\Resources\InvoiceResource\Pages\ViewInvoice;
 use App\Models\User;
+use App\Support\Uploads\ImageFingerprint;
+use App\Support\Uploads\ImageUpload;
 use App\Support\Uploads\ImageUploads;
 use App\Support\Uploads\ImageUse;
 use Filament\Actions\Testing\TestAction;
@@ -233,7 +235,7 @@ class ImageUploadsTest extends TestCase
     }
 
     #[Test]
-    public function the_same_receipt_on_another_invoice_is_flagged_for_the_admin(): void
+    public function the_same_receipt_on_another_payment_is_flagged_for_the_admin(): void
     {
         $basic = Package::query()->where('code', 'basic')->firstOrFail();
         $basic->forceFill(['price_monthly' => 30000])->save();
@@ -245,19 +247,8 @@ class ImageUploadsTest extends TestCase
 
         [$first, $second] = [$order(), $order()];
         $this->assertFalse($payments->submit($first, $data, $this->owner, $receipt())->refresh()->receipt_duplicate);
-        $this->assertFalse($payments->submit($first, $data, $this->owner, $receipt())->refresh()->receipt_duplicate, 'sending it again for the same invoice is fine');
+        $this->assertTrue($payments->submit($first, $data, $this->owner, $receipt())->refresh()->receipt_duplicate, 'one receipt for two payments of one invoice');
         $this->assertTrue($payments->submit($second, $data, $this->owner, $receipt())->refresh()->receipt_duplicate);
-
-        // At most five receipts for one invoice.
-        for ($i = 0; $i < 3; $i++) {
-            $payments->submit($first, $data, $this->owner, $receipt());
-        }
-        try {
-            $payments->submit($first, $data, $this->owner, $receipt());
-            $this->fail('A sixth receipt was taken.');
-        } catch (ValidationException $e) {
-            $this->assertSame([__('messages.receipt_upload_limit')], $e->errors()['receipt']);
-        }
 
         // Cancelled in the meantime: nothing is kept.
         $stale = $second->fresh();
@@ -269,6 +260,64 @@ class ImageUploadsTest extends TestCase
         } catch (ValidationException) {
             $this->assertCount($files, Storage::disk(config('filesystems.default'))->allFiles('payment-receipts'));
         }
+    }
+
+    /** A receipt from a bank app, as a picture. */
+    private static function receipt(string $reference, int $width = 1080, int $quality = 90): string
+    {
+        $image = imagecreatetruecolor(1080, 1800);
+        imagefill($image, 0, 0, 0xFFFFFF);
+        imagefilledrectangle($image, 0, 0, 1080, 260, 0x0A6E4F);
+        $line = imagecreatetruecolor(9 * strlen($reference), 15);
+        imagefill($line, 0, 0, 0xFFFFFF);
+        imagestring($line, 5, 0, 0, $reference, 0);
+        imagecopyresampled($image, $line, 100, 600, 0, 0, imagesx($line) * 4, 60, imagesx($line), 15);
+        $small = imagecreatetruecolor($width, (int) round(1800 * $width / 1080));
+        imagecopyresampled($small, $image, 0, 0, 0, 0, imagesx($small), imagesy($small), 1080, 1800);
+        ob_start();
+        imagejpeg($small, null, $quality);
+
+        return (string) ob_get_clean();
+    }
+
+    #[Test]
+    public function the_same_picture_is_recognised_after_resaving_but_not_a_receipt_with_another_number(): void
+    {
+        $saved = self::receipt('TRX 884213377');
+        $this->assertTrue(ImageFingerprint::same($saved, self::receipt('TRX 884213377', 800, 70)));
+        $this->assertFalse(ImageFingerprint::same($saved, self::receipt('TRX 884218377')));
+
+        $store = fn (string $bytes, string $place) => app(ImageUploads::class)->storeOne(
+            UploadedFile::fake()->createWithContent('r.jpg', $bytes), $place, ImageUse::Receipt, $this->owner, 'receipt',
+        )->reused;
+        $this->assertFalse($store($saved, 'a'));
+        $this->assertFalse($store(self::receipt('TRX 884218377'), 'b'));
+        $this->assertTrue($store(self::receipt('TRX 884213377', 800, 70), 'c'));
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function an_image_used_in_another_place_warns_the_platform_admin(string $locale): void
+    {
+        $admin = User::factory()->create(['is_platform_admin' => true, 'locale' => $locale]);
+        $photo = fn () => UploadedFile::fake()->createWithContent('a.jpg', self::receipt('leaf'));
+
+        // Twice in one report is one place.
+        $this->report([$photo(), $photo()])->assertRedirect();
+        $this->assertSame(0, $admin->notifications()->count());
+
+        $this->report([$photo()])->assertRedirect();
+        $this->assertSame(2, HealthCase::query()->withoutGlobalScopes()->count(), 'the upload is still accepted');
+        $this->assertSame(1, $admin->notifications()->count());
+        $text = json_encode($admin->notifications()->first()->data, JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString($this->farm->name, $text);
+        $this->assertStringNotContainsString('uploads.', $text);
+
+        $upload = ImageUpload::query()->whereNotNull('repeats_id')->sole();
+        $this->actingAs($this->owner)->get(route('image-uploads.show', $upload))->assertForbidden();
+        $this->actingAs($admin)->get(route('image-uploads.show', $upload))->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get("/admin/image-uploads?lang={$locale}")->assertOk()->assertSee(route('image-uploads.show', $upload->repeats_id), false)
+            ->assertSee(__('uploads.uses.case_photo', locale: $locale));
     }
 
     #[Test]
@@ -316,5 +365,12 @@ class ImageUploadsTest extends TestCase
             ->fillForm(['image_path' => $this->photo('mango.png')])->call('save')->assertHasNoFormErrors();
         $this->assertStringStartsWith('crops/', (string) $crop->refresh()->image_path);
         Storage::disk('public')->assertExists($crop->image_path);
+        $this->assertSame(0, ImageUpload::query()->whereNotNull('repeats_id')->count());
+
+        // The same picture on another crop.
+        $other = Crop::query()->withoutGlobalScopes()->whereNull('organization_id')->where('code', 'banana')->firstOrFail();
+        Livewire::test(AdminEditCrop::class, ['record' => $other->id])
+            ->fillForm(['image_path' => $this->photo('mango.png')])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(1, ImageUpload::query()->whereNotNull('repeats_id')->count());
     }
 }

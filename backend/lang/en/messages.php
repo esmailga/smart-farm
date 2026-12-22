@@ -72,7 +72,6 @@ return [
     'photo_unreadable' => 'This file is not a photo we can read. Use a JPEG, PNG or WebP photo.',
     'photo_too_large_dimensions' => 'This photo is too large (more than :mp megapixels). Take it at a lower resolution.',
     'photo_hourly_limit' => 'You can upload up to :max images an hour. Try again in :minutes minutes.',
-    'receipt_upload_limit' => 'Too many receipt photos were sent. Try again later or contact the platform team.',
     'photo_storage_full' => 'This farm has used its photo storage (:limit MB in your package). Ask the owner to change the package.',
     'photo_upload_failed' => 'The photo could not be saved. Try again.',
     'plan_approved' => 'Plan approved.',
