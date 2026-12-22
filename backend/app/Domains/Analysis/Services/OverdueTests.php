@@ -5,7 +5,9 @@ namespace App\Domains\Analysis\Services;
 use App\Domains\Analysis\Enums\AnalysisKind;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Models\TestInterval;
+use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\Plant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -28,6 +30,7 @@ class OverdueTests
         $tests = LabTest::query()->whereIn('farm_id', $farmIds)->with(['farm', 'landUnit', 'source'])
             ->orderByDesc('sampled_on')->orderByDesc('created_at')->get();
         $parents = LandUnit::query()->whereIn('farm_id', $farmIds)->pluck('parent_id', 'id')->all();
+        $growing = $this->growing($farmIds, $parents);
         $intervals = TestInterval::query()->get();
         [$requested, $sampled] = $tests->partition(fn (LabTest $t) => $t->sampled_on === null);
 
@@ -38,7 +41,7 @@ class OverdueTests
             }
         }
         foreach ($sampled->unique(fn (LabTest $t) => $this->key($t, $t->land_unit_id)) as $test) {
-            $months = $this->months($intervals, $test);
+            $months = $this->months($intervals, $test, $growing);
             if ($months === null || $this->placeRemoved($test)) {
                 continue;
             }
@@ -52,13 +55,60 @@ class OverdueTests
         return $overdue;
     }
 
-    /** @param  Collection<int, TestInterval>  $intervals */
-    private function months(Collection $intervals, LabTest $test): ?int
+    /**
+     * Counted for what grows in the place now, else for the crop written on the test. Leaves
+     * of a crop that made way for another need no new test. The shortest time wins when
+     * several crops grow there.
+     *
+     * @param  Collection<int, TestInterval>  $intervals
+     * @param  array<string, list<string>>  $growing
+     */
+    private function months(Collection $intervals, LabTest $test, array $growing): ?int
     {
+        $now = $test->kind === AnalysisKind::Water ? [] : ($growing[$test->land_unit_id ?? $test->farm_id] ?? []);
+        if ($test->kind === AnalysisKind::Leaf) {
+            if ($now !== [] && ! in_array($test->crop_id, $now, true)) {
+                return null;
+            }
+            $now = [$test->crop_id];
+        }
         $kind = $intervals->where('kind', $test->kind);
-        $own = $test->crop_id !== null ? $kind->firstWhere('crop_id', $test->crop_id) : null;
+        $every = $kind->firstWhere('crop_id', null)?->months;
 
-        return ($own ?? $kind->firstWhere('crop_id', null))?->months;
+        return collect($now ?: [$test->crop_id])
+            ->map(fn (?string $crop) => ($crop !== null ? $kind->firstWhere('crop_id', $crop)?->months : null) ?? $every)->filter()->min();
+    }
+
+    /**
+     * Crops growing in each area and farm: the trees on the map and the crops sown on sections.
+     * An area with neither takes the crop sown on the closest area above it.
+     *
+     * @param  list<string>  $farmIds
+     * @param  array<string, string|null>  $parents
+     * @return array<string, list<string>> by area or farm id
+     */
+    private function growing(array $farmIds, array $parents): array
+    {
+        $sown = LandUnit::query()->whereIn('farm_id', $farmIds)->whereNotNull('crop_id')->get(['id', 'farm_id', 'crop_id']);
+        $plants = Plant::query()->toBase()->whereIn('farm_id', $farmIds)->whereNotNull('crop_id')
+            ->whereNotIn('status', [PlantStatus::Dead->value, PlantStatus::Removed->value])->distinct()->get(['land_unit_id', 'farm_id', 'crop_id']);
+        $growing = [];
+        foreach ([...$sown->map(fn (LandUnit $u) => [$u->id, $u->farm_id, $u->crop_id]), ...$plants->map(fn (object $p) => [$p->land_unit_id, $p->farm_id, $p->crop_id])] as [$unit, $farm, $crop]) {
+            $growing[$farm][$crop] = $crop;
+            for ($at = $unit, $steps = 0; $at !== null && $steps < 20; $at = $parents[$at] ?? null, $steps++) {
+                $growing[$at][$crop] = $crop;
+            }
+        }
+        $own = $sown->pluck('crop_id', 'id');
+        foreach (array_keys($parents) as $unit) {
+            for ($at = $unit, $steps = 0; ! isset($growing[$unit]) && $at !== null && $steps < 20; $at = $parents[$at] ?? null, $steps++) {
+                if (isset($own[$at])) {
+                    $growing[$unit] = [$own[$at]];
+                }
+            }
+        }
+
+        return array_map(array_values(...), $growing);
     }
 
     /**

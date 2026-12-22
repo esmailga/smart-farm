@@ -10,8 +10,10 @@ use App\Domains\Analysis\Models\TestInterval;
 use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Analysis\Services\OverdueTests;
 use App\Domains\Catalogue\Models\Crop;
+use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Farms\Models\Plant;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Admin\Resources\TestIntervalResource\Pages\CreateTestInterval;
 use App\Filament\Admin\Resources\TestIntervalResource\Pages\EditTestInterval;
@@ -188,6 +190,29 @@ class TestReportsTest extends TestCase
         $mango = $this->sample('2026-01-01', $this->block, [], ['crop_id' => $this->crop('mango')], AnalysisKind::Leaf);
         $this->sample('2026-01-02', $this->block, [], ['crop_id' => $this->crop('banana')], AnalysisKind::Leaf);
         $this->assertSame([$mango->id], $this->overdue());
+    }
+
+    #[Test]
+    public function what_grows_in_the_place_now_decides_how_often(): void
+    {
+        $this->travelTo('2026-12-01 12:00');
+        TestInterval::query()->create(['kind' => 'soil', 'months' => 24]);
+        TestInterval::query()->create(['kind' => 'soil', 'crop_id' => $this->crop('banana'), 'months' => 6]);
+        TestInterval::query()->create(['kind' => 'leaf', 'months' => 6]);
+        // Nothing sown yet: the crop on the test decides, and soil without one takes the time for all crops.
+        $soil = $this->sample('2026-01-01', $this->row);
+        $leaf = $this->sample('2026-01-02', $this->block, [], ['crop_id' => $this->crop('mango')], AnalysisKind::Leaf);
+        $this->assertSame([$leaf->id], $this->overdue());
+
+        // Bananas are sown on the block: its row's soil follows them, and mango leaves need no new test.
+        $this->block->update(['crop_id' => $this->crop('banana'), 'planted_on' => '2026-02-01']);
+        $this->assertSame([$soil->id], $this->overdue());
+
+        // Mango trees stand there too.
+        $tree = Plant::query()->create(['farm_id' => $this->farm->id, 'land_unit_id' => $this->block->id, 'crop_id' => $this->crop('mango'), 'status' => 'healthy']);
+        $this->assertSame([$soil->id, $leaf->id], $this->overdue());
+        $tree->update(['status' => PlantStatus::Removed]);
+        $this->assertSame([$soil->id], $this->overdue());
     }
 
     #[Test]
