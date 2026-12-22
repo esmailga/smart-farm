@@ -39,7 +39,7 @@ export interface CaseDetail extends CaseRow {
     closing_note: string | null;
     closed_at: string | null;
     plants: { id: string; tag_code: string; url: string }[];
-    /** Banana mats: stems the problem was seen on, as "tag · Stem 2 · Mother". */
+    /** Crops that grow in mats: stems the problem was seen on, as "tag · Stem 2 · Mother". */
     stems?: string[];
     reported_symptoms: CaseSymptom[];
     reported_photos: CasePhoto[];
@@ -69,6 +69,26 @@ export interface CaseDetail extends CaseRow {
         lab_name: string | null;
         result_on: string | null;
         result: string | null;
+    }[];
+}
+
+/** One category of the field history around a case (fertilizer, irrigation, tasks...). */
+export interface HistoryCategory {
+    key: string;
+    label: string;
+    empty: string;
+    count: number;
+    entries: {
+        /** 'plan' and 'equipment' describe the present, so they have no date. */
+        kind?: 'plan' | 'equipment';
+        date: string;
+        title: string;
+        details: string[];
+        area?: string | null;
+        by?: string | null;
+        body?: string | null;
+        warning?: boolean;
+        applications?: { date: string; products: string }[];
     }[];
 }
 

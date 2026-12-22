@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
@@ -12,6 +14,7 @@ use App\Domains\Health\Enums\CaseStatus;
 use App\Domains\Health\Enums\CaseTarget;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Models\HealthCasePhoto;
+use App\Domains\Health\Services\FieldHistory;
 use App\Domains\Health\Services\HealthCases;
 use App\Domains\Health\Services\HealthReports;
 use App\Filament\Org\Resources\HealthCaseResource;
@@ -147,7 +150,8 @@ class HealthCaseController extends Controller
         return Inertia::render('Cases/Show', [
             'farm' => $this->farm($farm),
             'case' => $this->presenter->full($case),
-            'panel_url' => $this->panelUrl($request, $case),
+            'history' => Gate::allows('viewAll', [HealthCase::class, $farm]) ? $this->history($case) : null,
+            'panel_url' => $this->panelUrl($request, $farm, $case),
             'list_url' => route('farms.cases.index', $farm),
             'just_reported' => $request->boolean('reported'),
         ]);
@@ -165,12 +169,35 @@ class HealthCaseController extends Controller
         ]);
     }
 
-    /** Doctors work on the case in their panel, managers in the organization panel. */
-    private function panelUrl(Request $request, HealthCase $case): ?string
+    /**
+     * The field history by category, as on the case page in the panels.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function history(HealthCase $case): array
+    {
+        $service = app(FieldHistory::class);
+        $history = $service->forCase($case);
+
+        return array_map(fn (string $category) => [
+            'key' => $category,
+            'label' => __("history.categories.{$category}"),
+            'empty' => __("history.empty.{$category}"),
+            ...$history[$category],
+        ], $service->categoriesFor($case, $history));
+    }
+
+    /** Doctors and engineers open the case in their own panel, managers in the organization panel. */
+    private function panelUrl(Request $request, Farm $farm, HealthCase $case): ?string
     {
         $user = $request->user();
         if ($user->doctorOrganizations()->contains('id', $case->organization_id) && Gate::allows('examine', $case)) {
             return HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()], panel: 'doctor');
+        }
+
+        if ($user->engineerOrganizations()->contains('id', $case->organization_id) && Gate::allows('viewAll', [HealthCase::class, $farm])
+            && app(Entitlements::class)->enabled($farm, FeatureCode::AgriEngineer)) {
+            return HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()], panel: 'engineer');
         }
 
         return Gate::allows('update', $case) ? HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()]) : null;

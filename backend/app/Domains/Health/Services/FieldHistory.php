@@ -7,6 +7,11 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\PlantNote;
+use App\Domains\Farms\Models\Season;
+use App\Domains\Farms\Services\PlantStems;
+use App\Domains\Fertilization\Models\FertilizationPlan;
+use App\Domains\Fertilization\Models\FertilizationPlanAmount;
+use App\Domains\Fertilization\Models\FertilizationPlanLine;
 use App\Domains\Fertilization\Models\FertilizerApplicationArea;
 use App\Domains\Health\Enums\ApplicationStatus;
 use App\Domains\Health\Enums\DiagnosisStatus;
@@ -27,21 +32,23 @@ use Illuminate\Support\Facades\DB;
 /**
  * What happened around a health case, grouped by category, so the doctor (staff or
  * consultant) sees the field's history without opening each tree: fertilizer, irrigation,
- * earlier treatments, tasks, growth stages, harvests and worker notes.
+ * earlier treatments, tasks, growth stages, stems (crops that grow in mats), harvests and
+ * worker notes.
  *
  * The scope is the case's trees and its area. A record counts when it names one of the
  * trees, or covers the area, an area containing it, an area inside it, or the whole farm.
  */
 class FieldHistory
 {
-    public const CATEGORIES = ['fertilizer', 'irrigation', 'treatments', 'tasks', 'stages', 'harvests', 'notes'];
+    public const CATEGORIES = ['fertilizer', 'irrigation', 'treatments', 'tasks', 'stages', 'stems', 'harvests', 'notes'];
 
     /** Entries kept per category; the count still says how many there are. */
     public const LIMIT = 50;
 
     public const MONTHS = 12;
 
-    public function __construct(private readonly KnowledgeBase $knowledge, private readonly IrrigationSchedule $schedule) {}
+    public function __construct(private readonly KnowledgeBase $knowledge, private readonly IrrigationSchedule $schedule,
+        private readonly PlantStems $stems) {}
 
     /**
      * @return array<string, array{count: int, entries: list<array<string, mixed>>}>
@@ -71,6 +78,19 @@ class FieldHistory
         $farm = Farm::query()->withoutGlobalScopes()->findOrFail($plant->farm_id);
 
         return $this->collect($this->scope($farm, [$plant->id], [$plant->id], [], [], array_filter([$plant->crop_id]), null, null), $categories, null);
+    }
+
+    /**
+     * The categories to show for a case: stems only for crops that grow in mats.
+     *
+     * @param  array<string, array{count: int, entries: list<array<string, mixed>>}>  $history
+     * @return list<string>
+     */
+    public function categoriesFor(HealthCase $case, array $history): array
+    {
+        return array_values(array_filter(self::CATEGORIES, fn (string $category) => $category !== 'stems'
+            || $history['stems']['count'] > 0
+            || ($case->crop_id !== null && $this->stems->maxStemsOf($case->organization_id, $case->crop_id) !== null)));
     }
 
     /** @param list<string> $categories */
@@ -133,8 +153,64 @@ class FieldHistory
         };
     }
 
-    /** Fertilizer given to the area (or an area above or inside it) or the whole farm, for the case's crop. */
+    /**
+     * The fertilizer plans in effect, then the fertilizer given to the area (or an area above
+     * or inside it) or the whole farm, for the case's crop.
+     */
     private function fertilizer(array $s): Collection
+    {
+        return $this->fertilizerPlans($s)->concat($this->fertilizerGiven($s));
+    }
+
+    /**
+     * Active plans for the crop (and the trees' variety, this season) with an amount for the
+     * area or the whole farm. Several can apply at once.
+     */
+    private function fertilizerPlans(array $s): Collection
+    {
+        if ($s['cropIds'] === []) {
+            return collect();
+        }
+        $season = Season::forFarmOn($s['farm'], $s['today'])?->id;
+        $covers = fn (FertilizationPlanAmount $a) => $a->land_unit_id === null || in_array($a->land_unit_id, $s['units'], true);
+
+        return FertilizationPlan::query()->withoutGlobalScopes()->whereNull('deleted_at')
+            ->where('farm_id', $s['farm']->id)->whereIn('crop_id', $s['cropIds'])->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('crop_variety_id')->when($s['varietyId'], fn ($q, $id) => $q->orWhere('crop_variety_id', $id)))
+            ->where(fn ($q) => $q->whereNull('season_id')->when($season, fn ($q) => $q->orWhere('season_id', $season)))
+            ->with(['lines.item' => fn ($q) => $q->withoutGlobalScopes(), 'lines.stage', 'lines.amounts'])->orderBy('name')->get()
+            ->map(function (FertilizationPlan $plan) use ($covers, $s): ?array {
+                $amounts = $plan->lines->flatMap(fn (FertilizationPlanLine $line) => $line->amounts->filter($covers));
+                if ($amounts->isEmpty()) {
+                    return null;
+                }
+
+                return [
+                    'date' => '9999-12-31',
+                    'at' => null,
+                    'kind' => 'plan',
+                    'title' => __('history.plan_in_effect', ['name' => $plan->name]),
+                    'details' => [
+                        __('enums.approval_state.'.$plan->approvalState()),
+                        ...$plan->lines->filter(fn (FertilizationPlanLine $line) => $line->amounts->contains($covers))
+                            ->map(fn (FertilizationPlanLine $line) => implode(' · ', array_filter([
+                                $line->item?->name,
+                                $line->method->getLabel(),
+                                $line->amounts->filter($covers)->map(fn (FertilizationPlanAmount $a) => $this->number((float) $a->quantity).' '.$a->unit)->implode(' + '),
+                                $line->stage?->name,
+                                $line->timing,
+                            ])))->values()->all(),
+                    ],
+                    'area' => $amounts->contains(fn (FertilizationPlanAmount $a) => $a->land_unit_id === null) ? __('history.whole_farm')
+                        : $amounts->map(fn (FertilizationPlanAmount $a) => $s['names'][$a->land_unit_id] ?? null)->filter()->unique()->implode('، '),
+                    'by' => null,
+                    'body' => $plan->notes,
+                    'warning' => false,
+                ];
+            })->filter()->values();
+    }
+
+    private function fertilizerGiven(array $s): Collection
     {
         return FertilizerApplicationArea::query()
             ->where(fn ($q) => $q->whereNull('land_unit_id')->when($s['units'] !== [], fn ($q) => $q->orWhereIn('land_unit_id', $s['units'])))
@@ -353,6 +429,29 @@ class FieldHistory
                 'body' => $o->notes,
                 'warning' => $o->deviation_days !== null && abs($o->deviation_days) > 0,
             ]);
+    }
+
+    /** Crops that grow in mats: stems coming up, bunches, stems cut or lost, and desuckering rounds. */
+    private function stems(array $s): Collection
+    {
+        if ($s['treeIds'] === []) {
+            return collect();
+        }
+        $since = $s['since']?->toDateString();
+        $events = $this->stems->events($s['treeIds'])->filter(fn (array $e) => $since === null || $e['date'] >= $since);
+        $tags = DB::table('plants')->whereIn('id', $events->pluck('plant_id')->unique())->pluck('tag_code', 'id');
+        $entry = fn (array $e, string $title, array $details) => [
+            'date' => $e['date'], 'at' => $e['at'], 'title' => $title, 'details' => $details, 'area' => null, 'by' => $e['by'], 'body' => $e['body'],
+        ];
+        [$rounds, $stems] = $events->partition(fn (array $e) => $e['kind'] === 'desuckering');
+
+        // One round over many mats is recorded on each mat: show it once.
+        return $stems->map(fn (array $e) => $entry($e, $e['text'], array_values(array_filter([$tags[$e['plant_id']] ?? null]))))
+            ->concat($rounds->groupBy(fn (array $e) => implode('|', [$e['date'], $e['by'], $e['text'], $e['body']]))
+                ->map(fn (Collection $same) => $entry($same->first(), $same->first()['text'], $same->count() === 1
+                    ? array_values(array_filter([$tags[$same->first()['plant_id']] ?? null]))
+                    : [__('history.trees', ['count' => $same->count()])])))
+            ->values();
     }
 
     /** Harvests that named the trees, or harvested the area. */

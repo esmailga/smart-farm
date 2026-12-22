@@ -2,6 +2,7 @@
 
 namespace App\Domains\Farms\Services;
 
+use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\StemRemovalReason;
 use App\Domains\Farms\Enums\StemRole;
@@ -12,6 +13,7 @@ use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\PlantStem;
 use App\Domains\Inventory\Models\Harvest;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,12 +34,34 @@ class PlantStems
     /** Stems kept per mat for the plant's crop, or null when the crop does not grow in mats. */
     public function maxStems(Plant $plant): ?int
     {
-        if ($plant->crop_id === null) {
-            return null;
-        }
-        $max = $this->catalogue->byId($plant->organization_id)->get($plant->crop_id)['max_stems'] ?? null;
+        return $plant->crop_id === null ? null : $this->maxStemsOf($plant->organization_id, $plant->crop_id);
+    }
+
+    /** The same for a crop (root id) as one organization sees it. */
+    public function maxStemsOf(string $organizationId, string $cropId): ?int
+    {
+        $max = $this->catalogue->byId($organizationId)->get($cropId)['max_stems'] ?? null;
 
         return $max === null ? null : (int) $max;
+    }
+
+    /**
+     * After a crop starts to grow in mats: its plants already on the maps get their mother
+     * stem. Organizations with their own copy of the crop follow that copy.
+     */
+    public function seedForCrop(Crop $crop): void
+    {
+        $this->catalogue->flush();
+        Farm::query()->withoutGlobalScopes()->whereNull('deleted_at')
+            ->when($crop->organization_id, fn ($q, $id) => $q->where('organization_id', $id))
+            ->whereExists(fn ($q) => $q->from('plants')->whereColumn('plants.farm_id', 'farms.id')
+                ->where('plants.crop_id', $crop->rootId())->whereNull('plants.deleted_at'))
+            ->chunkById(100, function (Collection $farms): void {
+                foreach ($farms as $farm) {
+                    $this->seedMothers($farm);
+                    $this->catalogue->flush();
+                }
+            });
     }
 
     public function isMat(Plant $plant): bool
@@ -311,6 +335,67 @@ class PlantStems
                 $stem->update(['role' => $stem->previous_role, 'previous_role' => null]);
             }
         });
+    }
+
+    /**
+     * What happened to the stems of some plants, for their history: stems coming up, bunches
+     * emerging, stems cut or lost, and desuckering rounds.
+     *
+     * @param  list<string>  $plantIds
+     * @return Collection<int, array{id: string, kind: string, plant_id: string, date: string, at: string, by: string|null, text: string, body: string|null}>
+     */
+    public function events(array $plantIds): Collection
+    {
+        $entries = collect();
+        $stems = PlantStem::query()->withoutGlobalScopes()->whereNull('deleted_at')->whereIn('plant_id', $plantIds)->with('creator')->get();
+        $make = fn (PlantStem $stem, string $kind, CarbonInterface $on, string $text, ?string $body = null) => [
+            'id' => 'stem-'.$kind.'-'.$stem->id,
+            'kind' => $kind,
+            'plant_id' => $stem->plant_id,
+            'date' => $on->toDateString(),
+            'at' => $stem->created_at?->toIso8601String() ?? '',
+            'by' => $kind === 'added' ? $stem->creator?->name : null,
+            'text' => $text,
+            'body' => $body,
+        ];
+
+        foreach ($stems as $stem) {
+            $name = __('messages.stem_number', ['number' => $stem->number]);
+            $added = $stem->appeared_on ?? $stem->created_at;
+            if ($added !== null) {
+                $entries->push($make($stem, 'added', $added, $stem->sucker_type
+                    ? __('messages.stem_history_added_type', ['stem' => $name, 'type' => $stem->sucker_type->getLabel()])
+                    : __('messages.stem_history_added', ['stem' => $name]), $stem->notes));
+            }
+            if ($stem->bunch_emerged_on !== null) {
+                $entries->push($make($stem, 'bunch', $stem->bunch_emerged_on, $stem->hands
+                    ? __('messages.stem_history_bunch_hands', ['stem' => $name, 'hands' => $stem->hands])
+                    : __('messages.stem_history_bunch', ['stem' => $name])));
+            }
+            if ($stem->removed_on !== null && $stem->removal_reason !== null) {
+                $entries->push($make($stem, 'removed', $stem->removed_on, $stem->removal_reason === StemRemovalReason::Harvested
+                    ? ($stem->bunch_weight_kg !== null
+                        ? __('messages.stem_history_harvested_kg', ['stem' => $name, 'kg' => (float) $stem->bunch_weight_kg])
+                        : __('messages.stem_history_harvested', ['stem' => $name]))
+                    : __('messages.stem_history_removed', ['stem' => $name, 'reason' => $stem->removal_reason->getLabel()])));
+            }
+        }
+
+        Desuckering::query()->withoutGlobalScopes()->whereNull('deleted_at')->whereIn('plant_id', $plantIds)->with('creator')->get()
+            ->each(fn (Desuckering $d) => $entries->push([
+                'id' => 'desucker-'.$d->id,
+                'kind' => 'desuckering',
+                'plant_id' => $d->plant_id,
+                'date' => $d->done_on->toDateString(),
+                'at' => $d->created_at?->toIso8601String() ?? '',
+                'by' => $d->creator?->name,
+                'text' => $d->removed_count !== null
+                    ? __('messages.desucker_history_count', ['count' => $d->removed_count])
+                    : __('messages.desucker_history'),
+                'body' => $d->notes,
+            ]));
+
+        return $entries;
     }
 
     /**
