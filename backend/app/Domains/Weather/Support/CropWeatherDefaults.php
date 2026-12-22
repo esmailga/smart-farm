@@ -17,7 +17,7 @@ namespace App\Domains\Weather\Support;
  *
  * Kc values follow FAO Irrigation and Drainage Paper 56, table 12, where the crop is
  * listed; mango, pomegranate and qat are not listed there, so similar evergreen fruit
- * trees were used. Frost and heat limits are where damage starts for each crop.
+ * trees were used, and chili uses the sweet pepper values. Frost and heat limits are where damage starts for each crop.
  */
 final class CropWeatherDefaults
 {
@@ -47,6 +47,10 @@ final class CropWeatherDefaults
         'onion' => ['frost_c' => -2, 'heat_c' => 38, 'gdd_base_c' => 6, 'kc_ini' => 0.7, 'kc_mid' => 1.05, 'kc_end' => 0.75],
         'cucumber' => ['frost_c' => 3, 'heat_c' => 35, 'gdd_base_c' => 10, 'kc_ini' => 0.6, 'kc_mid' => 1.0, 'kc_end' => 0.75],
         'sweet_pepper' => ['frost_c' => 2, 'heat_c' => 35, 'gdd_base_c' => 10, 'kc_ini' => 0.6, 'kc_mid' => 1.05, 'kc_end' => 0.9],
+        'zucchini' => ['frost_c' => 3, 'heat_c' => 35, 'gdd_base_c' => 7, 'kc_ini' => 0.5, 'kc_mid' => 0.95, 'kc_end' => 0.75],
+        'chili' => ['frost_c' => 2, 'heat_c' => 35, 'gdd_base_c' => 10, 'kc_ini' => 0.6, 'kc_mid' => 1.05, 'kc_end' => 0.9],
+        'carrot' => ['frost_c' => -2, 'heat_c' => 32, 'gdd_base_c' => 3, 'kc_ini' => 0.7, 'kc_mid' => 1.05, 'kc_end' => 0.95],
+        'eggplant' => ['frost_c' => 3, 'heat_c' => 38, 'gdd_base_c' => 15, 'kc_ini' => 0.6, 'kc_mid' => 1.05, 'kc_end' => 0.9],
         'coffee' => ['frost_c' => 2, 'heat_c' => 32, 'gdd_base_c' => 10, 'kc_ini' => 0.9, 'kc_mid' => 0.95, 'kc_end' => 0.95],
         'qat' => ['frost_c' => 0, 'heat_c' => 38, 'gdd_base_c' => 10, 'kc_ini' => 0.7, 'kc_mid' => 0.8, 'kc_end' => 0.8],
     ];

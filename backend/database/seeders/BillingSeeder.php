@@ -51,7 +51,7 @@ class BillingSeeder extends Seeder
         'analytics.fertilizer_effect.plant_level' => [false, null],
         'analytics.disease_spread' => [true, null],
         'analytics.disease_spread.max_diseases' => [true, 2],
-        'limits.max_crops' => [true, 14],
+        'limits.max_crops' => [true, 18],
         // Listed so the platform admin can set them on the package; empty = unlimited.
         'limits.max_plants' => [true, null],
         'limits.max_users' => [true, null],

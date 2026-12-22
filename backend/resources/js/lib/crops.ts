@@ -1,5 +1,5 @@
 /**
- * Artwork for the 14 launch crops: small hand-drawn SVGs in public/images/crops,
+ * Artwork for the 18 platform crops: small hand-drawn SVGs in public/images/crops,
  * about 1-2 kB each. Crops added later without their own artwork get default.svg.
  * The crop catalogue (Phase 2) stores each crop's code; an uploaded image can
  * later replace the built-in artwork through CropIcon's `src`.
@@ -19,6 +19,10 @@ export const CROP_ARTWORK = [
     'onion',
     'cucumber',
     'sweet_pepper',
+    'zucchini',
+    'chili',
+    'carrot',
+    'eggplant',
 ] as const;
 
 export type CropArtworkCode = (typeof CROP_ARTWORK)[number];

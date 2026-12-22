@@ -91,7 +91,7 @@ class KnowledgeBaseTest extends TestCase
         }
 
         // Every launch crop has conditions of its own.
-        foreach (['mango', 'banana', 'orange', 'date_palm', 'grape', 'pomegranate', 'coffee', 'tomato', 'potato', 'onion', 'cucumber', 'sweet_pepper'] as $crop) {
+        foreach (['mango', 'banana', 'orange', 'date_palm', 'grape', 'pomegranate', 'coffee', 'tomato', 'potato', 'onion', 'cucumber', 'sweet_pepper', 'zucchini', 'chili', 'carrot', 'eggplant'] as $crop) {
             $specific = $conditions->filter(fn ($c) => $c->cropLinks()->where('crop_id', $this->crop($crop))->exists());
             $this->assertNotEmpty($specific, $crop);
         }
@@ -110,6 +110,11 @@ class KnowledgeBaseTest extends TestCase
         $this->assertSame('anthracnose', $this->check('mango', ['fruit_dark_sunken_spots', 'flower_blackening'])[0]);
         $this->assertSame('spider_mites', $this->check('cucumber', ['leaf_stippling', 'leaf_webbing'])[0]);
         $this->assertSame('coffee_leaf_rust', $this->check('coffee', ['leaf_orange_pustules', 'leaf_drop'])[0]);
+
+        $this->assertSame('cucurbit_fruit_fly', $this->check('zucchini', ['fruit_stings', 'fruit_larvae'])[0]);
+        $this->assertSame('chili_leaf_curl', $this->check('chili', ['leaf_curl', 'plant_stunted', 'leaf_small_pale'])[0]);
+        $this->assertSame('verticillium_wilt', $this->check('eggplant', ['leaf_wilting', 'leaf_edge_scorch', 'leaf_yellowing_old'])[0]);
+        $this->assertSame('root_forking_cracking', $this->check('carrot', ['root_forked'])[0]);
 
         // Conditions of other crops are left out; conditions without crops apply to any crop.
         $mango = $this->check('mango', ['leaf_water_soaked', 'leaf_mould_underside']);
