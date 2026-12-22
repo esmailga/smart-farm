@@ -46,6 +46,14 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - Admin panel, Client plans and changes: every copy and every plan clients wrote themselves, compared line by line with the blueprint, read only.
 - A new field on crops, calendars or plans that clients should be offered needs a line in the matching `Lines` class.
 
+## When and how much a plan gives
+
+- Plan lines can be for trees of an age (`age_from`, `age_to`: years of the tree's life, year 1 is the first 12 months, see `TreeAge`). Trees without a planting date are in no age line; the plan screen says how many there are. Recalculate amounts on a fertilization plan works them out again from today's trees; lines a person changed are left.
+- A fertilizer line with `every_days` is given again that long after the last time while its stage lasts (all year without a stage). Its amount is for one time. Watering lines can give `litres_per_m2` (= mm) instead of litres per tree.
+- A section can have a crop, variety and planting date of its own (`land_units.crop_id`, `planted_on`) when its plants are not on the map one by one. Stages, tasks, water need and amounts then follow it.
+- `CropCycles` answers where a calendar starts counting: trees' planting dates, a sown section, the season, or the last cut (`CalendarReference::Cut`, for qat; before the first cut, the season start). Ask it instead of querying `plants.planted_at`. Sections with their own start get their own tasks.
+- `PlanBlueprintSeeder` holds the starting fertilizer and watering plans with their sources. They come from guides for other countries and are not offered to clients until an admin switches them on. Qat has no fertilizer plan: no published rate was found.
+
 ## Soil, water and leaf tests
 
 - `lab_tests` holds one sample of soil, irrigation water or leaves (`AnalysisKind`) with its place, date, depth, optional lab name, what was seen in the field and the advice. `lab_test_results` holds one number per measurement, always in the unit of `Measurement::unit()`, with the lab's method where numbers from different methods can't be compared (phosphorus, salinity and others). Tests have no file uploads. All changes go through `LabTests`.
