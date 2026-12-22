@@ -54,4 +54,7 @@ return [
     'leave_all' => 'Keep all mine',
     'open_my_version' => 'Open my version',
     'save_decisions' => 'Save decisions',
+    'write_advice' => 'Review and write advice',
+    'change_advice' => 'Change the advice',
+    'enter_results' => 'Enter or change results',
 ];

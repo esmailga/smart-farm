@@ -124,4 +124,6 @@ return [
     'irrigation_blueprint' => ['singular' => 'نموذج ري', 'plural' => 'نماذج الري'],
     'client_record' => ['singular' => 'خطة عميل', 'plural' => 'خطط العملاء وتعديلاتهم'],
     'blueprint_update' => ['singular' => 'تعديل نموذج', 'plural' => 'تعديلات النماذج'],
+    'lab_test' => ['singular' => 'تحليل تربة أو مياه أو أوراق', 'plural' => 'تحاليل التربة والمياه والأوراق'],
+    'measurement_range' => ['singular' => 'نطاق قياس', 'plural' => 'نطاقات المنخفض والمرتفع للتحاليل'],
 ];

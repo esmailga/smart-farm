@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Analysis\Models\LabTest;
+use App\Domains\Analysis\Policies\LabTestPolicy;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Enums\FeatureType;
 use App\Domains\Billing\Services\BillingSettings;
@@ -163,6 +165,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Symptom::class, KnowledgeItemPolicy::class);
         Gate::policy(HealthCondition::class, KnowledgeItemPolicy::class);
         Gate::policy(HealthCase::class, HealthCasePolicy::class);
+        Gate::policy(LabTest::class, LabTestPolicy::class);
         Gate::policy(BlueprintLink::class, BlueprintLinkPolicy::class);
 
         // UUID route parameters: a malformed id is a 404, not a database error.

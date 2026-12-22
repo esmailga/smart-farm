@@ -155,7 +155,7 @@ Three levels so it scales (a tree can have thousands of fruits):
 ### 6.8 Nutrition: fertilizers and their effects
 - `fertilization_plans` per land unit/season/growth stage → `fertilization_plan_items`.
 - `applications` (actual executions: product, quantity, method, plants covered, weather snapshot).
-- `soil_tests`, `leaf_tests`, `water_tests` with nutrient values.
+- `lab_tests` (soil, irrigation water or leaf) with `lab_test_results`; `measurement_ranges` hold what the platform counts as low and high.
 - **Effect analysis**: reports correlating applications with later measurements, fruit counts, yields and health cases (per plant, row, block, variety). Starts as SQL/report views; ML later.
 
 ### 6.9 Operations
@@ -386,6 +386,7 @@ Reports and analytics are a main selling point, so data is captured from day one
 | Satellite analysis | Free Sentinel-2 with own processing worker. |
 | Phase 5 weather | Forecast hourly and history daily per rounded location; alerts for frost, heat, wind, heavy rain and fungal risk with per-crop limits a manager can change; GDD per crop from the season start; water need = ET0 × Kc (advice only); spray windows; weather snapshot on fertilizer and treatment records. Weather is in every package. |
 | Phase 5 imagery | Sentinel-2 from AWS (Earth Search), Copernicus as backup; NDVI, NDRE, NDWI, EVI per field, block, section and greenhouse; skip an area above 20 % cloud; 12-month backfill; NDVI drop alert above 15 %; behind the Satellite Imagery add-on. |
+| Soil, water and leaf tests | In every package; lab name optional and no file uploads; the platform admin sets low and high ranges for everyone, with no defaults. Built in four steps: records and ranges, then sampling tasks and requests between doctor and engineer, then amounts suggested for the fertilizer plan (a person accepts each line), then map and reports. |
 | Farm shapes | Farms and areas are freehand polygons of any shape: draw point by point or freehand, round corners with Smooth corners, and draw, edit or import the farm outline. |
 | Languages | Arabic (default) + English, RTL. |
 | Billing | Per farm, feature packages, manual payments approved by platform admin. Phase 6: YER only; one free trial per farm (length set by the admin, only the admin can grant another); grace period then read-only; reminders 14/7/1 days before the end; prorated upgrades and add-ons, downgrades at renewal; payment instructions, trial length and package limits edited by the platform admin. |
