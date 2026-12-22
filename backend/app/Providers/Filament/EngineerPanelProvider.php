@@ -6,6 +6,7 @@ use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Engineer\Pages\EngineerDashboard;
 use App\Filament\Org\Pages\HealthReports;
 use App\Filament\Org\Pages\SymptomChecker;
+use App\Filament\Org\Resources\BlueprintUpdateResource;
 use App\Filament\Org\Resources\CropCalendarResource;
 use App\Filament\Org\Resources\EquipmentResource;
 use App\Filament\Org\Resources\FertilizationPlanResource;
@@ -63,6 +64,7 @@ class EngineerPanelProvider extends PanelProvider
         PrescriptionResource::class,
         HealthConditionResource::class,
         SymptomResource::class,
+        BlueprintUpdateResource::class,
     ];
 
     public function panel(Panel $panel): Panel

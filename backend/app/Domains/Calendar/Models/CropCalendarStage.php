@@ -3,6 +3,7 @@
 namespace App\Domains\Calendar\Models;
 
 use App\Domains\Catalogue\Models\GrowthStage;
+use App\Support\Concerns\LogsAllActivity;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CropCalendarStage extends Model
 {
-    use HasUuids;
+    use HasUuids, LogsAllActivity;
 
     protected $fillable = ['crop_calendar_id', 'growth_stage_id', 'starts_at', 'ends_at', 'sort'];
 

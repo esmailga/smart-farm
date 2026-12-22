@@ -37,6 +37,15 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - Bulk placement (grid, import) inserts in chunks without model events and writes one `plants_placed` activity entry per batch.
 - Plant limit: a farm is capped only when its package or an add-on sets `limits.max_plants`.
 
+## Blueprints and clients' copies
+
+- What the platform's admins write is a blueprint: crops, varieties, rootstocks, crop calendars, and fertilization and irrigation plans (`plan_blueprints`, with fertilizer doses per tree or per hectare). A client works on its own copy; a client without a copy of a crop or calendar uses the platform's directly.
+- `blueprint_links` ties each copy to its source. `base` is the blueprint as the client last settled it, line by line. `App\Domains\Blueprints\Lines\*` reads both sides as the same set of lines; `BlueprintUpdates` compares them, applies what the client takes and notifies.
+- When an admin saves a blueprint, `AnnounceBlueprintChange` tells the members who can edit each copy (panel and email). They take or leave each changed line on the Blueprint changes page; undecided lines stay waiting and nothing changes in the copy before that.
+- Starting a fertilization plan from a blueprint works out each section's amount from its living trees or area. The client's own water sources, sections, seasons and plan names are never touched.
+- Admin panel, Client plans and changes: every copy and every plan clients wrote themselves, compared line by line with the blueprint, read only.
+- A new field on crops, calendars or plans that clients should be offered needs a line in the matching `Lines` class.
+
 ## Plant health (Phase 3)
 
 - Knowledge base: `symptoms`, `health_conditions` (diseases, pests, deficiencies, disorders, weeds) with weighted symptoms (`health_condition_symptoms`, weight 1–5), crops (`health_condition_crops`, none = any crop) and `treatments` → `treatment_lines` (active ingredient, dose range per litre / plant / hectare, method, repeats, interval, usual PHI). Global rows are curated in the admin panel; organizations add their own or customise a global one (a copy with its own symptoms, crops and treatments), like the crop catalogue. Other records store root ids.

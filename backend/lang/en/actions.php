@@ -47,4 +47,11 @@ return [
     'reject' => 'Reject',
     'save' => 'Save',
     'watering_task_settings' => 'Watering tasks',
+    'start_from_blueprint' => 'Start from a blueprint',
+    'start_plan' => 'Create my plan',
+    'review' => 'Review',
+    'take_all' => 'Take all',
+    'leave_all' => 'Keep all mine',
+    'open_my_version' => 'Open my version',
+    'save_decisions' => 'Save decisions',
 ];

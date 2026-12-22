@@ -47,4 +47,11 @@ return [
     'reject' => 'رفض',
     'save' => 'حفظ',
     'watering_task_settings' => 'مهام الري',
+    'start_from_blueprint' => 'البدء من نموذج',
+    'start_plan' => 'إنشاء خطتي',
+    'review' => 'مراجعة',
+    'take_all' => 'أخذ الكل',
+    'leave_all' => 'الاحتفاظ بكل ما لدي',
+    'open_my_version' => 'فتح نسختي',
+    'save_decisions' => 'حفظ القرارات',
 ];

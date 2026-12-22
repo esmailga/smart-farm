@@ -2,6 +2,8 @@
 
 namespace App\Filament\Admin\Resources\CropResource\RelationManagers;
 
+use App\Domains\Blueprints\Enums\BlueprintKind;
+use App\Domains\Blueprints\Jobs\AnnounceBlueprintChange;
 use App\Filament\Concerns\CatalogueSchema;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -41,7 +43,7 @@ class RootstocksRelationManager extends RelationManager
                 CatalogueSchema::activeColumn(),
             ])))
             ->headerActions([CreateAction::make()])
-            ->recordActions([EditAction::make(), DeleteAction::make()])
+            ->recordActions([EditAction::make()->after(fn (Model $record) => AnnounceBlueprintChange::dispatch(BlueprintKind::Rootstock, $record->getKey())), DeleteAction::make()])
             ->defaultSort('sort');
     }
 }

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property string $id
  * @property string $irrigation_plan_id
+ * @property string|null $blueprint_line_id the blueprint line this one was copied from
  * @property string|null $growth_stage_id
  * @property IrrigationMethod $method
  * @property int|null $every_days
@@ -28,7 +29,7 @@ class IrrigationPlanLine extends Model
 {
     use HasUuids, LogsAllActivity;
 
-    protected $fillable = ['irrigation_plan_id', 'growth_stage_id', 'method', 'every_days', 'litres_per_tree', 'hours', 'irrigation_asset_id', 'notes', 'sort'];
+    protected $fillable = ['irrigation_plan_id', 'blueprint_line_id', 'growth_stage_id', 'method', 'every_days', 'litres_per_tree', 'hours', 'irrigation_asset_id', 'notes', 'sort'];
 
     protected function casts(): array
     {

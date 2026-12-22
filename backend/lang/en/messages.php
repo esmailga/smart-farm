@@ -186,4 +186,8 @@ return [
     'stem_history_removed' => ':stem taken off: :reason',
     'desucker_history' => 'Desuckered',
     'desucker_history_count' => 'Desuckered: :count suckers cut out',
+    'blueprint_delete' => 'Clients keep the plans they started from it, but will get no more changes.',
+    'blueprint_start' => 'You get your own copy to change as you like. When the blueprint changes later, you choose which lines to take.',
+    'plan_started' => 'Plan created from the blueprint',
+    'plan_amounts_missing' => 'Lines without an amount: :count. The number of trees or the area is not known, so enter the amounts yourself.',
 ];

@@ -457,4 +457,16 @@ return [
     'stem_stage' => ['growing' => 'نامية', 'bunch_emerged' => 'خرجت السباطة', 'ready' => 'جاهزة للحصاد', 'harvested' => 'محصودة'],
     'sucker_type' => ['sword' => 'خلفة سيفية', 'water' => 'خلفة مائية'],
     'stem_removal_reason' => ['harvested' => 'محصودة', 'desuckered' => 'قُطعت (خف الخلفات)', 'died' => 'ماتت', 'toppled' => 'سقطت (رياح)', 'other' => 'أخرى'],
+    'blueprint_kind' => [
+        'crop' => 'محصول',
+        'crop_variety' => 'صنف',
+        'rootstock' => 'أصل',
+        'crop_calendar' => 'تقويم زراعي',
+        'fertilization_plan' => 'خطة تسميد',
+        'irrigation_plan' => 'خطة ري',
+    ],
+    'dose_basis' => [
+        'per_tree' => 'لكل شجرة',
+        'per_hectare' => 'لكل هكتار',
+    ],
 ];
