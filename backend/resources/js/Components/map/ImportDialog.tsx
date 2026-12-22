@@ -141,7 +141,7 @@ export default function ImportDialog({ open, units, types, extensions, urls, onP
             <p className="text-sm text-stone-600">{t(`import.${kind}_intro`)}</p>
             {kind === 'plants' && (
                 <p className="text-sm">
-                    <a href={urls.template} className="text-green-700 hover:underline">
+                    <a href={urls.template} className="sf-link">
                         {t('import.template')}
                     </a>
                     <span className="ms-2 text-stone-500">{t('import.columns')}</span>

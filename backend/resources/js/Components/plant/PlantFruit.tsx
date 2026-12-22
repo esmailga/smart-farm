@@ -129,7 +129,7 @@ export default function PlantFruit({ plantId, tag, data, canRecord }: { plantId:
             <div className="mt-3 flex items-center justify-between">
                 <h3 className="text-sm font-medium text-stone-700">{t('fruit.samples_on_plant')}</h3>
                 {data.fruits.length > 0 && (
-                    <a href={data.urls.labels} className="text-xs font-medium text-green-700 hover:underline">
+                    <a href={data.urls.labels} className="sf-link">
                         {t('fruit.print_labels')}
                     </a>
                 )}
@@ -140,7 +140,7 @@ export default function PlantFruit({ plantId, tag, data, canRecord }: { plantId:
                 <ul className="mt-1 divide-y divide-stone-100 text-sm">
                     {data.fruits.map((f) => (
                         <li key={f.id} className="flex flex-wrap justify-between gap-2 py-1.5">
-                            <Link href={f.url} className="font-mono text-green-800 hover:underline" dir="ltr">
+                            <Link href={f.url} className="sf-link font-mono" dir="ltr">
                                 {f.tag_code}
                             </Link>
                             <span className="text-stone-600">

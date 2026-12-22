@@ -1,25 +1,119 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import FarmLinks from '../Components/FarmLinks';
+import TaskCard, { canFinishHere, taskPageLabel } from '../Components/TaskCard';
+import { Alert, Button, buttonClass } from '../Components/ui';
 import AppLayout from '../Layouts/AppLayout';
+import { formatNumber } from '../lib/format';
+import { http } from '../lib/http';
 import { useTranslation } from '../lib/i18n';
-import type { SharedProps } from '../types';
+import type { FarmPageLink, SharedProps } from '../types';
+import type { MapTask } from '../types/farm';
 
-interface OrganizationLink {
-    id: string;
-    name: string;
-    url: string;
+interface DashboardTask extends MapTask {
+    farm: string;
+    map_url: string | null;
+    complete_url: string;
 }
 
-export default function Dashboard({ organizations }: { organizations: OrganizationLink[] }) {
+interface Props {
+    tasks: DashboardTask[];
+    more_tasks: number;
+    farms: { id: string; name: string; links: FarmPageLink[] }[];
+    organizations: { id: string; name: string; url: string }[];
+}
+
+/** The first page after signing in: what to do today, then the farms and the organizations' panels. */
+export default function Dashboard({ tasks, more_tasks, farms, organizations }: Props) {
     const { auth } = usePage<SharedProps>().props;
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
+    const [busy, setBusy] = useState<string | null>(null);
+    const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+
+    const finish = async (task: DashboardTask) => {
+        setBusy(task.id);
+        try {
+            await http.post(task.complete_url);
+            setNotice({ tone: 'success', text: t('dashboard.task_done', { title: task.title }) });
+            router.reload();
+        } catch {
+            setNotice({ tone: 'error', text: t('dashboard.task_failed') });
+        } finally {
+            setBusy(null);
+        }
+    };
 
     return (
         <AppLayout title={t('dashboard.title')}>
             <h1 className="text-2xl font-semibold">{t('dashboard.welcome', { name: auth.user?.name ?? '' })}</h1>
-            <p className="mt-2 text-stone-600">{t('dashboard.coming_soon')}</p>
-            <Link href="/farms" className="mt-4 inline-flex rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">
-                {t('dashboard.open_farms')}
-            </Link>
+            {farms.length > 0 && <p className="mt-1 text-stone-600">{t('dashboard.subtitle')}</p>}
+            {notice && (
+                <div className="mt-3">
+                    <Alert tone={notice.tone}>{notice.text}</Alert>
+                </div>
+            )}
+
+            {farms.length > 0 && (
+                <section className="mt-6">
+                    <h2 className="text-lg font-medium">{t('dashboard.my_tasks')}</h2>
+                    {tasks.length === 0 ? (
+                        <p className="mt-2 rounded-lg border border-dashed border-stone-300 p-5 text-center text-stone-600">{t('dashboard.no_tasks')}</p>
+                    ) : (
+                        <ul className="mt-3 grid items-start gap-3 md:grid-cols-2">
+                            {tasks.map((task) => {
+                                // Fertilizer and watering are finished by recording amounts, on the map.
+                                const onMap = task.kind === 'fertilizer' || task.kind === 'irrigation';
+                                return (
+                                    <TaskCard
+                                        key={task.id}
+                                        task={task}
+                                        place={
+                                            <span>
+                                                <bdi>{task.farm}</bdi> · <bdi>{task.land_unit ?? t('tasks.whole_farm')}</bdi>
+                                            </span>
+                                        }
+                                    >
+                                        <div className="mt-2 flex flex-wrap gap-2">
+                                            {task.action_url && (
+                                                <a href={task.action_url} className={buttonClass('primary')}>
+                                                    {taskPageLabel(task, t)}
+                                                </a>
+                                            )}
+                                            {canFinishHere(task) && !onMap && (
+                                                <Button variant="primary" disabled={busy === task.id} onClick={() => void finish(task)}>
+                                                    {t('tasks.mark_done')}
+                                                </Button>
+                                            )}
+                                            {task.map_url && (
+                                                <Link href={task.map_url} className={buttonClass(onMap && canFinishHere(task) ? 'primary' : 'secondary')}>
+                                                    {onMap && canFinishHere(task) ? t('dashboard.record_on_map') : t('dashboard.show_on_map')}
+                                                </Link>
+                                            )}
+                                        </div>
+                                    </TaskCard>
+                                );
+                            })}
+                        </ul>
+                    )}
+                    {more_tasks > 0 && <p className="mt-2 text-sm text-stone-600">{t('dashboard.more_tasks', { count: formatNumber(more_tasks, locale) })}</p>}
+                </section>
+            )}
+
+            {farms.length > 0 && (
+                <section className="mt-8">
+                    <h2 className="text-lg font-medium">{t('dashboard.my_farms')}</h2>
+                    <ul className="mt-3 grid gap-3 md:grid-cols-2">
+                        {farms.map((farm) => (
+                            <li key={farm.id} className="rounded-lg border border-stone-200 bg-white p-4">
+                                <p className="mb-3 font-medium">
+                                    <bdi>{farm.name}</bdi>
+                                </p>
+                                <FarmLinks links={farm.links} />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             <section className="mt-8">
                 <h2 className="text-lg font-medium">{t('dashboard.organizations')}</h2>
@@ -31,7 +125,7 @@ export default function Dashboard({ organizations }: { organizations: Organizati
                             <li key={organization.id}>
                                 <a href={organization.url} className="block rounded-lg border border-stone-200 bg-white p-4 hover:border-green-600">
                                     <span className="font-medium">{organization.name}</span>
-                                    <span className="mt-1 block text-sm text-green-700">{t('nav.organization_panel')}</span>
+                                    <span className="mt-1 block text-sm text-green-800">{t('nav.organization_panel')}</span>
                                 </a>
                             </li>
                         ))}

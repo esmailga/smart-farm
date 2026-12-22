@@ -5,6 +5,7 @@ namespace App\Filament\Org\Widgets;
 use App\Domains\Analysis\Enums\Measurement;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Services\LabTests;
+use App\Support\Filament\AreaColors;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Database\Eloquent\Model;
@@ -79,7 +80,7 @@ class TestHistoryChart extends ChartWidget
             'labels' => array_map(fn (array $p) => CarbonImmutable::parse($p['date'])->translatedFormat('j M Y'), $series['points']),
             'datasets' => [
                 ['label' => trim($measurement->getLabel().' '.$measurement->unit($test->kind)), 'data' => array_column($series['points'], 'value'),
-                    'borderColor' => '#2563eb', 'backgroundColor' => '#2563eb', 'pointRadius' => 4],
+                    'borderColor' => AreaColors::COLORS['soil'], 'backgroundColor' => AreaColors::COLORS['soil'], 'pointRadius' => 4],
                 ...$line(__('fields.low_below'), $series['low_below'], '#f59e0b'),
                 ...$line(__('fields.high_above'), $series['high_above'], '#dc2626'),
             ],

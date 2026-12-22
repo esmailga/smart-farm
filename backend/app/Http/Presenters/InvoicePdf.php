@@ -8,6 +8,7 @@ use App\Domains\Billing\Services\BillingSettings;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Concerns\InvoiceSchema;
+use App\Support\Localization\Locales;
 use App\Support\Money;
 use Illuminate\Support\Traits\Localizable;
 use Mpdf\Mpdf;
@@ -63,7 +64,7 @@ class InvoicePdf
             'issued' => $invoice->issued_at->translatedFormat('j F Y'),
             'kind' => $invoice->kind->getLabel(),
             'package' => $invoice->package?->name,
-            'addons' => Addon::withTrashed()->whereIn('id', $invoice->addon_ids ?? [])->orderBy('sort')->get()->map->name->implode('، ') ?: '—',
+            'addons' => Addon::withTrashed()->whereIn('id', $invoice->addon_ids ?? [])->orderBy('sort')->get()->map->name->implode(Locales::listSeparator()) ?: '—',
             'cycle' => $invoice->billing_cycle->getLabel(),
             'period' => InvoiceSchema::period($invoice),
             'lines' => $invoice->lines->map(fn ($line) => ['label' => $line->label(), 'amount' => Money::format($line->amount)])->all(),

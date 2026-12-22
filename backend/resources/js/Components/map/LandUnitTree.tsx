@@ -37,17 +37,17 @@ function TreeItem({ node, units, selectedId, onSelect, depth }: { node: TreeNode
 
     return (
         <li role="treeitem" aria-expanded={hasChildren ? open : undefined} aria-selected={selectedId === unit.id}>
-            <div className={`flex items-center gap-1 py-1 pe-2 ${selectedId === unit.id ? 'bg-green-50' : 'hover:bg-stone-50'}`} style={{ paddingInlineStart: `${depth * 14 + 6}px` }}>
+            <div className={`flex items-center gap-1 pe-2 md:py-1 ${selectedId === unit.id ? 'bg-green-50' : 'hover:bg-stone-50'}`} style={{ paddingInlineStart: `${depth * 14 + 6}px` }}>
                 <button
                     type="button"
                     onClick={() => setOpen(!open)}
-                    className={`w-5 shrink-0 text-stone-500 ${hasChildren ? '' : 'invisible'}`}
+                    className={`flex h-11 w-9 shrink-0 items-center justify-center text-stone-500 md:h-6 md:w-5 ${hasChildren ? '' : 'invisible'}`}
                     aria-label={open ? t('map.collapse') : t('map.expand')}
                 >
                     <span className={`inline-block transition-transform ${open ? 'rotate-90 rtl:-rotate-90' : ''}`}>›</span>
                 </button>
                 <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: unit.color }} />
-                <button type="button" onClick={() => onSelect(unit.id)} className="min-w-0 flex-1 truncate text-start">
+                <button type="button" onClick={() => onSelect(unit.id)} className="min-h-11 min-w-0 flex-1 truncate text-start md:min-h-6">
                     {unit.name}
                     <span className="ms-1 text-xs text-stone-500">· {unit.type_label}</span>
                 </button>

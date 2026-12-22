@@ -23,7 +23,6 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -33,8 +32,6 @@ use Illuminate\Validation\ValidationException;
  */
 class SampleRequests
 {
-    use Localizable;
-
     public function __construct(
         private readonly LabTests $tests,
         private readonly TaskBoard $tasks,
@@ -66,17 +63,17 @@ class SampleRequests
             ]);
             $test->load(['landUnit', 'source']);
 
-            // Written in the organization's language, since the task is shared by its members.
-            $locale = (string) (Organization::query()->find($farm->organization_id)?->default_locale ?: config('app.locale'));
-            $this->withLocale($locale, fn () => $this->tasks->create($farm, $farm->organization_id, [
-                'title' => __("messages.task_sample_title.{$kind->value}", ['place' => $test->place()]),
-                'description' => $this->instructions($test),
+            $this->tasks->create($farm, $farm->organization_id, [
+                'text' => fn (): array => [
+                    'title' => __("messages.task_sample_title.{$kind->value}", ['place' => $test->place()]),
+                    'description' => $this->instructions($test),
+                ],
                 'kind' => TaskKind::Sampling,
                 'land_unit_id' => $test->land_unit_id,
                 'due_on' => $data['due_on'] ?? null,
                 'health_case_id' => $case?->id,
                 'lab_test_id' => $test->id,
-            ], $samplerIds, $by, TaskSource::LabTest));
+            ], $samplerIds, $by, TaskSource::LabTest);
 
             if ($samplerIds === []) {
                 $this->tell($test, 'requested', $by, $this->members($farm, Permission::TasksManage));

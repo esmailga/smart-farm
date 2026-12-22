@@ -1,0 +1,208 @@
+/*
+ * Look of the Filament panels, on top of Filament's own styles. --area is the colour of the
+ * open page's area of work and --item-area that of a menu entry; both come from AreaColors.php.
+ */
+:root {
+    --area-text: var(--area, #15803d);
+}
+.dark {
+    --area-text: color-mix(in oklab, var(--area, #15803d) 55%, white);
+}
+
+/* Menu: each entry's icon carries its area's colour; the open page is filled with it. */
+.fi-sidebar-item-btn .fi-sidebar-item-icon {
+    color: var(--item-area, #15803d);
+}
+.dark .fi-sidebar-item-btn .fi-sidebar-item-icon {
+    color: color-mix(in oklab, var(--item-area, #15803d) 55%, white);
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: color-mix(in srgb, var(--item-area, #15803d) 12%, transparent);
+    box-shadow: inset 3px 0 0 var(--item-area, #15803d);
+}
+[dir='rtl'] .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    box-shadow: inset -3px 0 0 var(--item-area, #15803d);
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: var(--item-area, #15803d);
+    font-weight: 700;
+}
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: white;
+}
+
+/* Page heading and section headings. */
+.fi-header-heading {
+    padding-inline-start: 0.75rem;
+    border-inline-start: 4px solid var(--area-text);
+}
+.fi-section:not(.fi-section-not-contained) > .fi-section-header .fi-section-header-heading {
+    color: var(--area-text);
+}
+.fi-ta-ctn,
+.fi-section:not(.fi-section-not-contained) {
+    border-top: 3px solid color-mix(in srgb, var(--area-text) 55%, transparent);
+}
+.fi-ta-row.fi-clickable:hover {
+    background: color-mix(in srgb, var(--area-text) 6%, transparent);
+}
+
+/* Row actions look like buttons, in the colour of what they do. */
+.fi-ta-actions .fi-link {
+    padding: 0.375rem 0.625rem;
+    border-radius: 0.5rem;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+.fi-ta-actions .fi-link-label {
+    align-self: center;
+}
+.fi-ta-actions .fi-link:hover {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* Counts on dashboards and reports, coloured by Stat::color() or --tile. */
+.fi-wi-stats-overview-stat,
+.sf-tile {
+    border-inline-start: 4px solid var(--tile, var(--area-text));
+}
+.sf-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.75rem;
+}
+.sf-tile {
+    border-radius: 0.75rem;
+    padding: 1rem;
+    background: white;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+.dark .sf-tile {
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+/* Plain tables inside pages, shown as cards on phones like Filament's own lists. */
+.sf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+.sf-table th {
+    color: var(--gray-500);
+    font-weight: 500;
+}
+.sf-table th,
+.sf-table td {
+    padding: 0.625rem 0.75rem;
+    text-align: start;
+    vertical-align: top;
+    border-bottom: 1px solid color-mix(in srgb, var(--gray-500) 18%, transparent);
+}
+
+@media (max-width: 639px) {
+    /* Lists: one card per row. */
+    .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row {
+        margin: 0.75rem;
+        padding: 0.75rem 0;
+        border: 1px solid color-mix(in srgb, var(--gray-500) 25%, transparent);
+        border-inline-start: 4px solid var(--area-text);
+        border-radius: 0.75rem;
+    }
+    .fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell:not(.fi-ta-selection-cell) {
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr);
+        align-items: center;
+        gap: 0.5rem;
+        padding-block: 0.25rem;
+    }
+    .fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.75rem;
+    }
+    .fi-ta-table-stacked-on-mobile .fi-ta-cell > .fi-ta-cell-label {
+        padding-top: 0;
+        font-weight: 400;
+    }
+    .fi-ta-table-stacked-on-mobile .fi-ta-cell > .fi-ta-cell-content > .fi-ta-text,
+    .fi-ta-table-stacked-on-mobile .fi-ta-cell > .fi-ta-cell-content .fi-ta-col > * {
+        padding: 0;
+    }
+
+    /* The empty place for bulk actions would take a line of its own. */
+    .fi-ta-header-toolbar > :first-child:not(:has(button:not([style*='display: none']), select)) {
+        display: none;
+    }
+
+    /* Finger-sized controls; 16px text keeps iPhones from zooming into a field. */
+    .fi-btn:not(.fi-size-xs),
+    .fi-ta-actions .fi-link,
+    .fi-dropdown-list-item,
+    .fi-sidebar-item-btn,
+    .fi-tabs-item {
+        min-height: 2.75rem;
+    }
+    .fi-icon-btn {
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+    }
+    .fi-input,
+    .fi-select-input,
+    .fi-select-input-btn,
+    .fi-fo-textarea textarea,
+    .fi-main input,
+    .fi-main select,
+    .fi-main textarea,
+    .fi-modal input,
+    .fi-modal textarea,
+    .fi-modal select {
+        font-size: 1rem;
+    }
+    .fi-main {
+        padding-inline: 0.75rem;
+    }
+    .fi-wi-stats-overview .fi-grid:has(> .fi-grid-col > .fi-sc-component > .fi-wi-stats-overview-stat) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.75rem;
+    }
+    .fi-wi-stats-overview-stat {
+        padding: 0.875rem;
+    }
+    .fi-header-actions-ctn .fi-ac {
+        width: 100%;
+    }
+    .fi-header-actions-ctn .fi-ac .fi-btn {
+        flex: 1 1 auto;
+    }
+
+    .sf-table thead {
+        display: none;
+    }
+    .sf-table,
+    .sf-table tbody,
+    .sf-table tr,
+    .sf-table td {
+        display: block;
+    }
+    .sf-table tr {
+        margin-bottom: 0.75rem;
+        padding: 0.5rem 0;
+        border: 1px solid color-mix(in srgb, var(--gray-500) 25%, transparent);
+        border-inline-start: 4px solid var(--area-text);
+        border-radius: 0.75rem;
+    }
+    .sf-table td {
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr);
+        gap: 0.5rem;
+        padding-block: 0.25rem;
+        border: 0;
+    }
+    .sf-table td::before {
+        content: attr(data-label);
+        color: var(--gray-500);
+    }
+}

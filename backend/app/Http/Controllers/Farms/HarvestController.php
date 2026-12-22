@@ -77,7 +77,6 @@ class HarvestController extends Controller
             'urls' => [
                 'plans' => route('farms.harvest-plans.store', $farm),
                 'yield' => route('farms.harvests.yield', $farm),
-                'fruit' => $entitlements->enabled($farm, FeatureCode::FruitTracking) ? route('farms.fruit.index', $farm) : null,
             ],
             'harvests' => $harvests->map(function (Harvest $harvest) use ($crops) {
                 $crop = $crops->get($harvest->crop_id);
@@ -239,7 +238,7 @@ class HarvestController extends Controller
                 'occurred_at' => $m->occurred_at->toIso8601String(),
                 'counterparty' => $m->counterparty,
                 'total_price' => $m->total_price !== null && $seesPrices ? (float) $m->total_price : null,
-                'currency' => $m->currency,
+                'currency' => __('billing.currencies.'.$m->currency),
                 'notes' => $m->notes,
             ])->all(),
             'options' => [

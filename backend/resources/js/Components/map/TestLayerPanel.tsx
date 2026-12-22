@@ -22,7 +22,7 @@ export default function TestLayerPanel({ layer, loading, measurement, onMeasurem
         <div className="absolute start-3 top-3 z-10 flex max-h-[50%] w-72 max-w-[calc(100%-4.5rem)] flex-col sm:max-h-[calc(100%-6rem)] overflow-hidden rounded-lg border border-stone-200 bg-white text-sm shadow-md">
             <div className="flex items-center justify-between border-b border-stone-100 px-3 py-2">
                 <h2 className="font-semibold">{t('map.tests.title')}</h2>
-                <button type="button" onClick={onClose} className="rounded px-2 text-stone-500 hover:bg-stone-100" aria-label={t('common.close')}>
+                <button type="button" onClick={onClose} className="-my-1 -me-2 flex h-11 w-11 items-center justify-center rounded text-lg text-stone-500 hover:bg-stone-100 md:h-8 md:w-8" aria-label={t('common.close')}>
                     ×
                 </button>
             </div>

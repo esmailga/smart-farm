@@ -8,7 +8,9 @@ use App\Domains\Billing\Services\FarmBillingStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Pages\Billing;
+use App\Http\Presenters\FarmNavigation;
 use App\Models\User;
+use App\Support\Filament\AreaColors;
 use App\Support\Localization\Locales;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -47,7 +49,21 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'farmBilling' => fn () => $this->farmBilling($request, $user),
+            'areaColors' => AreaColors::COLORS,
+            'farmNav' => fn () => $this->farmNav($request, $user),
         ];
+    }
+
+    /** @return array{name: string, links: list<array{key: string, area: string, url: string}>, active: string|null, area: string|null}|null */
+    private function farmNav(Request $request, ?User $user): ?array
+    {
+        $farm = $request->route('farm');
+        if (! $farm instanceof Farm || ! $user) {
+            return null;
+        }
+        $navigation = app(FarmNavigation::class);
+
+        return ['name' => $farm->name, 'links' => $navigation->links($user, $farm), ...$navigation->current($request)];
     }
 
     /**

@@ -2,6 +2,8 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from '../../lib/i18n';
+import { mapLocale } from '../../lib/mapLocale';
 import type { Geometry, MapConfig } from '../../types/farm';
 
 export interface SamplePoint {
@@ -28,6 +30,7 @@ function eachPosition(coordinates: unknown, visit: (position: [number, number]) 
 
 /** The area being sampled with numbered spots where soil or leaves were taken. */
 export default function SampleMap({ config, area, points, label, onAdd }: Props) {
+    const { t } = useTranslation();
     const container = useRef<HTMLDivElement>(null);
     const mapRef = useRef<maplibregl.Map | null>(null);
     const markers = useRef<maplibregl.Marker[]>([]);
@@ -40,6 +43,7 @@ export default function SampleMap({ config, area, points, label, onAdd }: Props)
         const { config, area, points } = start.current;
         const basemap = config.basemap;
         const map = new maplibregl.Map({
+            locale: mapLocale(t),
             container: container.current,
             style: {
                 version: 8,

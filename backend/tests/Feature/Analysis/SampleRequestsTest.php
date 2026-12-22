@@ -128,10 +128,10 @@ class SampleRequestsTest extends TestCase
         $this->assertNull($test->sampled_by);
         $this->assertSame(TaskKind::Sampling, $task->kind);
         $this->assertSame([$this->people['worker']->id], $task->assignees->pluck('user_id')->all());
-        // The task is written in the organization's language, with the steps for trees.
-        $this->assertSame(__('messages.task_sample_title.soil', ['place' => 'قطعة أ'], 'ar'), $task->title);
-        $this->assertStringContainsString(__('messages.sample_steps.soil_trees', [], 'ar'), $task->description);
-        $this->assertStringContainsString('الملوحة', $task->description);
+        // Kept in the organization's language, with the steps for trees.
+        $this->assertSame(__('messages.task_sample_title.soil', ['place' => 'قطعة أ'], 'ar'), $task->getRawOriginal('title'));
+        $this->assertStringContainsString(__('messages.sample_steps.soil_trees', [], 'ar'), $task->getRawOriginal('description'));
+        $this->assertStringContainsString('الملوحة', $task->getRawOriginal('description'));
         Livewire::test(ViewLabTest::class, ['record' => $test->id])->assertOk()->assertSee(__('enums.lab_test_state.requested'))
             ->assertActionVisible('sampling_page')->assertActionHidden('review');
         tenancy()->end();

@@ -232,7 +232,7 @@ class IrrigationPlansTest extends TestCase
         $task = Task::query()->withoutGlobalScopes()->firstOrFail();
         $this->assertSame(TaskKind::Irrigation, $task->kind);
         $this->assertSame($this->blockA->id, $task->land_unit_id);
-        $this->assertSame('Water Block A', $task->title);
+        $this->assertSame('Water Block A', $task->getRawOriginal('title'), "kept in the organization's language");
 
         $this->water($this->field, $today->toDateString());
         $this->assertSame(0, $board->createDueIrrigationTasks($today->addDays(2)), 'watering the field above it counts');

@@ -97,6 +97,9 @@ use App\Domains\Weather\Services\MetNorwayClient;
 use App\Domains\Weather\Services\NasaPowerClient;
 use App\Models\User;
 use App\Support\Localization\Locales;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Schemas\Schema;
+use Filament\Tables\Table;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -180,6 +183,15 @@ class AppServiceProvider extends ServiceProvider
         foreach (['farm', 'plant', 'landUnit', 'case', 'photo', 'prescription', 'application'] as $parameter) {
             Route::pattern($parameter, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}');
         }
+
+        // On phones every panel list shows each row as a card instead of scrolling sideways.
+        // Dates read "20 August 2026", the order used in both languages.
+        Table::configureUsing(fn (Table $table) => $table->stackedOnMobile()
+            ->defaultDateDisplayFormat('j F Y')->defaultDateTimeDisplayFormat('j F Y H:i'));
+        Schema::configureUsing(fn (Schema $schema) => $schema
+            ->defaultDateDisplayFormat('j F Y')->defaultDateTimeDisplayFormat('j F Y H:i'));
+        DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker
+            ->defaultDateDisplayFormat('j F Y')->defaultDateTimeDisplayFormat('j F Y H:i'));
 
         $this->definePackageFeatures();
         ReadOnlyFarms::register();

@@ -1,7 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
-import AnalyticsPage, { Card, DataTable, Empty, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
-import { Button, SelectField, TextField } from '../../Components/ui';
+import AnalyticsPage, { Card, choiceClass, DataTable, Empty, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import { Button, buttonClass, SelectField, TextField } from '../../Components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
 
@@ -93,7 +93,6 @@ function Builder({ page, data }: { page: AnalyticsProps<Data>; data: Data }) {
         else form.post(data.store_url, { preserveScroll: true });
     };
     const problem = (key: string) => (form.errors as Record<string, string>)[key];
-    const chip = (on: boolean) => `flex min-h-9 cursor-pointer items-center gap-2 rounded-md border px-3 py-1 text-sm ${on ? 'border-green-700 bg-green-50' : 'border-stone-300 bg-white'}`;
 
     return (
         <AnalyticsPage
@@ -102,7 +101,7 @@ function Builder({ page, data }: { page: AnalyticsProps<Data>; data: Data }) {
             exportQuery={data.table ? undefined : null}
             actions={
                 page.urls.export && (
-                    <a href={`${page.urls.export}?format=xlsx&raw=1`} className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-50">
+                    <a href={`${page.urls.export}?format=xlsx&raw=1`} className={buttonClass()}>
                         {t('analytics.reports.raw_download')}
                     </a>
                 )
@@ -113,7 +112,7 @@ function Builder({ page, data }: { page: AnalyticsProps<Data>; data: Data }) {
                     <ul className="divide-y divide-stone-100">
                         {data.saved.map((r) => (
                             <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
-                                <Link href={r.url} className={`font-medium hover:underline ${r.id === data.open_id ? 'text-stone-900' : 'text-green-700'}`}>
+                                <Link href={r.url} className="sf-link" aria-current={r.id === data.open_id ? 'page' : undefined}>
                                     <bdi>{r.name}</bdi>
                                 </Link>
                                 <span className="text-sm text-stone-600">
@@ -126,7 +125,7 @@ function Builder({ page, data }: { page: AnalyticsProps<Data>; data: Data }) {
                 </Card>
             )}
 
-            <Card title={open ? open.name : t('analytics.reports.build')} aside={open && <Link href={page.tabs.find((x) => x.key === 'reports')?.url ?? '#'} className="text-sm text-green-700 hover:underline">{t('analytics.reports.new')}</Link>}>
+            <Card title={open ? open.name : t('analytics.reports.build')} aside={open && <Link href={page.tabs.find((x) => x.key === 'reports')?.url ?? '#'} className="sf-link">{t('analytics.reports.new')}</Link>}>
                 <form onSubmit={show} className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-3">
                         <SelectField label={t('analytics.reports.row')} value={group_by} onChange={(e) => form.setData('group_by', e.target.value)}>
@@ -157,7 +156,7 @@ function Builder({ page, data }: { page: AnalyticsProps<Data>; data: Data }) {
                         <legend className="text-sm font-medium text-stone-700">{t('analytics.reports.figures')}</legend>
                         <div className="mt-1 flex flex-wrap gap-2">
                             {data.measures.map((m) => (
-                                <label key={m.id} className={chip(measures.includes(m.id))}>
+                                <label key={m.id} className={choiceClass(measures.includes(m.id))}>
                                     <input type="checkbox" className="accent-green-700" checked={measures.includes(m.id)} onChange={() => toggle('measures', m.id)} />
                                     {m.name}
                                 </label>
@@ -213,7 +212,7 @@ function Builder({ page, data }: { page: AnalyticsProps<Data>; data: Data }) {
                                 <legend className="text-sm font-medium text-stone-700">{t('analytics.reports.people')}</legend>
                                 <div className="mt-1 flex flex-wrap gap-2">
                                     {data.people.map((p) => (
-                                        <label key={p.id} className={chip(form.data.recipients.includes(p.id))}>
+                                        <label key={p.id} className={choiceClass(form.data.recipients.includes(p.id))}>
                                             <input type="checkbox" className="accent-green-700" checked={form.data.recipients.includes(p.id)} onChange={() => toggle('recipients', p.id)} />
                                             <bdi>{p.name}</bdi>
                                         </label>

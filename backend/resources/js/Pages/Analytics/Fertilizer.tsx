@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
-import AnalyticsPage, { Card, DataTable, Empty, Locked, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import AnalyticsPage, { Card, choiceClass, DataTable, Empty, Locked, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
 import { DotCompare, Scatter } from '../../Components/analytics/charts';
 import { Button, SelectField } from '../../Components/ui';
 import { formatNumber } from '../../lib/format';
@@ -64,7 +64,7 @@ function Checks({ legend, hint, options, chosen, onChange, locked }: { legend: s
                     const off = locked?.(o.id) ?? false;
                     const on = chosen.includes(o.id);
                     return (
-                        <label key={o.id} className={`flex min-h-9 items-center gap-2 rounded-md border px-3 py-1 text-sm ${on ? 'border-green-700 bg-green-50' : 'border-stone-300 bg-white'} ${off ? 'text-stone-400' : 'cursor-pointer'}`}>
+                        <label key={o.id} className={choiceClass(on, off)}>
                             <input type="checkbox" className="accent-green-700" checked={on} disabled={off} onChange={() => onChange(on ? chosen.filter((id) => id !== o.id) : [...chosen, o.id])} />
                             <bdi>{o.name}</bdi>
                             {off && <span aria-hidden="true">🔒</span>}
@@ -170,7 +170,7 @@ export default function FertilizerPage(props: AnalyticsProps<Data>) {
                 />
                 {limits.advanced && options.areas.length > 2 && (
                     <details open={controls.length > 0}>
-                        <summary className="cursor-pointer text-sm font-medium text-green-700">{t('analytics.fertilizer.controls')}</summary>
+                        <summary className="cursor-pointer text-sm font-medium text-green-800">{t('analytics.fertilizer.controls')}</summary>
                         <div className="mt-2">
                             <Checks legend={t('analytics.fertilizer.controls_pick')} hint={t('analytics.fertilizer.controls_help')} options={options.areas} chosen={controls} onChange={setControls} />
                         </div>
@@ -253,7 +253,7 @@ export default function FertilizerPage(props: AnalyticsProps<Data>) {
                                 </div>
                             )}
                             <details className="mt-4">
-                                <summary className="cursor-pointer text-sm font-medium text-green-700">{t('analytics.table')}</summary>
+                                <summary className="cursor-pointer text-sm font-medium text-green-800">{t('analytics.table')}</summary>
                                 <div className="mt-2">
                                     <DataTable
                                         rows={r.seasons.flatMap((s) => s.areas.map((a) => ({ ...a, season: s.name })))}

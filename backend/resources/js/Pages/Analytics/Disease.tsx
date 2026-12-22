@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
-import AnalyticsPage, { Card, DataTable, Empty, Locked, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import AnalyticsPage, { Card, choiceClass, DataTable, Empty, Locked, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
 import { Columns, INK, PlanMap, type MapDot, type Shape } from '../../Components/analytics/charts';
 import { Button, SelectField, TextField } from '../../Components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
@@ -122,7 +122,7 @@ export default function DiseasePage(props: AnalyticsProps<Data>) {
                             {data.options.map((o) => {
                                 const on = chosen.includes(o.id);
                                 return (
-                                    <label key={o.id} className={`flex min-h-9 items-center gap-2 rounded-md border px-3 py-1 text-sm ${on ? 'border-green-700 bg-green-50' : 'border-stone-300 bg-white'} ${full && !on ? 'text-stone-400' : 'cursor-pointer'}`}>
+                                    <label key={o.id} className={choiceClass(on, full && !on)}>
                                         <input type="checkbox" className="accent-green-700" checked={on} disabled={full && !on} onChange={() => setChosen(on ? chosen.filter((id) => id !== o.id) : [...chosen, o.id])} />
                                         <bdi>{o.name}</bdi> ({number(o.cases)})
                                     </label>
@@ -167,11 +167,11 @@ export default function DiseasePage(props: AnalyticsProps<Data>) {
                                         ]}
                                     />
                                     <details className="mt-3">
-                                        <summary className="cursor-pointer text-sm font-medium text-green-700">{t('analytics.disease.list_trees')}</summary>
+                                        <summary className="cursor-pointer text-sm font-medium text-green-800">{t('analytics.disease.list_trees')}</summary>
                                         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
                                             {map.risk.slice(0, 200).map((p) => (
                                                 <li key={p.id}>
-                                                    <Link href={p.url} className="text-green-700 hover:underline">
+                                                    <Link href={p.url} className="sf-link">
                                                         <bdi>{p.tag}</bdi>
                                                     </Link>
                                                 </li>

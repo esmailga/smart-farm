@@ -20,7 +20,7 @@ export default function FieldHistory({ categories }: { categories: HistoryCatego
                         type="button"
                         aria-pressed={c.key === selected}
                         onClick={() => setSelected(c.key)}
-                        className={`rounded-full px-3 py-1 text-xs ring-1 ${c.key === selected ? 'bg-green-700 text-white ring-green-700' : 'bg-white text-stone-700 ring-stone-300 hover:bg-stone-50'}`}
+                        className={`min-h-11 rounded-full px-3 py-1 text-sm ring-1 md:min-h-8 ${c.key === selected ? 'bg-green-700 text-white ring-green-700' : 'bg-white text-stone-700 ring-stone-300 hover:bg-stone-50'}`}
                     >
                         {c.label}
                         {c.count > 0 && <span className="ms-1 opacity-70">{formatNumber(c.count, locale)}</span>}

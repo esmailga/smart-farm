@@ -281,7 +281,7 @@ return [
     'active_cases' => 'الحالات النشطة',
     'all_conditions' => 'كل الأمراض والآفات',
     'awaiting_result' => 'بانتظار النتيجة',
-    'case_number' => 'الحالة',
+    'case_number' => 'رقم الحالة',
     'case_source' => 'المصدر',
     'closing_note' => 'ملاحظة الإغلاق',
     'collected_on' => 'تاريخ الجمع',

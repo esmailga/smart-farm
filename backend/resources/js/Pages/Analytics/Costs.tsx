@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import AnalyticsPage, { Card, DataTable, Empty, Stat, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
 import { Columns, HBars } from '../../Components/analytics/charts';
-import { SelectField } from '../../Components/ui';
+import { buttonClass, SelectField } from '../../Components/ui';
 import { formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
 
@@ -40,7 +40,7 @@ export default function CostsPage(props: AnalyticsProps<Data>) {
     const money = (value: number | null, digits = 0) => (value === null ? t('common.none') : `\u2066${number(value, digits)}\u2069 ${data?.currency ?? ''}`);
     const go = (query: Record<string, string>) => router.get(window.location.pathname, { period: data?.period_id ?? '', crop: data?.crop_id ?? '', ...query }, { preserveScroll: true });
     const record = props.urls.costs && (
-        <a href={props.urls.costs} className="inline-flex items-center justify-center rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
+        <a href={props.urls.costs} className={buttonClass('primary')}>
             {t('analytics.costs.record')}
         </a>
     );

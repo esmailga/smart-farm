@@ -7,25 +7,23 @@
     @php($spread = $this->getSpread())
     @php($chosen = $data['conditions'] ?? [])
     @php($singleFarm = filled($data['farm_id'] ?? null))
-    @php($stat = 'border: 1px solid var(--gray-200); border-radius: .75rem; padding: 1rem; background: white;')
     @php($muted = 'color: var(--gray-500); font-size: .875rem;')
-    @php($cell = 'padding: .5rem .75rem; text-align: start; border-bottom: 1px solid var(--gray-100);')
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem;">
+    <div class="sf-tiles">
         @foreach ([
             [__('web.health_reports.cases'), $summary['total']],
             [__('web.health_reports.still_open'), $summary['open']],
             [__('web.health_reports.plants_affected'), $summary['plants']],
             [__('web.health_reports.days_to_close'), $summary['days_to_close'] ?? '—'],
         ] as [$label, $value])
-            <div style="{{ $stat }}">
+            <div class="sf-tile">
                 <div style="{{ $muted }}">{{ $label }}</div>
                 <div style="font-size: 1.75rem; font-weight: 600;">{{ $value }}</div>
             </div>
         @endforeach
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.5rem;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem;">
         <x-filament::section :heading="__('web.health_reports.by_severity')">
             @php($max = max(1, collect($summary['by_severity'])->max('count')))
             @foreach ($summary['by_severity'] as $row)
@@ -59,27 +57,27 @@
         @if (empty($summary['by_condition']))
             <p style="{{ $muted }}">{{ __('web.health_reports.no_cases') }}</p>
         @else
-            <table style="width: 100%; font-size: .875rem; border-collapse: collapse;">
+            <table class="sf-table">
                 <thead>
-                    <tr style="color: var(--gray-500);">
-                        <th style="{{ $cell }}">{{ __('web.health_reports.condition') }}</th>
-                        <th style="{{ $cell }}">{{ __('web.health_reports.cases') }}</th>
-                        <th style="{{ $cell }}">{{ __('web.health_reports.still_open') }}</th>
-                        <th style="{{ $cell }}">{{ __('web.health_reports.plants_affected') }}</th>
+                    <tr>
+                        <th>{{ __('web.health_reports.condition') }}</th>
+                        <th>{{ __('web.health_reports.cases') }}</th>
+                        <th>{{ __('web.health_reports.still_open') }}</th>
+                        <th>{{ __('web.health_reports.plants_affected') }}</th>
                         @if ($singleFarm && $limit !== 0)
-                            <th style="{{ $cell }}">{{ __('web.health_reports.spread') }}</th>
+                            <th>{{ __('web.health_reports.spread') }}</th>
                         @endif
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($summary['by_condition'] as $row)
                         <tr>
-                            <td style="{{ $cell }} font-weight: 500;">{{ $row['name'] }}</td>
-                            <td style="{{ $cell }}">{{ $row['cases'] }}</td>
-                            <td style="{{ $cell }}">{{ $row['open'] }}</td>
-                            <td style="{{ $cell }}">{{ $row['plants'] }}</td>
+                            <td data-label="{{ __('web.health_reports.condition') }}" style="font-weight: 500;">{{ $row['name'] }}</td>
+                            <td data-label="{{ __('web.health_reports.cases') }}">{{ $row['cases'] }}</td>
+                            <td data-label="{{ __('web.health_reports.still_open') }}">{{ $row['open'] }}</td>
+                            <td data-label="{{ __('web.health_reports.plants_affected') }}">{{ $row['plants'] }}</td>
                             @if ($singleFarm && $limit !== 0)
-                                <td style="{{ $cell }}">
+                                <td data-label="{{ __('web.health_reports.spread') }}">
                                     <x-filament::button size="xs" :color="in_array($row['id'], $chosen, true) ? 'primary' : 'gray'"
                                         :outlined="! in_array($row['id'], $chosen, true)"
                                         wire:click="toggleCondition('{{ $row['id'] }}')">
@@ -99,14 +97,14 @@
     @endif
 
     <x-filament::section :heading="__('web.health_reports.compliance')" :description="__('web.health_reports.compliance_help')">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+        <div class="sf-tiles" style="margin-bottom: 1rem;">
             @foreach ([
                 [__('web.health_reports.harvest_blocked_now'), $compliance['harvest_blocks']],
                 [__('web.health_reports.no_entry_now'), $compliance['no_entry']],
                 [__('web.health_reports.treatments_done'), $compliance['applications']],
                 [__('web.health_reports.treatments_late'), $compliance['late_applications']],
             ] as [$label, $value])
-                <div style="{{ $stat }}">
+                <div class="sf-tile">
                     <div style="{{ $muted }}">{{ $label }}</div>
                     <div style="font-size: 1.5rem; font-weight: 600;">{{ $value }}</div>
                 </div>
@@ -116,24 +114,24 @@
         @if (empty($compliance['phi_overrides']))
             <p style="{{ $muted }}">{{ __('web.health_reports.no_phi_overrides') }}</p>
         @else
-            <table style="width: 100%; font-size: .875rem; border-collapse: collapse;">
+            <table class="sf-table">
                 <thead>
-                    <tr style="color: var(--gray-500);">
-                        <th style="{{ $cell }}">{{ __('fields.date') }}</th>
-                        <th style="{{ $cell }}">{{ __('fields.farm') }}</th>
-                        <th style="{{ $cell }}">{{ __('web.health_reports.place') }}</th>
-                        <th style="{{ $cell }}">{{ __('web.health_reports.approved_by') }}</th>
-                        <th style="{{ $cell }}">{{ __('web.health_reports.reason') }}</th>
+                    <tr>
+                        <th>{{ __('fields.date') }}</th>
+                        <th>{{ __('fields.farm') }}</th>
+                        <th>{{ __('web.health_reports.place') }}</th>
+                        <th>{{ __('web.health_reports.approved_by') }}</th>
+                        <th>{{ __('web.health_reports.reason') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($compliance['phi_overrides'] as $row)
                         <tr>
-                            <td style="{{ $cell }}">{{ $row['date'] }}</td>
-                            <td style="{{ $cell }}">{{ $row['farm'] }}</td>
-                            <td style="{{ $cell }}">{{ $row['place'] ?? '—' }}</td>
-                            <td style="{{ $cell }}">{{ $row['by'] }}</td>
-                            <td style="{{ $cell }}">{{ $row['reason'] }}</td>
+                            <td data-label="{{ __('fields.date') }}">{{ $row['date'] }}</td>
+                            <td data-label="{{ __('fields.farm') }}">{{ $row['farm'] }}</td>
+                            <td data-label="{{ __('web.health_reports.place') }}">{{ $row['place'] ?? '—' }}</td>
+                            <td data-label="{{ __('web.health_reports.approved_by') }}">{{ $row['by'] }}</td>
+                            <td data-label="{{ __('web.health_reports.reason') }}">{{ $row['reason'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>

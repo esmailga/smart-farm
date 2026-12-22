@@ -57,12 +57,12 @@ export default function SelectionBar({ ids, units, statuses, crops, canEdit, onH
             <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{t('selection.count', { count })}</span>
                 {labelsHref && (
-                    <a href={labelsHref} className="rounded-md border border-stone-300 px-3 py-1.5 hover:bg-stone-50">
+                    <a href={labelsHref} className="rounded-md border border-stone-300 sf-tap px-3 py-1.5 hover:bg-stone-50">
                         {t('selection.print_labels')}
                     </a>
                 )}
                 {reportHref && (
-                    <a href={reportHref} className="rounded-md border border-red-300 px-3 py-1.5 text-red-700 hover:bg-red-50">
+                    <a href={reportHref} className="rounded-md border border-red-300 sf-tap px-3 py-1.5 text-red-700 hover:bg-red-50">
                         {t('cases.report_problem')}
                     </a>
                 )}

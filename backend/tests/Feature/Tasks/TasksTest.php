@@ -21,6 +21,7 @@ use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\FertilizationPlanResource\Pages\ListFertilizationPlans;
 use App\Filament\Org\Resources\TaskResource\Pages\CreateTask;
+use App\Filament\Org\Resources\TaskResource\Pages\EditTask;
 use App\Filament\Org\Resources\TaskResource\Pages\ListTasks;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -164,5 +165,54 @@ class TasksTest extends TestCase
         $this->actingAs($this->ali)->postJson("/farms/{$this->farm->id}/tasks/{$task->id}/complete", ['fertilizer_application_id' => $application])->assertOk();
         $this->assertSame(TaskStatus::Done, $task->refresh()->status);
         $this->assertSame($application, $task->assignees()->value('fertilizer_application_id'));
+    }
+
+    #[Test]
+    public function a_task_the_system_wrote_reads_in_each_language_until_someone_rewrites_it(): void
+    {
+        tenancy()->initialize($this->organization);
+        $task = app(TaskBoard::class)->create($this->farm, $this->organization->id, [
+            'text' => fn (): array => ['title' => __('messages.task_watering_title', ['area' => 'A1']), 'description' => __('fields.whole_farm')],
+        ], [], null);
+
+        $title = fn (string $locale) => $this->app->setLocale($locale) ?? $task->fresh()->title;
+        $this->assertSame('ري A1', $title('ar'));
+        $this->assertSame('Water A1', $title('en'));
+        $this->assertSame('ري A1', $task->getRawOriginal('title'));
+        $this->assertSame('Water A1', $task->fresh()->toArray()['title'], 'forms are filled from the array');
+
+        $this->enterPanel($this->supervisor);
+        Livewire::test(EditTask::class, ['record' => $task->id])->assertOk()->assertFormSet(['title' => $title(app()->getLocale())]);
+
+        // Saving the form without changing the words keeps both languages.
+        $task->fresh()->update(['title' => 'Water A1', 'due_on' => '2026-09-01']);
+        $this->assertSame('ري A1', $title('ar'));
+
+        $this->app->setLocale('en');
+        $task->fresh()->update(['title' => 'Water A1 twice']);
+        $this->assertSame('Water A1 twice', $title('ar'));
+        $this->assertSame('Water A1 twice', $title('en'));
+        $this->assertSame(__('fields.whole_farm', locale: 'ar'), $this->app->setLocale('ar') ?? $task->fresh()->description);
+    }
+
+    #[Test]
+    public function the_first_page_lists_a_workers_own_tasks_and_a_managers_due_ones(): void
+    {
+        tenancy()->initialize($this->organization);
+        $board = app(TaskBoard::class);
+        $mine = $board->create($this->farm, $this->organization->id, ['title' => 'تقليم', 'due_on' => now()->addDays(5)->toDateString()], [$this->ali->id], null);
+        $late = $board->create($this->farm, $this->organization->id, ['title' => 'تنظيف', 'due_on' => now()->subDays(3)->toDateString()], [$this->saleh->id], null);
+        tenancy()->end();
+
+        $this->actingAs($this->ali)->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('tasks', 1)->where('tasks.0.id', $mine->id)->where('tasks.0.farm', $this->farm->name)
+            ->where('tasks.0.map_url', route('farms.map', $this->farm).'?task='.$mine->id)
+            ->where('farms.0.links.0.key', 'map'));
+        $this->assertFalse(tenancy()->initialized);
+        // Those who manage tasks also see other people's once they are due.
+        $this->actingAs($this->supervisor)->get('/dashboard')
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('tasks', 1)->where('tasks.0.id', $late->id));
+        $this->actingAs($this->memberOf($this->organization, Role::Worker))->get('/dashboard')
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('tasks', 0)->has('farms', 0));
     }
 }

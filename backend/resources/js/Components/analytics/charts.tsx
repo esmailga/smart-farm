@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 
 /** Colours of the charts: with a fertilizer (or the only series), without it, and below or above the average. */
-export const INK = { main: '#15803d', other: '#a8a29e', grid: '#e7e5e4', text: '#57534e', low: '#b45309', high: '#15803d', sick: '#dc2626', risk: '#d97706' };
+export const INK = { main: '#1d4ed8', other: '#a8a29e', grid: '#e7e5e4', text: '#57534e', low: '#b45309', high: '#15803d', sick: '#dc2626', risk: '#d97706' };
 
 interface Tip {
     x: number;

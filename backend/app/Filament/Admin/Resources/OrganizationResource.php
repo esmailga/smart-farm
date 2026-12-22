@@ -51,7 +51,7 @@ class OrganizationResource extends Resource
             Select::make('default_locale')->label(__('fields.default_locale'))
                 ->options(array_map(fn ($l) => $l['name'], Locales::SUPPORTED))->default('ar')->required(),
             Select::make('currency')->label(__('fields.currency'))
-                ->options(['YER' => 'YER', 'USD' => 'USD', 'SAR' => 'SAR'])->default('YER')->required(),
+                ->options(fn () => __('billing.currencies'))->default('YER')->required(),
             TextInput::make('phone')->label(__('fields.phone'))->tel()->maxLength(32),
             TextInput::make('email')->label(__('fields.email'))->email()->maxLength(255),
             Textarea::make('address')->label(__('fields.address'))->columnSpanFull(),
