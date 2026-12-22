@@ -14,6 +14,7 @@ use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Irrigation\Models\IrrigationAsset;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -141,11 +142,7 @@ class LabTests
             return [];
         }
         $latest = [];
-        LabTest::query()->withoutGlobalScopes()->whereNull('deleted_at')
-            ->where('farm_id', $test->farm_id)->where('kind', $test->kind)->whereKeyNot($test->id)
-            ->where('land_unit_id', $test->land_unit_id)->where('irrigation_asset_id', $test->irrigation_asset_id)
-            ->where('depth_from_cm', $test->depth_from_cm)->where('depth_to_cm', $test->depth_to_cm)
-            ->when($test->kind === AnalysisKind::Leaf, fn ($q) => $q->where('crop_id', $test->crop_id))
+        $this->samePlace($test)->whereKeyNot($test->id)
             ->whereDate('sampled_on', '<', $test->sampled_on)
             ->with('results')->orderByDesc('sampled_on')->orderByDesc('created_at')->limit(20)->get()
             ->each(function (LabTest $old) use (&$latest): void {
@@ -155,6 +152,57 @@ class LabTests
             });
 
         return $latest;
+    }
+
+    /**
+     * Every number over time, oldest first, for measurements with at least two that can be
+     * compared: same place, depth and method.
+     *
+     * @return array<string, array{measurement: Measurement, low_below: float|null, high_above: float|null, points: list<array{date: string, value: float}>}>
+     */
+    public function history(LabTest $test): array
+    {
+        if ($test->sampled_on === null) {
+            return [];
+        }
+        $tests = $this->samePlace($test)->whereNotNull('sampled_on')->with('results')->orderBy('sampled_on')->orderBy('created_at')->get();
+        $history = [];
+        foreach (Measurement::for($test->kind) as $measurement) {
+            /** @var LabTestResult|null $own */
+            $own = $test->results->firstWhere('measurement', $measurement);
+            if ($own === null) {
+                continue;
+            }
+            $points = [];
+            foreach ($tests as $one) {
+                $result = $one->results->first(fn (LabTestResult $r) => $r->measurement === $measurement && $r->method === $own->method);
+                if ($result !== null) {
+                    $points[] = ['date' => (string) $one->sampled_on?->toDateString(), 'value' => (float) $result->value];
+                }
+            }
+            if (count($points) < 2) {
+                continue;
+            }
+            $range = $this->ranges->forResult($test, $own);
+            $history[$measurement->value] = [
+                'measurement' => $measurement,
+                'low_below' => $range?->low_below !== null ? (float) $range->low_below : null,
+                'high_above' => $range?->high_above !== null ? (float) $range->high_above : null,
+                'points' => $points,
+            ];
+        }
+
+        return $history;
+    }
+
+    /** @return Builder<LabTest> tests of the same place and depth, this one included */
+    private function samePlace(LabTest $test): Builder
+    {
+        return LabTest::query()->withoutGlobalScopes()->whereNull('deleted_at')
+            ->where('farm_id', $test->farm_id)->where('kind', $test->kind)
+            ->where('land_unit_id', $test->land_unit_id)->where('irrigation_asset_id', $test->irrigation_asset_id)
+            ->where('depth_from_cm', $test->depth_from_cm)->where('depth_to_cm', $test->depth_to_cm)
+            ->when($test->kind === AnalysisKind::Leaf, fn ($q) => $q->where('crop_id', $test->crop_id));
     }
 
     /**

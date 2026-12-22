@@ -10,6 +10,7 @@ import TaskList from '../../Components/map/TaskList';
 import HarvestDialog from '../../Components/map/HarvestDialog';
 import FruitCountDialog from '../../Components/map/FruitCountDialog';
 import DesuckerDialog from '../../Components/plant/DesuckerDialog';
+import TestLayerPanel from '../../Components/map/TestLayerPanel';
 import HealthLayerPanel from '../../Components/map/HealthLayerPanel';
 import ImageryLayerPanel from '../../Components/imagery/ImageryLayerPanel';
 import type { ImageryLayer, VegetationIndex } from '../../Components/imagery/types';
@@ -29,7 +30,7 @@ import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
 import { smoothCorners } from '../../lib/smooth';
-import type { Bounds, CropSelection, Geometry, HealthLayer, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, MapTask, Plant, PlantFeatureProperties, TreeNode } from '../../types/farm';
+import type { Bounds, CropSelection, Geometry, HealthLayer, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, MapTask, Plant, PlantFeatureProperties, TestLayer, TreeNode } from '../../types/farm';
 
 interface Props {
     farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null };
@@ -42,7 +43,7 @@ interface Props {
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
     can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean; stems: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'outline' | 'outline_import', string> & { harvests_page: string | null; weather: string | null; warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'outline' | 'outline_import', string> & { harvests_page: string | null; weather: string | null; warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null; tests_layer: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -239,7 +240,49 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         return scene?.overlays[imageryIndex] ?? null;
     }, [imageryOn, imagery, imageryIndex, imagerySceneId]);
 
+    // Soil and leaf tests layer: areas coloured by the latest number of one measurement.
+    const [testsOn, setTestsOn] = useState(false);
+    const [tests, setTests] = useState<TestLayer | null>(null);
+    const [testsLoading, setTestsLoading] = useState(false);
+    const [testsKey, setTestsKey] = useState<string | null>(null);
+    useEffect(() => {
+        if (!testsOn || tests || !urls.tests_layer) return;
+        let current = true;
+        setTestsLoading(true);
+        http.get<TestLayer>(urls.tests_layer)
+            .then((layer) => current && setTests(layer))
+            .catch(() => current && setNotice({ tone: 'error', text: t('common.error') }))
+            .finally(() => current && setTestsLoading(false));
+        return () => {
+            current = false;
+        };
+    }, [testsOn, tests, urls.tests_layer, t]);
+    const measurement = tests?.measurements.find((m) => m.key === testsKey) ?? tests?.measurements[0] ?? null;
+
     const mapFeatures = useMemo<MapFeatures | null>(() => {
+        if (features && testsOn && tests) {
+            const readings = new Map(measurement?.areas.map((a) => [a.id, a]));
+            const none = tests.levels.find((l) => l.value === 'none')?.color ?? '#a8a29e';
+            return {
+                ...features,
+                land_units: {
+                    ...features.land_units,
+                    features: features.land_units.features.map((f) => {
+                        const reading = readings.get(f.properties.id);
+                        return {
+                            ...f,
+                            properties: {
+                                ...f.properties,
+                                color: reading?.color ?? none,
+                                // An area inside another one is drawn over it: its own number covers the outer colour, a borrowed one adds none.
+                                fill_opacity: !reading ? 0.1 : !f.properties.parent_id ? 0.5 : reading.own ? 0.75 : 0.05,
+                                map_label: reading?.own ? `\u2068${f.properties.name}\u2069 · ${reading.value}` : f.properties.name,
+                            },
+                        };
+                    }),
+                },
+            };
+        }
         if (!features || !healthOn || !health) return features;
         const rank = Object.fromEntries(health.severities.map((s, i) => [s.value, i]));
         const plantColor = new Map<string, { color: string; rank: number }>();
@@ -261,7 +304,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                 features: features.plants.features.map((f) => ({ ...f, properties: { ...f.properties, color: plantColor.get(f.properties.id)?.color ?? '#d6d3d1' } })),
             },
         };
-    }, [features, healthOn, health, hiddenConditions]);
+    }, [features, healthOn, health, hiddenConditions, testsOn, tests, measurement]);
 
     useEffect(() => {
         if (!notice) return;
@@ -1032,6 +1075,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             onClick={() => {
                                 setImageryOn((on) => !on);
                                 setHealthOn(false);
+                                setTestsOn(false);
                             }}
                             className={`absolute ${can.cases ? 'bottom-[4.5rem]' : 'bottom-8'} end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${imageryOn ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
                         >
@@ -1059,6 +1103,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             onClick={() => {
                                 setHealthOn((on) => !on);
                                 setImageryOn(false);
+                                setTestsOn(false);
                             }}
                             className={`absolute bottom-8 end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${healthOn ? 'border-red-700 bg-red-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
                         >
@@ -1076,6 +1121,25 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             onToggle={(id) => setHiddenConditions((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))}
                             onClose={() => setHealthOn(false)}
                         />
+                    )}
+
+                    {urls.tests_layer && (
+                        <button
+                            type="button"
+                            aria-pressed={testsOn}
+                            onClick={() => {
+                                setTestsOn((on) => !on);
+                                setHealthOn(false);
+                                setImageryOn(false);
+                            }}
+                            className={`absolute ${['bottom-8', 'bottom-[4.5rem]', 'bottom-28'][Number(can.cases) + Number(!!urls.imagery_layer)]} end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${testsOn ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
+                        >
+                            {t('map.tests.button')}
+                        </button>
+                    )}
+
+                    {testsOn && task.kind === 'browse' && (
+                        <TestLayerPanel layer={tests} loading={testsLoading} measurement={measurement} onMeasurement={setTestsKey} onClose={() => setTestsOn(false)} />
                     )}
 
                     {selectedIds.length > 0 && (
