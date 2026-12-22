@@ -37,7 +37,6 @@ interface Props {
     config: MapConfig;
     initialBounds: Bounds | null;
     features: MapFeatures | null;
-    basemap: 'satellite' | 'streets';
     drawMode: DrawMode;
     /** Shape loaded for editing when drawMode is "edit". */
     editGeometry: Geometry | null;
@@ -85,19 +84,17 @@ export default function FarmMap(props: Props) {
 
     useEffect(() => {
         if (!container.current) return;
-        const { config, initialBounds, basemap, dir } = latest.current;
+        const { config, initialBounds, dir } = latest.current;
 
         const map = new maplibregl.Map({
             container: container.current,
             style: {
                 version: 8,
                 sources: {
-                    satellite: { type: 'raster', tiles: [config.basemaps.satellite.tiles], tileSize: 256, maxzoom: config.basemaps.satellite.max_zoom, attribution: config.basemaps.satellite.attribution },
-                    streets: { type: 'raster', tiles: [config.basemaps.streets.tiles], tileSize: 256, maxzoom: config.basemaps.streets.max_zoom, attribution: config.basemaps.streets.attribution },
+                    satellite: { type: 'raster', tiles: [config.basemap.tiles], tileSize: 256, maxzoom: config.basemap.max_zoom, attribution: config.basemap.attribution },
                 },
                 layers: [
-                    { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: basemap === 'satellite' ? 'visible' : 'none' } },
-                    { id: 'streets', type: 'raster', source: 'streets', layout: { visibility: basemap === 'streets' ? 'visible' : 'none' } },
+                    { id: 'satellite', type: 'raster', source: 'satellite' },
                 ],
             },
             center: config.default_center,
@@ -433,14 +430,6 @@ export default function FarmMap(props: Props) {
                 return new maplibregl.Marker({ element }).setLngLat(feature.properties.label_point as [number, number]).addTo(map);
             });
     }, [ready, props.features]);
-
-    // Basemap
-    useEffect(() => {
-        const map = mapRef.current;
-        if (!ready || !map) return;
-        map.setLayoutProperty('satellite', 'visibility', props.basemap === 'satellite' ? 'visible' : 'none');
-        map.setLayoutProperty('streets', 'visibility', props.basemap === 'streets' ? 'visible' : 'none');
-    }, [ready, props.basemap]);
 
     // Drawing mode and the shape being edited
     useEffect(() => {

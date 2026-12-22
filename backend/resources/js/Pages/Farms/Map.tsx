@@ -112,7 +112,6 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const { t, locale, dir } = useTranslation();
     const [features, setFeatures] = useState<MapFeatures | null>(null);
     const [loadError, setLoadError] = useState(false);
-    const [basemap, setBasemap] = useState(map.default_basemap);
     const [task, setTask] = useState<Task>({ kind: 'browse' });
     const [focus, setFocus] = useState<MapFocus | null>(null);
     const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
@@ -957,7 +956,6 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         config={map}
                         initialBounds={bounds}
                         features={mapFeatures}
-                        basemap={basemap}
                         drawMode={drawMode}
                         editGeometry={editGeometry}
                         highlightUnitId={selectedUnitId}
@@ -1035,7 +1033,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                 setImageryOn((on) => !on);
                                 setHealthOn(false);
                             }}
-                            className={`absolute ${can.cases ? 'bottom-[7.5rem]' : 'bottom-20'} end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${imageryOn ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
+                            className={`absolute ${can.cases ? 'bottom-[4.5rem]' : 'bottom-8'} end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${imageryOn ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
                         >
                             {t('imagery.button')}
                         </button>
@@ -1062,7 +1060,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                 setHealthOn((on) => !on);
                                 setImageryOn(false);
                             }}
-                            className={`absolute bottom-20 end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${healthOn ? 'border-red-700 bg-red-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
+                            className={`absolute bottom-8 end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${healthOn ? 'border-red-700 bg-red-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
                         >
                             {t('map.health.button')}
                         </button>
@@ -1079,21 +1077,6 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             onClose={() => setHealthOn(false)}
                         />
                     )}
-
-                    <div className="absolute bottom-8 end-3 z-10 flex overflow-hidden rounded-md border border-stone-300 bg-white text-sm shadow" role="radiogroup" aria-label={t('map.basemap')}>
-                        {(['satellite', 'streets'] as const).map((option) => (
-                            <button
-                                key={option}
-                                type="button"
-                                role="radio"
-                                aria-checked={basemap === option}
-                                onClick={() => setBasemap(option)}
-                                className={`px-3 py-1.5 ${basemap === option ? 'bg-green-700 text-white' : 'hover:bg-stone-50'}`}
-                            >
-                                {option === 'satellite' ? t('map.satellite') : t('map.streets')}
-                            </button>
-                        ))}
-                    </div>
 
                     {selectedIds.length > 0 && (
                         <SelectionBar

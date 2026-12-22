@@ -150,8 +150,7 @@ export interface Basemap {
 }
 
 export interface MapConfig {
-    basemaps: Record<'satellite' | 'streets', Basemap>;
-    default_basemap: 'satellite' | 'streets';
+    basemap: Basemap;
     default_center: [number, number];
     default_zoom: number;
 }
