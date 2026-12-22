@@ -68,6 +68,7 @@ class LabTests
             }
             if ($changed && $test->reviewed_at !== null) {
                 $test->changed_after_review_at = now();
+                app(AmountSuggestions::class)->clear($test); // they came from the old numbers
             }
             $test->save();
             $arrived = ! $hadResults && $test->results()->exists();
@@ -88,8 +89,11 @@ class LabTests
         if (! $test->results()->exists()) {
             throw ValidationException::withMessages(['advice' => __('messages.lab_test_no_results')]);
         }
-        $test->update(['advice' => $advice, 'reviewed_by' => $user->id, 'reviewed_at' => now(), 'changed_after_review_at' => null]);
-        app(SampleRequests::class)->reviewed($test, $user);
+        DB::transaction(function () use ($test, $user, $advice): void {
+            $test->update(['advice' => $advice, 'reviewed_by' => $user->id, 'reviewed_at' => now(), 'changed_after_review_at' => null]);
+            app(AmountSuggestions::class)->refresh($test);
+            app(SampleRequests::class)->reviewed($test, $user);
+        });
     }
 
     /**

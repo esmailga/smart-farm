@@ -10,8 +10,8 @@ use App\Domains\Weather\Support\CropWeatherDefaults;
 use Illuminate\Database\Seeder;
 
 /**
- * Fertilizer and watering plans for the catalogue's crops, for the platform admin to check
- * and then offer to clients: they are not offered until someone switches them on.
+ * Fertilizer and watering plans for the catalogue's crops, offered to clients from the start.
+ * Their notes say that an agronomist should check them; an admin can switch any of them off.
  *
  * Amounts come from published guides, mostly from other countries: no rates for Yemen were
  * found. Each plan names its sources in its notes. Qat has no fertilizer plan, because no
@@ -93,7 +93,7 @@ class PlanBlueprintSeeder extends Seeder
         $plan = PlanBlueprint::query()->create([
             'kind' => $kind, 'crop_id' => $crop->id, 'name' => ['en' => $name[0], 'ar' => $name[1]],
             'notes' => ['en' => self::CHECK['en']."\n".$notes['en'], 'ar' => self::CHECK['ar']."\n".$notes['ar']],
-            'is_active' => false,
+            'is_active' => true,
         ]);
         foreach ($lines as $sort => $line) {
             $stage = $line['stage'] ?? null;

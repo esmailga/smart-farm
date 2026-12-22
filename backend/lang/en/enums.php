@@ -580,4 +580,18 @@ return [
         'boron' => 'Boron (B)',
     ],
     'test_unit' => ['ds_m' => 'dS/m', 'percent' => '%', 'mg_kg' => 'mg/kg (ppm)', 'mg_l' => 'mg/L (ppm)'],
+    'nutrient' => [
+        'n_pct' => 'Nitrogen (N)',
+        'p_pct' => 'Phosphorus (P)',
+        'k_pct' => 'Potassium (K)',
+        'ca_pct' => 'Calcium (Ca)',
+        'mg_pct' => 'Magnesium (Mg)',
+        's_pct' => 'Sulfur (S)',
+        'fe_pct' => 'Iron (Fe)',
+        'zn_pct' => 'Zinc (Zn)',
+        'mn_pct' => 'Manganese (Mn)',
+        'cu_pct' => 'Copper (Cu)',
+        'b_pct' => 'Boron (B)',
+    ],
+    'suggestion_status' => ['pending' => 'Waiting', 'accepted' => 'Accepted', 'left' => 'Left as it was'],
 ];

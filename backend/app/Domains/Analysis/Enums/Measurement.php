@@ -2,6 +2,7 @@
 
 namespace App\Domains\Analysis\Enums;
 
+use App\Domains\Inventory\Models\InventoryItem;
 use App\Support\Concerns\TranslatableEnum;
 use Filament\Support\Contracts\HasLabel;
 
@@ -105,6 +106,12 @@ enum Measurement: string implements HasLabel
             self::Iron, self::Zinc, self::Manganese, self::Copper => [LabMethod::Dtpa, LabMethod::Mehlich3],
             default => [],
         };
+    }
+
+    /** Whether a fertilizer can add it, so a test can change a fertilizer amount. */
+    public function isNutrient(): bool
+    {
+        return in_array($this, array_merge(...array_values(InventoryItem::NUTRIENTS)), true);
     }
 
     private function isMicronutrient(): bool

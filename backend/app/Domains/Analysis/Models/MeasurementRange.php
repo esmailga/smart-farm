@@ -23,13 +23,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property LabMethod|null $method
  * @property string|null $low_below
  * @property string|null $high_above
+ * @property string|null $raise_percent how much more fertilizer to suggest when low
+ * @property string|null $reduce_percent how much less when high
  * @property string|null $notes
  */
 class MeasurementRange extends Model
 {
     use HasUuids, LogsAllActivity;
 
-    protected $fillable = ['kind', 'measurement', 'crop_id', 'method', 'low_below', 'high_above', 'notes'];
+    protected $fillable = ['kind', 'measurement', 'crop_id', 'method', 'low_below', 'high_above', 'raise_percent', 'reduce_percent', 'notes'];
 
     protected function casts(): array
     {
@@ -39,6 +41,8 @@ class MeasurementRange extends Model
             'method' => LabMethod::class,
             'low_below' => 'decimal:4',
             'high_above' => 'decimal:4',
+            'raise_percent' => 'decimal:2',
+            'reduce_percent' => 'decimal:2',
         ];
     }
 

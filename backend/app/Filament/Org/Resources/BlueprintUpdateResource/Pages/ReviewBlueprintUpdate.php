@@ -2,11 +2,14 @@
 
 namespace App\Filament\Org\Resources\BlueprintUpdateResource\Pages;
 
+use App\Domains\Analysis\Models\LabTest;
+use App\Domains\Analysis\Services\AmountSuggestions;
 use App\Domains\Blueprints\Enums\BlueprintKind;
 use App\Domains\Blueprints\Models\BlueprintLink;
 use App\Domains\Blueprints\Services\BlueprintNames;
 use App\Domains\Blueprints\Services\BlueprintUpdates;
 use App\Domains\Blueprints\Services\Change;
+use App\Domains\Fertilization\Models\FertilizationPlanLine;
 use App\Filament\Org\Resources\BlueprintUpdateResource;
 use App\Filament\Org\Resources\CropCalendarResource;
 use App\Filament\Org\Resources\CropResource;
@@ -97,11 +100,14 @@ class ReviewBlueprintUpdate extends Page
 
     public function form(Schema $schema): Schema
     {
+        $fromTests = $this->changedByTests();
+
         return $schema->statePath('data')->components(array_map(fn (Change $change) => Section::make($change->label)
             ->columns(3)->key($change->id)->schema([
                 TextEntry::make('before_'.$change->id)->label(__('fields.blueprint_before'))->state($this->lines($change->before))->listWithLineBreaks()->placeholder(__('blueprints.not_there')),
                 TextEntry::make('now_'.$change->id)->label(__('fields.blueprint_now'))->state($this->lines($change->now))->listWithLineBreaks()->placeholder(__('blueprints.taken_out'))->weight('medium'),
                 TextEntry::make('yours_'.$change->id)->label(__('fields.your_version'))->state($this->lines($change->yours))->listWithLineBreaks()->placeholder(__('blueprints.not_there')),
+                TextEntry::make('test_'.$change->id)->hiddenLabel()->color('warning')->columnSpanFull()->state($fromTests[$change->id] ?? null)->visible(isset($fromTests[$change->id])),
                 ToggleButtons::make('decisions.'.$change->id)->hiddenLabel()->inline()->columnSpanFull()
                     ->options([BlueprintUpdates::TAKE => __('blueprints.take'), BlueprintUpdates::LEAVE => __('blueprints.leave')])
                     ->colors([BlueprintUpdates::TAKE => 'success', BlueprintUpdates::LEAVE => 'gray'])
@@ -142,6 +148,19 @@ class ReviewBlueprintUpdate extends Page
         $this->redirect($result['waiting'] > 0
             ? BlueprintUpdateResource::getUrl('review', ['record' => $this->link()])
             : BlueprintUpdateResource::getUrl('index'));
+    }
+
+    /** @return array<string, string> change id => note, for lines whose amount was accepted from a soil or leaf test */
+    private function changedByTests(): array
+    {
+        if ($this->link()->kind !== BlueprintKind::Fertilization) {
+            return [];
+        }
+        $lines = FertilizationPlanLine::query()->where('fertilization_plan_id', $this->link()->subject_id)->whereNotNull('blueprint_line_id')->pluck('blueprint_line_id', 'id');
+
+        return collect(app(AmountSuggestions::class)->acceptedIn($lines->keys()->all()))->mapWithKeys(fn (LabTest $test, string $line) => [
+            md5('line:'.$lines[$line]) => __('messages.amount_from_test', ['place' => "\u{2068}{$test->place()}\u{2069}", 'date' => $test->sampled_on?->translatedFormat('j F Y') ?? '']),
+        ])->all();
     }
 
     private function chooseAll(string $decision): void

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Inventory;
 
 use App\Domains\Access\Enums\Role;
+use App\Domains\Analysis\Enums\Measurement;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Catalogue\Models\CropVariety;
 use App\Domains\Farms\Models\Farm;
@@ -17,6 +18,7 @@ use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Inventory\Services\InventoryLedger;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\HarvestGradeResource\Pages\ListHarvestGrades;
+use App\Filament\Org\Resources\InventoryItemResource\Pages\EditInventoryItem;
 use App\Filament\Org\Resources\StockMovementResource\Pages\CreateStockMovement;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -302,5 +304,31 @@ class InventoryTest extends TestCase
         $this->expectException(ValidationException::class);
         $theirStore = Warehouse::query()->create(['organization_id' => $other->id, 'name' => 'x']);
         $this->ledger()->record($theirStore, $urea, MovementType::Purchase, ['quantity' => 1, 'unit' => 'kg']);
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function a_fertilizer_records_every_nutrient_it_contains(string $locale): void
+    {
+        app()->setLocale($locale);
+        $this->owner->update(['locale' => $locale]);
+        $this->actingAs($this->owner);
+        $this->enterPanel();
+        $item = $this->item(['n_pct' => 46]);
+
+        Livewire::test(EditInventoryItem::class, ['record' => $item->id])
+            ->assertSee(__('sections.fertilizer_contents'))->assertSee(__('fields.zn_pct'))
+            ->fillForm(['zn_pct' => 101])->call('save')->assertHasFormErrors(['zn_pct'])
+            ->fillForm(['zn_pct' => 0.025])->call('save')->assertHasNoFormErrors();
+
+        $item->refresh();
+        $this->assertSame('0.025', $item->zn_pct);
+        $this->assertTrue($item->contains(Measurement::Zinc));
+        $this->assertTrue($item->contains(Measurement::NitrateNitrogen));
+        $this->assertFalse($item->contains(Measurement::Potassium));
+        $this->assertFalse($item->contains(Measurement::Ph));
+
+        $pesticide = $this->item(['type' => ItemType::Pesticide, 'name' => 'مبيد']);
+        Livewire::test(EditInventoryItem::class, ['record' => $pesticide->id])->assertDontSee(__('sections.fertilizer_contents'));
     }
 }

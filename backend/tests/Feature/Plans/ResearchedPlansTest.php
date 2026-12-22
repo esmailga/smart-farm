@@ -58,7 +58,7 @@ class ResearchedPlansTest extends TestCase
     }
 
     #[Test]
-    public function every_crop_gets_plans_that_wait_for_a_check(): void
+    public function every_crop_gets_plans_that_clients_can_start_from(): void
     {
         $this->seed(PlanBlueprintSeeder::class);
         $plans = PlanBlueprint::query()->with(['lines', 'crop'])->get();
@@ -68,7 +68,8 @@ class ResearchedPlansTest extends TestCase
         $this->assertSame(collect($codes)->diff(['qat'])->sort()->values()->all(), $of(BlueprintKind::Fertilization), 'no published rate for qat');
 
         foreach ($plans as $plan) {
-            $this->assertFalse($plan->is_active);
+            $this->assertTrue($plan->is_active);
+            $this->assertStringContainsString('agronomist should check', $plan->getTranslation('notes', 'en', false));
             $this->assertNotEmpty($plan->getTranslation('name', 'ar', false));
             $this->assertNotEmpty($plan->getTranslation('notes', 'en', false));
             $this->assertMatchesRegularExpression('/\p{Arabic}/u', $plan->getTranslation('notes', 'ar', false));
@@ -77,10 +78,10 @@ class ResearchedPlansTest extends TestCase
 
         // A plan an admin changed or removed is left alone.
         $plans->firstWhere('kind', BlueprintKind::Irrigation)->delete();
-        $plans->firstWhere('kind', BlueprintKind::Fertilization)->update(['is_active' => true]);
+        $plans->firstWhere('kind', BlueprintKind::Fertilization)->update(['is_active' => false]);
         $this->seed(PlanBlueprintSeeder::class);
         $this->assertSame($plans->count() - 1, PlanBlueprint::query()->count());
-        $this->assertSame(1, PlanBlueprint::query()->where('is_active', true)->count());
+        $this->assertSame(1, PlanBlueprint::query()->where('is_active', false)->count());
     }
 
     #[Test]
@@ -133,8 +134,8 @@ class ResearchedPlansTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         foreach ([EditFertilizationBlueprint::class => BlueprintKind::Fertilization, EditIrrigationBlueprint::class => BlueprintKind::Irrigation] as $page => $kind) {
             $plan = PlanBlueprint::query()->where('kind', $kind)->where('crop_id', $this->crop('coffee')->id)->firstOrFail();
-            Livewire::test($page, ['record' => $plan->id])->fillForm(['is_active' => true])->call('save')->assertHasNoFormErrors();
-            $this->assertTrue($plan->fresh()->is_active);
+            Livewire::test($page, ['record' => $plan->id])->fillForm(['is_active' => false])->call('save')->assertHasNoFormErrors();
+            $this->assertFalse($plan->fresh()->is_active);
         }
     }
 

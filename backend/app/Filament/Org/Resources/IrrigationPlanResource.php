@@ -2,6 +2,10 @@
 
 namespace App\Filament\Org\Resources;
 
+use App\Domains\Analysis\Models\LabTest;
+use App\Domains\Analysis\Services\SalinityAdvice;
+use App\Domains\Billing\Enums\FeatureCode;
+use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Irrigation\Enums\IrrigationMethod;
@@ -12,6 +16,7 @@ use App\Filament\Concerns\CalendarSchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\IrrigationPlanResource\Pages;
 use App\Models\User;
+use App\Support\Filament\Lines;
 use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -24,6 +29,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -62,6 +68,7 @@ class IrrigationPlanResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
+            static::salinityAdvice(),
             Section::make(__('sections.plan'))->columns(2)->columnSpanFull()->schema([
                 TextInput::make('name')->label(__('fields.name'))->required()->maxLength(255),
                 Select::make('farm_id')->label(__('fields.farm'))->options(fn () => static::manageableFarms())->required()->live()
@@ -105,6 +112,23 @@ class IrrigationPlanResource extends Resource
                     Textarea::make('notes')->label(__('fields.notes'))->rows(2)->maxLength(2000)->columnSpanFull(),
                 ]),
         ]);
+    }
+
+    /** Salt in the latest soil and water tests, with the Engineer or Doctor add-on, for people who see the farm's tests. */
+    public static function salinityAdvice(): Callout
+    {
+        $advice = function (?IrrigationPlan $record): array {
+            $farm = $record?->farm;
+            $entitlements = app(Entitlements::class);
+
+            return $farm !== null && Gate::allows('viewFarm', [LabTest::class, $farm])
+                && ($entitlements->enabled($farm, FeatureCode::AgriEngineer) || $entitlements->enabled($farm, FeatureCode::AgriDoctor))
+                ? app(SalinityAdvice::class)->forPlan($record) : [];
+        };
+
+        return Callout::make(__('sections.salinity_advice'))->warning()->columnSpanFull()->key('salinity_advice')
+            ->visible(fn (?IrrigationPlan $record) => $advice($record) !== [])
+            ->description(fn (?IrrigationPlan $record) => Lines::html($advice($record)));
     }
 
     public static function table(Table $table): Table
