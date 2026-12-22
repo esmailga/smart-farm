@@ -69,11 +69,11 @@ class SuggestedAmounts
         return app(AmountSuggestions::class)->of($test)->all();
     }
 
-    /** Fertilizer, growth stage, place and plan. Names can be in either language, so each keeps its own direction. */
+    /** Fertilizer, when and for which trees, place and plan. Names can be in either language, so each keeps its own direction. */
     private static function title(LabTestSuggestion $s): string
     {
         return implode(' · ', array_map(fn (string $part) => "\u{2068}{$part}\u{2069}", array_filter([
-            $s->line->item?->name, $s->line->stage?->name,
+            $s->line->item?->name, $s->line->schedule(),
             $s->amount === null ? null : ($s->amount->landUnit?->name ?? __('fields.whole_farm')), $s->line->plan?->name,
         ])));
     }

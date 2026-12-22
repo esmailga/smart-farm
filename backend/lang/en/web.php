@@ -71,6 +71,17 @@ return [
         'no_map' => 'The map is turned off for you. You can open:',
     ],
     'map' => [
+        'tests' => [
+            'button' => 'Soil and leaf tests',
+            'title' => 'Soil and leaf tests',
+            'loading' => 'Loading…',
+            'empty' => 'No soil or leaf results on this farm yet.',
+            'measurement' => 'Colour areas by',
+            'unknown' => 'No range set',
+            'none' => 'Not tested',
+            'whole_farm' => 'Whole farm',
+            'help' => 'The latest number of each area. An area that was not tested shows the colour of the area or farm around it.',
+        ],
         'health' => [
             'button' => 'Plant health',
             'title' => 'Plant health',

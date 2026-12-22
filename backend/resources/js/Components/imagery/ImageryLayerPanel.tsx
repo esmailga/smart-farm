@@ -30,7 +30,7 @@ export default function ImageryLayerPanel({ layer, loading, index, sceneId, page
         <div className="absolute start-3 top-3 z-10 w-80 max-w-[calc(100%-1.5rem)] rounded-lg border border-stone-200 bg-white text-sm shadow-md">
             <div className="flex items-center justify-between border-b border-stone-100 px-3 py-2">
                 <h2 className="font-semibold">{t('imagery.layer_title')}</h2>
-                <button type="button" onClick={onClose} className="rounded px-2 text-stone-500 hover:bg-stone-100" aria-label={t('common.close')}>
+                <button type="button" onClick={onClose} className="-my-1 -me-2 flex h-11 w-11 items-center justify-center rounded text-lg text-stone-500 hover:bg-stone-100 md:h-8 md:w-8" aria-label={t('common.close')}>
                     ×
                 </button>
             </div>

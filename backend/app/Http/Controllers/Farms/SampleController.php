@@ -7,11 +7,13 @@ use App\Domains\Analysis\Enums\FieldCheck;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Analysis\Services\SampleRequests;
+use App\Domains\Analysis\Services\TestMap;
 use App\Domains\Farms\Models\Farm;
 use App\Filament\Concerns\CalendarSchema;
 use App\Filament\Org\Resources\LabTestResource;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -64,6 +66,14 @@ class SampleController extends Controller
                 'test' => Gate::allows('view', $test) ? LabTestResource::getUrl('view', ['record' => $test->id, 'tenant' => tenant()], panel: 'org') : null,
             ],
         ]);
+    }
+
+    /** The soil and leaf tests layer of the farm's map. */
+    public function map(Farm $farm, TestMap $layer): JsonResponse
+    {
+        Gate::authorize('viewFarm', [LabTest::class, $farm]);
+
+        return response()->json($layer->layer($farm));
     }
 
     public function store(Request $request, Farm $farm, LabTest $test, SampleRequests $requests): RedirectResponse

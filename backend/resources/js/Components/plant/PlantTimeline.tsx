@@ -263,7 +263,7 @@ export default function PlantTimeline({ entries, canNote, notesUrl, onChange }: 
                             type="button"
                             aria-pressed={filter === key}
                             onClick={() => setFilter(key)}
-                            className={`rounded-full border px-2.5 py-1 text-xs ${filter === key ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'}`}
+                            className={`min-h-11 rounded-full border px-3 py-1 text-sm md:min-h-8 ${filter === key ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'}`}
                         >
                             {key ? t(`history.filters.${key}`) : t('history.filter_all')}
                             <span className="ms-1 opacity-75">{formatNumber(key ? (counts[key] ?? 0) : entries.length, locale)}</span>
@@ -301,7 +301,7 @@ export default function PlantTimeline({ entries, canNote, notesUrl, onChange }: 
                                 </div>
                             )}
                             {entry.type === 'note' && entry.can_delete && (
-                                <button type="button" onClick={() => void remove(entry)} className="mt-1 text-xs text-red-700 hover:underline">
+                                <button type="button" onClick={() => void remove(entry)} className="-ms-2 inline-flex min-h-11 items-center rounded px-2 text-sm font-medium text-red-700 hover:bg-red-50 md:min-h-8">
                                     {t('common.delete')}
                                 </button>
                             )}

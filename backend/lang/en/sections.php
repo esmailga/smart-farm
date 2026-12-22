@@ -28,4 +28,6 @@ return [
     'suggested_amounts' => 'Suggested fertilizer amounts',
     'fertilizer_change' => 'Change to the fertilizer amount',
     'suggestions_waiting' => 'A test suggests new amounts for this plan',
+    'test_history' => 'Change over time',
+    'overdue_tests' => 'Overdue tests',
 ];

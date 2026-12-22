@@ -153,4 +153,14 @@ class LocalizationHttpTest extends TestCase
 
         $this->assertSame('en', $user->fresh()->locale);
     }
+
+    #[Test]
+    public function error_pages_follow_the_persons_language(): void
+    {
+        $user = User::factory()->create(['locale' => 'en']);
+        $this->actingAs($user)->get('/no/such/page')->assertNotFound()->assertSee(trans('errors.404.title', [], 'en'));
+        $user->forceFill(['locale' => 'ar'])->save();
+        $this->actingAs($user->fresh())->get('/no/such/page')->assertNotFound()
+            ->assertSee(trans('errors.404.title', [], 'ar'))->assertSee('dir="rtl"', false)->assertDontSee('Not Found');
+    }
 }

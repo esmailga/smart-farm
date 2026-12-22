@@ -401,7 +401,7 @@ class FruitAndHarvestTest extends TestCase
         $props = $harvests->viewData('page')['props'];
         $this->assertCount(1, $props['plans']);
         $this->assertTrue($props['can']['plan']);
-        $this->assertNotNull($props['urls']['fruit']);
+        $this->assertContains('fruit', array_column($props['farmNav']['links'], 'key'));
         $this->assertSame('Harvests/Yield', $this->get($this->url("harvests/yield?lang={$locale}"))->assertOk()->viewData('page')['component']);
         $this->assertSame('Fruit/Index', $this->get($this->url("fruit?lang={$locale}"))->assertOk()->viewData('page')['component']);
 

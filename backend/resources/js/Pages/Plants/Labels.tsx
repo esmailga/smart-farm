@@ -44,7 +44,7 @@ export default function Labels({ farm, unitName, total, limit, labels }: Props) 
             {labels.length === 0 ? (
                 <p className="mx-auto max-w-[210mm] px-4 text-stone-600">{t('labels.empty')}</p>
             ) : (
-                <div className="mx-auto grid max-w-[210mm] grid-cols-3 gap-[2mm] bg-white p-[4mm] print:p-0">
+                <div className="mx-auto grid max-w-[210mm] grid-cols-2 gap-[2mm] sm:grid-cols-3 print:grid-cols-3 bg-white p-[4mm] print:p-0">
                     {labels.map((label) => (
                         <div key={label.id} className="flex h-[34mm] items-center gap-[2mm] overflow-hidden rounded border border-stone-300 p-[2mm]" style={{ breakInside: 'avoid' }}>
                             <div className="h-[30mm] w-[30mm] shrink-0 [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: label.svg }} />

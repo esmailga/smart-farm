@@ -182,7 +182,7 @@ export default function CaseShow({ farm, case: c, history, panel_url, list_url, 
                             <ul className="mt-2 flex flex-wrap gap-1" dir="ltr">
                                 {c.plants.map((p) => (
                                     <li key={p.id}>
-                                        <Link href={p.url} className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs hover:bg-stone-200">
+                                        <Link href={p.url} className="inline-flex min-h-10 items-center rounded bg-stone-100 px-2.5 font-mono text-sm hover:bg-stone-200 md:min-h-7">
                                             {p.tag_code}
                                         </Link>
                                     </li>

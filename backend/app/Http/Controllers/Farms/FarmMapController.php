@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Farms;
 
 use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Calendar\Models\StageObservation;
@@ -115,6 +116,7 @@ class FarmMapController extends Controller
                 'fruit' => Gate::allows('viewFruit', [Fruit::class, $farm]) ? route('farms.fruit.index', $farm) : null,
                 'fruit_counts' => route('farms.fruit-counts.store', $farm),
                 'cases' => route('farms.cases.index', $farm),
+                'tests_layer' => Gate::allows('viewFarm', [LabTest::class, $farm]) ? route('farms.map.tests', $farm) : null,
                 'health_layer' => route('farms.map.health', $farm),
                 'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),

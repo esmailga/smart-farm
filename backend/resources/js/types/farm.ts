@@ -175,7 +175,7 @@ export interface PlantFeatureProperties {
 export interface MapFeatures {
     /** The farm's own outline. */
     outline: MultiPolygon | null;
-    land_units: FeatureCollection<Geometry, { id: string; parent_id: string | null; type: string; name: string; color: string; label_point: [number, number] | null }>;
+    land_units: FeatureCollection<Geometry, { id: string; parent_id: string | null; type: string; name: string; color: string; fill_opacity?: number; map_label?: string; label_point: [number, number] | null }>;
     plants: FeatureCollection<Point, PlantFeatureProperties>;
     irrigation: FeatureCollection<Geometry, { id: string; type: string; name: string; color: string; condition: string }>;
 }
@@ -333,6 +333,36 @@ export interface HealthLayerCase {
     plant_ids: string[];
     land_unit_id: string | null;
     url: string;
+}
+
+/** The latest soil or leaf number that applies to one area of the map. */
+export interface TestReading {
+    value: number;
+    level: string;
+    color: string;
+    method: string | null;
+    depth: string | null;
+    /** Leaves: the crop they were taken from. */
+    crop: string | null;
+    date: string;
+    url: string;
+}
+
+export interface TestLayerMeasurement {
+    key: string;
+    label: string;
+    kind: string;
+    kind_label: string;
+    unit: string | null;
+    /** The whole farm's own number. */
+    farm: TestReading | null;
+    /** "own": tested itself; otherwise the number comes from the area or farm around it. */
+    areas: (TestReading & { id: string; name: string; own: boolean })[];
+}
+
+export interface TestLayer {
+    measurements: TestLayerMeasurement[];
+    levels: { value: string; label: string; color: string }[];
 }
 
 export interface HealthLayer {

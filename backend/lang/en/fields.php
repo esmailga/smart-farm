@@ -517,4 +517,9 @@ return [
     'raise_percent' => 'Add when low',
     'reduce_percent' => 'Reduce when high',
     'fertilizer_change_help' => 'When a reviewed test is low or high, plans that use a fertilizer with this nutrient get a suggested amount changed by this percentage. A person accepts or leaves it. Leave it empty to suggest nothing.',
+    'test_history_help' => 'Only tests of the same place, depth and lab method can be compared.',
+    'repeat_every_months' => 'Repeat every (months)',
+    'months_unit' => 'months',
+    'overdue_request' => 'Requested, was due on :date',
+    'overdue_interval' => 'Last tested on :last, was due again on :date',
 ];

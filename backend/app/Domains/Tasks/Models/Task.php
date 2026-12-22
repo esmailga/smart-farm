@@ -65,22 +65,22 @@ class Task extends Model
     /** @return Attribute<string, string> */
     protected function title(): Attribute
     {
-        return $this->inInterfaceLanguage('title');
+        return Attribute::make(...$this->inInterfaceLanguage('title'))->withoutObjectCaching();
     }
 
     /** @return Attribute<string|null, string|null> */
     protected function description(): Attribute
     {
-        return $this->inInterfaceLanguage('description');
+        return Attribute::make(...$this->inInterfaceLanguage('description'))->withoutObjectCaching();
     }
 
     /**
      * A task the system wrote reads in the reader's language. Once someone rewrites the title or
      * the details, their words are shown to everyone; saving them unchanged keeps both languages.
      *
-     * @return Attribute<mixed, mixed>
+     * @return array{get: \Closure, set: \Closure} not an Attribute: Eloquent calls every method that returns one
      */
-    private function inInterfaceLanguage(string $field): Attribute
+    private function inInterfaceLanguage(string $field): array
     {
         $read = function (mixed $value, array $attributes) use ($field): mixed {
             $texts = json_decode((string) ($attributes['texts'] ?? ''), true);
@@ -88,9 +88,9 @@ class Task extends Model
             return $texts[app()->getLocale()][$field] ?? $value;
         };
 
-        return Attribute::make(
-            get: $read,
-            set: function (mixed $value, array $attributes) use ($field, $read): array {
+        return [
+            'get' => $read,
+            'set' => function (mixed $value, array $attributes) use ($field, $read): array {
                 if (($attributes['texts'] ?? null) === null) {
                     return [$field => $value];
                 }
@@ -101,7 +101,7 @@ class Task extends Model
 
                 return [$field => $value, 'texts' => json_encode($texts, JSON_UNESCAPED_UNICODE)];
             },
-        )->withoutObjectCaching();
+        ];
     }
 
     /** @return HasMany<TaskAssignee, $this> */

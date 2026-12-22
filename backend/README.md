@@ -28,6 +28,14 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - Quantities are stored with `UnitConverter`: the value and unit as entered, plus the value in the canonical unit.
 - New UI text goes in **both** `lang/ar` and `lang/en`. The test suite fails on any missing key, placeholder mismatch, untranslated Arabic, or raw key visible on a page.
 
+## Look, phones and language
+
+- **One colour per area** (`App\Support\Filament\AreaColors`): health, water, harvest, stock… each have one colour, the same in every panel's menu and headings and in the web app (sent as the `areaColors` prop, set as `--area`). Buttons stay green, and red, amber and green keep their status meaning.
+- **Phones**: panel tables stack into cards (`AppServiceProvider`, `resources/css/panels.css`); web tables use `DataTable`, which does the same. Controls are at least 44px high and fields use 16px text. On a phone the farm map has a panel with tabs (tasks, areas, tools) that can be made taller or folded away.
+- **Farm pages** share a row of tabs, `FarmNavigation`, holding only the pages the person may open. `/dashboard` lists the person's open tasks on all their farms; those who manage tasks also see anyone's that are due.
+- **Tasks the system writes** are kept in both languages (`tasks.texts`), and read in the reader's. Pass `'text' => fn () => ['title' => __(…), 'description' => …]` to `TaskBoard::create`. Text people type stays as typed.
+- Numbers use Western digits in both languages: `Locales::numbers()`.
+
 ## Farm map (Phase 1)
 
 - Web app: `/farms` lists the farms you can open; `/farms/{farm}/map` is the map (MapLibre GL + terra-draw). Plant cards are at `/farms/{farm}/plants/{plant}`, printable QR labels at `/farms/{farm}/labels`.
@@ -64,6 +72,9 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - `LabTestUpdated` tells whoever asked and the case's doctor when the sample is taken, the first results arrive and the advice is written; people with `lab_tests.review` on the farm hear about results (the owner only when nobody else reviews). A request with nobody assigned goes to those who assign tasks.
 - **Suggested amounts** (`AmountSuggestions`, Engineer or Doctor add-on): the platform's ranges can carry a percentage to add when low and to reduce when high. Reviewing a soil or leaf test suggests a new amount for each active plan line whose fertilizer contains the nutrient (`InventoryItem::NUTRIENTS`), only for the tested area and areas inside it. A person who can change the plan accepts or leaves each one on the test's page; the percentage applies to what the plan says at that moment. No amount is suggested when one product adds a nutrient that is low and one that is high. A blueprint update says when the farm's amount came from a test.
 - **Salt** (`SalinityAdvice`): an irrigation plan shows high salinity from the latest soil and water tests and, when the platform has a range for the saturated paste method, the share of water to drain below the roots, ECw / (5 × ECe − ECw) from FAO Irrigation and Drainage Paper 29.
+- **On the map** (`TestMap`, `/farms/{farm}/map/tests`): colours areas by the latest soil or leaf number of one measurement. An untested area takes the number of the closest area above it, or of the whole farm. Water tests belong to a source, not an area, so they are not on the map.
+- **Over time** (`LabTests::history`): a test's page charts each measurement that has at least two numbers from the same place, depth and lab method.
+- **Overdue** (`OverdueTests`): the platform sets how many months each kind of test stays current, for every crop or one (`test_intervals`, no defaults). The tests list shows places past that time and requested samples past their date. A newer test of an area around the place, or an open request for it, stops the reminder; a place never tested is not listed. The time follows what grows in the place now (trees on the map or the crop sown on the section), so leaf tests of a replaced crop are not listed.
 - **Same nutrient twice** (`NutrientOverlap`): a draft prescription and a fertilization plan warn about each other when they add the same nutrient to the same area and crop. A finished prescription counts for 60 days.
 - The field history of a case has a tests category: tests of the area, the areas above and inside it and the whole farm, with numbers out of range first, for people with `lab_tests.view`.
 

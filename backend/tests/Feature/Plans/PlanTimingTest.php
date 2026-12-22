@@ -216,7 +216,7 @@ class PlanTimingTest extends TestCase
         $this->on('2026-07-02');
         $this->assertSame(1, $board->createDueFertilizationTasks());
         $this->assertSame('2026-07-02', Task::query()->where('status', TaskStatus::Open)->firstOrFail()->due_on->toDateString());
-        $this->assertStringContainsString('every 7 days', Task::query()->where('status', TaskStatus::Open)->first()->description);
+        $this->assertStringContainsString('every 7 days', Task::query()->where('status', TaskStatus::Open)->first()->getRawOriginal('description'));
 
         // Counted from what was recorded, and a cancelled time is skipped.
         Task::query()->where('status', TaskStatus::Open)->first()->update(['status' => TaskStatus::Cancelled]);
@@ -248,8 +248,8 @@ class PlanTimingTest extends TestCase
         $board = app(TaskBoard::class);
         $this->assertSame(1, $board->createDueIrrigationTasks());
         $task = Task::query()->firstOrFail();
-        $this->assertStringContainsString('4.5 L per m²', $task->description);
-        $this->assertStringContainsString('9 m³ in all', $task->description);
+        $this->assertStringContainsString('4.5 L per m²', $task->getRawOriginal('description'));
+        $this->assertStringContainsString('9 m³ in all', $task->getRawOriginal('description'));
         $task->forceDelete();
 
         $plan->lines()->delete();
