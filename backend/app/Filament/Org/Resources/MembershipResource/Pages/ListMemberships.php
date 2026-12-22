@@ -10,10 +10,10 @@ use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\MembershipResource;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
 
@@ -33,14 +33,13 @@ class ListMemberships extends ListRecords
                     TextInput::make('email')->label(__('fields.email'))->email()->required()->maxLength(255),
                     TextInput::make('name')->label(__('fields.name'))->maxLength(255)->helperText(__('fields.new_member_name_help')),
                     ...MembershipResource::accessFields(),
-                    Select::make('membership_type')->label(__('fields.membership_type'))->options(MembershipType::class)
-                        ->default(MembershipType::Member->value)->required(),
+                    Text::make(__('fields.consultants_from_platform_help'))->color('gray'),
                     DateTimePicker::make('expires_at')->label(__('fields.expires_at'))->helperText(__('fields.expires_at_help'))->minDate(now()),
                 ])
                 ->action(function (array $data): void {
                     /** @var Organization $organization */
                     $organization = tenant();
-                    $data['membership_type'] = $data['membership_type'] instanceof MembershipType ? $data['membership_type']->value : $data['membership_type'];
+                    $data['membership_type'] = MembershipType::Member->value;
                     $result = ViewHealthCase::guard(fn () => app(Members::class)->add($organization, [...$data, 'farm_ids' => array_values($data['farm_ids'] ?? [])], auth()->user()));
                     $notification = Notification::make()->success()->title(__('messages.member_added'));
                     if ($result['password']) {

@@ -7,6 +7,8 @@ use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Professionals\Enums\ProfessionalStatus;
+use App\Domains\Professionals\Models\VettedProfessional;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
 use App\Support\Concerns\LogsAllActivity;
@@ -79,7 +81,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     {
         return $this->belongsToMany(Organization::class)
             ->using(Membership::class)
-            ->withPivot(['id', 'membership_type', 'status', 'invited_by_id', 'expires_at'])
+            ->withPivot(['id', 'membership_type', 'vetted_professional_id', 'status', 'invited_by_id', 'expires_at'])
             ->withTimestamps();
     }
 
@@ -102,7 +104,11 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             ->where('organizations.is_active', true)
             ->wherePivot('status', 'active')
             ->where(fn ($q) => $q->whereNull('organization_user.expires_at')
-                ->orWhere('organization_user.expires_at', '>', now()));
+                ->orWhere('organization_user.expires_at', '>', now()))
+            // Someone the platform provided loses access everywhere once the platform withdraws them.
+            ->where(fn ($q) => $q->whereNull('organization_user.vetted_professional_id')
+                ->orWhereIn('organization_user.vetted_professional_id', VettedProfessional::query()
+                    ->select('id')->where('status', ProfessionalStatus::Active->value)));
     }
 
     public function canAccessPanel(Panel $panel): bool
@@ -140,8 +146,9 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     }
 
     /**
-     * Organizations this person works for as an agricultural doctor (staff or
-     * consultant) where at least one farm has the Agricultural Doctor add-on.
+     * Organizations the platform provided this person to as an agricultural doctor, where
+     * at least one of their farms has the Agricultural Doctor add-on. Staff the owner made
+     * doctors themselves work in the organization panel only.
      *
      * @return Collection<int, Organization>
      */
@@ -166,6 +173,11 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
         return $this->usableOrganizations()->get()->filter(function (Organization $organization) use ($role, $addOn): bool {
             $access = app(AccessManager::class);
             if (! $access->inOrganization($organization, fn () => $this->hasRole($role->value), $this)) {
+                return false;
+            }
+            $professionalId = $organization->getRelationValue('pivot')?->getAttribute('vetted_professional_id');
+            $professional = $professionalId ? VettedProfessional::query()->find($professionalId) : null;
+            if ($professional === null || ! $professional->isActive() || $professional->type->role() !== $role) {
                 return false;
             }
             $entitlements = app(Entitlements::class);

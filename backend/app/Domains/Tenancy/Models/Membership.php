@@ -2,6 +2,7 @@
 
 namespace App\Domains\Tenancy\Models;
 
+use App\Domains\Professionals\Models\VettedProfessional;
 use App\Domains\Tenancy\Enums\MembershipStatus;
 use App\Domains\Tenancy\Enums\MembershipType;
 use App\Models\User;
@@ -13,8 +14,9 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 
 /**
- * A user's membership in an organization: staff member, or external consultant
- * (e.g. an agricultural doctor whose home organization is elsewhere).
+ * A user's membership in an organization: staff member, or a doctor or engineer the
+ * platform vetted and provided (vetted_professional_id), whose permissions are capped by
+ * the platform's limit.
  *
  * @property string $id
  * @property string $organization_id
@@ -22,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property MembershipType $membership_type
  * @property MembershipStatus $status
  * @property Carbon|null $expires_at
+ * @property string|null $vetted_professional_id
+ * @property-read VettedProfessional|null $professional
  */
 class Membership extends Pivot
 {
@@ -50,6 +54,18 @@ class Membership extends Pivot
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<VettedProfessional, $this> */
+    public function professional(): BelongsTo
+    {
+        return $this->belongsTo(VettedProfessional::class, 'vetted_professional_id');
+    }
+
+    /** Provided by the platform rather than added by the owner. */
+    public function isProvided(): bool
+    {
+        return $this->vetted_professional_id !== null;
     }
 
     public function isUsable(): bool

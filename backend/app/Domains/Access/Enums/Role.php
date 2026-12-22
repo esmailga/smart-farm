@@ -64,6 +64,7 @@ enum Role: string implements HasLabel
                 Permission::UnitsManage, Permission::CatalogueManage,
                 Permission::InventoryView, Permission::InventoryManage, Permission::HarvestsRecord,
                 Permission::PurchasesRecord, Permission::SalesRecord, Permission::SalesViewPrices, Permission::StockAdjust,
+                Permission::RequestDoctor, Permission::RequestEngineer,
                 Permission::HarvestsPlan, Permission::HarvestsCorrect, Permission::FruitRecord,
                 Permission::EquipmentView, Permission::EquipmentManage, Permission::EquipmentLog,
                 Permission::StagesRecord, Permission::FertilizationManage, Permission::FertilizationApply,

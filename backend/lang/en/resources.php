@@ -2,6 +2,7 @@
 
 return [
     'groups' => [
+        'professionals' => 'Doctors and engineers',
         'health' => 'Plant health',
         'operations' => 'Operations',
         'farms' => 'Farms',
@@ -125,6 +126,14 @@ return [
     'irrigation_blueprint' => ['singular' => 'Irrigation blueprint', 'plural' => 'Irrigation blueprints'],
     'client_record' => ['singular' => 'Client plan', 'plural' => 'Client plans and changes'],
     'blueprint_update' => ['singular' => 'Blueprint change', 'plural' => 'Blueprint changes'],
+    'vetted_professional' => [
+        'singular' => 'Vetted doctor or engineer',
+        'plural' => 'Vetted doctors and engineers',
+    ],
+    'professional_request' => [
+        'singular' => 'Doctor or engineer request',
+        'plural' => 'Doctor and engineer requests',
+    ],
     'lab_test' => ['singular' => 'Soil, water or leaf test', 'plural' => 'Soil, water and leaf tests'],
     'measurement_range' => ['singular' => 'Test range', 'plural' => 'Low and high ranges for tests'],
 ];
