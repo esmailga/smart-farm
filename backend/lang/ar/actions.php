@@ -54,4 +54,8 @@ return [
     'leave_all' => 'الاحتفاظ بكل ما لدي',
     'open_my_version' => 'فتح نسختي',
     'save_decisions' => 'حفظ القرارات',
+    'write_advice' => 'مراجعة وكتابة التوصية',
+    'change_advice' => 'تعديل التوصية',
+    'enter_results' => 'إدخال النتائج أو تعديلها',
+    'open_report' => 'فتح تقرير المختبر',
 ];

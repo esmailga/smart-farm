@@ -69,6 +69,7 @@ enum Role: string implements HasLabel
                 Permission::StagesRecord, Permission::FertilizationManage, Permission::FertilizationApply,
                 Permission::IrrigationManage, Permission::IrrigationRecord,
                 Permission::KnowledgeBaseManage, Permission::SymptomCheckerUse,
+                Permission::LabTestsView, Permission::LabTestsCollect, Permission::LabTestsManage,
             ],
             self::AgriDoctor => [
                 Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesReport, Permission::HealthCasesView,
@@ -77,6 +78,7 @@ enum Role: string implements HasLabel
                 Permission::FertilizationManage, Permission::FertilizationApprove, Permission::FertilizationApply,
                 Permission::IrrigationManage, Permission::IrrigationRecord,
                 Permission::KnowledgeBaseManage, Permission::SymptomCheckerUse,
+                Permission::LabTestsView, Permission::LabTestsCollect, Permission::LabTestsManage, Permission::LabTestsReview,
             ],
             self::AgriEngineer => [
                 Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesReport, Permission::HealthCasesView, Permission::TasksManage,
@@ -84,20 +86,24 @@ enum Role: string implements HasLabel
                 Permission::FertilizationManage, Permission::FertilizationApprove, Permission::FertilizationApply,
                 Permission::IrrigationManage, Permission::IrrigationRecord,
                 Permission::KnowledgeBaseManage, Permission::SymptomCheckerUse,
+                Permission::LabTestsView, Permission::LabTestsCollect, Permission::LabTestsManage, Permission::LabTestsReview,
             ],
             self::Supervisor => [
                 Permission::FarmsView, Permission::ReportsView, Permission::TasksManage,
                 Permission::TasksExecute, Permission::HealthCasesReport, Permission::HealthCasesView,
                 Permission::InventoryView, Permission::HarvestsRecord, Permission::HarvestsPlan, Permission::FruitRecord,
                 Permission::EquipmentView, Permission::EquipmentLog, Permission::StagesRecord, Permission::FertilizationApply, Permission::IrrigationRecord,
+                Permission::LabTestsView, Permission::LabTestsCollect,
             ],
             self::Worker => [
                 Permission::FarmsView, Permission::TasksExecute, Permission::HarvestsRecord, Permission::FruitRecord, Permission::HealthCasesReport,
                 Permission::EquipmentView, Permission::EquipmentLog, Permission::StagesRecord, Permission::FertilizationApply, Permission::IrrigationRecord,
+                Permission::LabTestsCollect,
             ],
             self::Viewer => [
                 Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesView,
                 Permission::InventoryView, Permission::EquipmentView,
+                Permission::LabTestsView,
             ],
         };
     }

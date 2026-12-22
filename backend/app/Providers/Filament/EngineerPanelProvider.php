@@ -15,6 +15,7 @@ use App\Filament\Org\Resources\HealthConditionResource;
 use App\Filament\Org\Resources\InventoryBalanceResource;
 use App\Filament\Org\Resources\InventoryItemResource;
 use App\Filament\Org\Resources\IrrigationPlanResource;
+use App\Filament\Org\Resources\LabTestResource;
 use App\Filament\Org\Resources\PrescriptionResource;
 use App\Filament\Org\Resources\SymptomResource;
 use App\Filament\Org\Resources\TaskResource;
@@ -55,6 +56,7 @@ class EngineerPanelProvider extends PanelProvider
         TaskResource::class,
         FertilizationPlanResource::class,
         IrrigationPlanResource::class,
+        LabTestResource::class,
         CropCalendarResource::class,
         InventoryBalanceResource::class,
         InventoryItemResource::class,

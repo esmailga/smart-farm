@@ -63,6 +63,12 @@ enum Permission: string implements HasLabel
     case SalesViewPrices = 'sales.view_prices';
     case StockAdjust = 'stock.adjust';
 
+    // Soil, water and leaf tests.
+    case LabTestsView = 'lab_tests.view';
+    case LabTestsCollect = 'lab_tests.collect';
+    case LabTestsManage = 'lab_tests.manage';
+    case LabTestsReview = 'lab_tests.review';
+
     public static function translationKey(): string
     {
         return 'enums.permission';
@@ -90,6 +96,7 @@ enum Permission: string implements HasLabel
             self::FertilizationView, self::FertilizationManage, self::FertilizationApprove, self::FertilizationApply,
             self::IrrigationView, self::IrrigationManage, self::IrrigationRecord,
             self::WeatherView, self::ImageryView, self::SalesRecord,
+            self::LabTestsView, self::LabTestsCollect, self::LabTestsManage, self::LabTestsReview,
         ], true);
     }
 
@@ -106,6 +113,7 @@ enum Permission: string implements HasLabel
             'health' => [self::HealthCasesView, self::HealthCasesReport, self::HealthCasesManage, self::PrescriptionsSign, self::SymptomCheckerUse, self::KnowledgeBaseManage],
             'harvest' => [self::HarvestsView, self::HarvestsRecord, self::HarvestsPlan, self::HarvestsCorrect, self::HarvestsOverridePhi, self::FruitView, self::FruitRecord],
             'crop_care' => [self::StagesView, self::StagesRecord, self::FertilizationView, self::FertilizationManage, self::FertilizationApprove, self::FertilizationApply, self::IrrigationView, self::IrrigationManage, self::IrrigationRecord],
+            'lab_tests' => [self::LabTestsView, self::LabTestsCollect, self::LabTestsManage, self::LabTestsReview],
             'environment' => [self::WeatherView, self::ImageryView],
             'stock' => [self::InventoryView, self::InventoryManage, self::PurchasesRecord, self::SalesRecord, self::SalesViewPrices, self::StockAdjust, self::CatalogueView, self::CatalogueManage],
             'equipment' => [self::EquipmentView, self::EquipmentManage, self::EquipmentLog],

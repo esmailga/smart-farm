@@ -18,4 +18,9 @@ return [
     'prescription_plan' => 'الوصفة',
     'blueprint_comparison' => 'مقارنة بالنموذج',
     'blueprint_history' => 'آخر التعديلات',
+    'sample' => 'العينة',
+    'test_results' => 'النتائج',
+    'field_check' => 'ما شوهد في الحقل',
+    'files' => 'الملفات',
+    'review' => 'المراجعة والتوصية',
 ];

@@ -18,4 +18,9 @@ return [
     'prescription_plan' => 'Prescription',
     'blueprint_comparison' => 'Compared with the blueprint',
     'blueprint_history' => 'Latest changes',
+    'sample' => 'Sample',
+    'test_results' => 'Results',
+    'field_check' => 'Seen in the field',
+    'files' => 'Files',
+    'review' => 'Review and advice',
 ];
