@@ -76,4 +76,7 @@ return [
     'record_sample' => 'Record the sample',
     'sampling_points' => 'See sampling spots',
     'cancel_request' => 'Cancel the request',
+    'decide_amounts' => 'Decide on the amounts',
+    'accept_amount' => 'Accept',
+    'leave_amount' => 'Leave as it is',
 ];

@@ -96,6 +96,12 @@ class InventoryItem extends Model
         return $this->dimension->baseUnitCode();
     }
 
+    /** @return list<string> the columns of NUTRIENTS this product has some of */
+    public function nutrients(): array
+    {
+        return array_values(array_filter(array_keys(self::NUTRIENTS), fn (string $column) => (float) $this->getAttribute($column) > 0));
+    }
+
     /** Whether it adds the nutrient a test measured. */
     public function contains(Measurement $measurement): bool
     {

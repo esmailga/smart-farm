@@ -17,6 +17,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -78,6 +79,12 @@ class MeasurementRangeResource extends Resource
                         }
                     }),
             ]),
+            Section::make(__('sections.fertilizer_change'))->description(__('fields.fertilizer_change_help'))->columns(2)->columnSpanFull()
+                ->visible(fn (Get $get) => in_array(self::kind($get('kind')), [AnalysisKind::Soil, AnalysisKind::Leaf], true) && self::measurement($get('measurement'))?->isNutrient())
+                ->schema([
+                    TextInput::make('raise_percent')->label(__('fields.raise_percent'))->numeric()->minValue(0)->maxValue(200)->suffix('%'),
+                    TextInput::make('reduce_percent')->label(__('fields.reduce_percent'))->numeric()->minValue(0)->maxValue(99)->suffix('%'),
+                ]),
             Textarea::make('notes')->label(__('fields.notes'))->rows(2)->maxLength(2000)->columnSpanFull(),
         ]);
     }
@@ -97,6 +104,11 @@ class MeasurementRangeResource extends Resource
                     ->state(fn (MeasurementRange $record) => $record->crop_id ? ($crops[$record->crop_id] ?? '—') : __('fields.test_all_crops')),
                 TextColumn::make('low_below')->label(__('fields.low_below'))->placeholder('—')->formatStateUsing($limit),
                 TextColumn::make('high_above')->label(__('fields.high_above'))->placeholder('—')->formatStateUsing($limit),
+                TextColumn::make('fertilizer_change')->label(__('sections.fertilizer_change'))->placeholder('—')
+                    ->state(fn (MeasurementRange $record) => array_values(array_filter([
+                        (float) $record->raise_percent > 0 ? __('enums.test_level.low').": \u{2066}+".(float) $record->raise_percent."%\u{2069}" : null,
+                        (float) $record->reduce_percent > 0 ? __('enums.test_level.high').": \u{2066}−".(float) $record->reduce_percent."%\u{2069}" : null,
+                    ])))->listWithLineBreaks(),
                 TextColumn::make('updated_at')->label(__('fields.updated_at'))->dateTime()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([

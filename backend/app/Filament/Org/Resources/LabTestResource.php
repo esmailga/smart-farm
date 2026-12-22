@@ -13,6 +13,7 @@ use App\Domains\Farms\Models\Farm;
 use App\Filament\Concerns\CalendarSchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\LabTestResource\Pages;
+use App\Filament\Org\Resources\LabTestResource\SuggestedAmounts;
 use App\Models\User;
 use App\Support\Filament\PanelFarms;
 use BackedEnum;
@@ -176,6 +177,7 @@ class LabTestResource extends Resource
                         'name' => $state, 'date' => $record->reviewed_at?->setTimezone($record->farm->timezone)->translatedFormat('j F Y'),
                     ])),
             ]),
+            SuggestedAmounts::section(),
             Section::make(__('sections.field_check'))->columns(3)->visible(fn (LabTest $record) => filled($record->field_check))->schema(
                 array_map(fn (FieldCheck $check) => TextEntry::make("check_{$check->value}")->label($check->getLabel())
                     ->visible(fn (LabTest $record) => isset($record->field_check[$check->value]))

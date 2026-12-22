@@ -6,6 +6,7 @@ use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Services\LabTests;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\LabTestResource;
+use App\Filament\Org\Resources\LabTestResource\SuggestedAmounts;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -42,6 +43,7 @@ class ViewLabTest extends ViewRecord
                     Notification::make()->success()->title(__('messages.saved'))->send();
                     $this->redirect(LabTestResource::getUrl('view', ['record' => $record]));
                 }),
+            SuggestedAmounts::decideAction(),
             Action::make('sampling_page')->label(fn (LabTest $record) => $record->sampled_on === null ? __('actions.record_sample') : __('actions.sampling_points'))
                 ->icon(Heroicon::OutlinedMapPin)->color('gray')
                 ->visible(fn (LabTest $record) => $record->sampled_on === null ? Gate::allows('collect', $record) : filled($record->points))

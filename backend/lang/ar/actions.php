@@ -76,4 +76,7 @@ return [
     'record_sample' => 'تسجيل العينة',
     'sampling_points' => 'عرض مواضع العينة',
     'cancel_request' => 'إلغاء الطلب',
+    'decide_amounts' => 'البت في الكميات',
+    'accept_amount' => 'قبول',
+    'leave_amount' => 'ترك كما هي',
 ];

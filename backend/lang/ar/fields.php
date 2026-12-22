@@ -499,4 +499,12 @@ return [
     'sample_takers_help' => 'إذا تركته فارغًا يصل تنبيه إلى من يوزعون المهام في المزرعة لاختيار شخص.',
     'requested_by' => 'طلبه',
     'not_sampled_yet' => 'لم تؤخذ بعد',
+    'suggested_amounts_help' => 'لا تتغير الخطة إلا عندما يقبل شخص الكمية.',
+    'amount_change' => 'من :before إلى :after (:percent)',
+    'amount_left_as' => 'تبقى :before',
+    'amount_no_suggestion' => 'الآن :before',
+    'decided_by_on' => ':name، :date',
+    'raise_percent' => 'الزيادة عند الانخفاض',
+    'reduce_percent' => 'التخفيض عند الارتفاع',
+    'fertilizer_change_help' => 'عندما تكون نتيجة تحليل مُراجَع منخفضة أو مرتفعة، تُقترح للخطط التي تستخدم سمادًا فيه هذا العنصر كمية معدلة بهذه النسبة، ويقبلها شخص أو يتركها. اتركها فارغة حتى لا يُقترح شيء.',
 ];

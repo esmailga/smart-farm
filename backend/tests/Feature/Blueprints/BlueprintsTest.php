@@ -3,6 +3,11 @@
 namespace Tests\Feature\Blueprints;
 
 use App\Domains\Access\Enums\Role;
+use App\Domains\Analysis\Enums\AnalysisKind;
+use App\Domains\Analysis\Models\LabTestSuggestion;
+use App\Domains\Analysis\Models\MeasurementRange;
+use App\Domains\Analysis\Services\AmountSuggestions;
+use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Blueprints\Enums\BlueprintKind;
 use App\Domains\Blueprints\Models\BlueprintLink;
 use App\Domains\Blueprints\Models\ClientRecord;
@@ -363,6 +368,35 @@ class BlueprintsTest extends TestCase
 
         $this->enterOrg($this->worker);
         $this->get("/org/{$this->organization->slug}/blueprint-updates/{$link->id}")->assertForbidden();
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function an_update_says_when_the_amount_came_from_a_soil_test(string $locale): void
+    {
+        $blueprint = $this->fertilizerBlueprint();
+        $plan = $this->start($blueprint);
+        $this->enterOrg($this->engineer);
+        $line = $plan->lines()->firstOrFail();
+        $line->item()->firstOrFail()->update(['n_pct' => 46]);
+        $this->subscribe($this->farm, 'basic', ['agri_engineer']);
+        MeasurementRange::query()->create(['kind' => 'soil', 'measurement' => 'nitrate_nitrogen', 'low_below' => 20, 'raise_percent' => 10]);
+        $test = app(LabTests::class)->create($this->farm, $this->engineer, AnalysisKind::Soil,
+            ['land_unit_id' => $this->north->id, 'sampled_on' => today()->toDateString()], ['nitrate_nitrogen' => ['value' => 5]]);
+        app(LabTests::class)->review($test, $this->engineer, 'Add nitrogen');
+        app(AmountSuggestions::class)->decide($test, $this->engineer, [LabTestSuggestion::query()->sole()->id => 'accepted']);
+
+        $this->enterAdmin();
+        $page = Livewire::test(EditFertilizationBlueprint::class, ['record' => $blueprint->id]);
+        $page->set('data.lines.'.array_key_first($page->get('data.lines')).'.quantity', 400)->call('save')->assertHasNoFormErrors();
+
+        app()->setLocale($locale);
+        $this->enterOrg($this->engineer);
+        $link = $this->linkOf($plan->id);
+        $note = __('messages.amount_from_test', ['place' => "\u{2068}{$this->north->name}\u{2069}", 'date' => $test->sampled_on->translatedFormat('j F Y')]);
+        Livewire::test(ReviewBlueprintUpdate::class, ['record' => $link->id])->assertSee($note);
+        $line->amounts()->where('land_unit_id', $this->north->id)->firstOrFail()->update(['quantity' => 9]);
+        Livewire::test(ReviewBlueprintUpdate::class, ['record' => $link->id])->assertDontSee($note);
     }
 
     #[Test]

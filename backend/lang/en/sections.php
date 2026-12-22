@@ -23,4 +23,9 @@ return [
     'test_results' => 'Results',
     'field_check' => 'Seen in the field',
     'review' => 'Review and advice',
+    'same_nutrient_twice' => 'The same nutrient is given twice',
+    'salinity_advice' => 'Salt in the soil or water',
+    'suggested_amounts' => 'Suggested fertilizer amounts',
+    'fertilizer_change' => 'Change to the fertilizer amount',
+    'suggestions_waiting' => 'A test suggests new amounts for this plan',
 ];

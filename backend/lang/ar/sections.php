@@ -23,4 +23,9 @@ return [
     'test_results' => 'النتائج',
     'field_check' => 'ما شوهد في الحقل',
     'review' => 'المراجعة والتوصية',
+    'same_nutrient_twice' => 'العنصر نفسه يُعطى مرتين',
+    'salinity_advice' => 'ملوحة في التربة أو المياه',
+    'suggested_amounts' => 'كميات السماد المقترحة',
+    'fertilizer_change' => 'التغيير في كمية السماد',
+    'suggestions_waiting' => 'تحليل يقترح كميات جديدة لهذه الخطة',
 ];

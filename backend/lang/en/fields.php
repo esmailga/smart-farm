@@ -499,4 +499,12 @@ return [
     'sample_takers_help' => 'Leave empty and the people who assign tasks on the farm are told to choose someone.',
     'requested_by' => 'Requested by',
     'not_sampled_yet' => 'Not taken yet',
+    'suggested_amounts_help' => 'The plan changes only when someone accepts an amount.',
+    'amount_change' => ':before → :after (:percent)',
+    'amount_left_as' => 'Stays :before',
+    'amount_no_suggestion' => 'Now :before',
+    'decided_by_on' => ':name, :date',
+    'raise_percent' => 'Add when low',
+    'reduce_percent' => 'Reduce when high',
+    'fertilizer_change_help' => 'When a reviewed test is low or high, plans that use a fertilizer with this nutrient get a suggested amount changed by this percentage. A person accepts or leaves it. Leave it empty to suggest nothing.',
 ];
