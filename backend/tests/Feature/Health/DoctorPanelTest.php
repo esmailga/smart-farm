@@ -103,6 +103,8 @@ class DoctorPanelTest extends TestCase
         $doctor->organizations()->attach($third->id, ['id' => (string) Str::uuid7(), 'membership_type' => 'consultant', 'status' => 'active']);
         app(AccessManager::class)->assignRole($doctor, $third, Role::AgriDoctor);
         $thirdFarm->users()->attach($doctor->id, ['id' => (string) Str::uuid7()]);
+        $this->provide($doctor, $second);
+        $this->provide($doctor, $third);
 
         $this->assertEqualsCanonicalizing([$this->organization->id, $second->id], $doctor->doctorOrganizations()->pluck('id')->all());
         $this->actingAs($doctor)->get("/doctor/{$second->slug}/health-cases")->assertOk();
@@ -124,7 +126,7 @@ class DoctorPanelTest extends TestCase
     }
 
     #[Test]
-    public function the_owner_adds_a_consultant_doctor_for_one_farm_with_an_end_date(): void
+    public function the_owner_adds_a_staff_doctor_who_works_in_the_organization_panel_only(): void
     {
         $this->actingAs($this->owner);
         Filament::setCurrentPanel(Filament::getPanel('org'));
@@ -134,19 +136,22 @@ class DoctorPanelTest extends TestCase
 
         Livewire::test(ListMemberships::class)->callAction('add', [
             'email' => 'Dr.Huda@Example.test', 'name' => 'Dr Huda', 'role' => Role::AgriDoctor->value,
-            'farm_ids' => [$this->farmA->id], 'membership_type' => MembershipType::Consultant->value, 'expires_at' => now()->addMonths(3)->toDateTimeString(),
+            'farm_ids' => [$this->farmA->id], 'expires_at' => now()->addMonths(3)->toDateTimeString(),
         ])->assertHasNoActionErrors()->assertNotified();
 
         $doctor = User::query()->where('email', 'dr.huda@example.test')->firstOrFail();
         $membership = Membership::query()->where('organization_id', $this->organization->id)->where('user_id', $doctor->id)->firstOrFail();
-        $this->assertSame(MembershipType::Consultant, $membership->membership_type);
+        $this->assertSame(MembershipType::Member, $membership->membership_type);
+        $this->assertFalse($membership->isProvided());
+        // Only doctors the platform provides open the doctor workspace.
+        $this->assertTrue($doctor->doctorOrganizations()->isEmpty());
         $this->assertNotNull($membership->expires_at);
         $this->assertSame([$this->farmA->id], DB::table('farm_user')->where('user_id', $doctor->id)->pluck('farm_id')->all());
         $this->assertTrue(app(AccessManager::class)->inOrganization($this->organization, fn () => $doctor->hasRole(Role::AgriDoctor->value), $doctor));
         $this->assertNotEmpty($doctor->password);
         $this->assertFalse(Hash::check('', $doctor->password));
 
-        Livewire::test(ListMemberships::class)->callAction('add', ['email' => 'dr.huda@example.test', 'role' => 'worker', 'membership_type' => 'member'])
+        Livewire::test(ListMemberships::class)->callAction('add', ['email' => 'dr.huda@example.test', 'role' => 'worker'])
             ->assertNotified(__('messages.member_exists'));
 
         Livewire::test(EditMembership::class, ['record' => $membership->id])

@@ -19,7 +19,9 @@ use Illuminate\Support\Traits\Localizable;
  * and by email (platform admins get the bell only), in each person's language.
  *
  * Events: submitted, replacement_requested, release_requested (to platform admins);
- * assigned, declined, released (to the organization and the professional); withdrawn (owners).
+ * assigned, declined, released (to the organization and the professional); withdrawn (owners);
+ * needs_add_on_doctor / needs_add_on_engineer (owners: a member wanted to request one, but no
+ * farm has a package or add-on that includes it).
  */
 class ProfessionalsNotification extends Notification implements ShouldQueue
 {
@@ -30,6 +32,7 @@ class ProfessionalsNotification extends Notification implements ShouldQueue
         public readonly ?string $requestId = null,
         public readonly ?string $professionalId = null,
         public readonly ?string $organizationId = null,
+        public readonly ?string $askedBy = null,
     ) {}
 
     /** @return list<string> */
@@ -50,6 +53,7 @@ class ProfessionalsNotification extends Notification implements ShouldQueue
             'type' => $request?->type->getLabel() ?? $professional?->type->getLabel(),
             'name' => $professional?->user->name,
             'farms' => $request ? $request->farms()->pluck('name')->join(', ') : null,
+            'member' => $this->askedBy ? User::query()->find($this->askedBy)?->name : null,
         ];
         $isProfessional = $professional !== null && $professional->user_id === $notifiable->id;
         $key = match (true) {
@@ -64,7 +68,7 @@ class ProfessionalsNotification extends Notification implements ShouldQueue
         return [
             'status' => match ($this->event) {
                 'assigned' => 'success',
-                'declined', 'withdrawn' => 'warning',
+                'declined', 'withdrawn', 'needs_add_on_doctor', 'needs_add_on_engineer' => 'warning',
                 default => 'info',
             },
             'title' => __("notifications.professionals.{$key}", $params),
@@ -78,6 +82,7 @@ class ProfessionalsNotification extends Notification implements ShouldQueue
                 $notifiable->is_platform_admin && in_array($this->event, ['submitted', 'replacement_requested', 'release_requested'], true) => $adminUrl,
                 $key === 'assigned_to_you' => $workspaceUrl,
                 $key === 'released_you' => null,
+                str_starts_with($this->event, 'needs_add_on_') && $organization !== null => url("/org/{$organization->slug}/billing?need=agri_".substr($this->event, 13).'#plans'),
                 default => $orgUrl,
             },
         ];

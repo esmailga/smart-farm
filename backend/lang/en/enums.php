@@ -46,6 +46,10 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'professionals' => [
+            'request_doctor' => 'Request a doctor from the platform',
+            'request_engineer' => 'Request an engineer from the platform',
+        ],
         'irrigation' => [
             'view' => 'See irrigation plans and waterings',
             'manage' => 'Write and change irrigation plans',
@@ -468,5 +472,34 @@ return [
     'dose_basis' => [
         'per_tree' => 'per tree',
         'per_hectare' => 'per hectare',
+    ],
+    'professional_type' => [
+        'agri_doctor' => 'Agricultural doctor',
+        'agri_engineer' => 'Agricultural engineer',
+    ],
+    'professional_status' => [
+        'active' => 'Active',
+        'withdrawn' => 'Withdrawn',
+    ],
+    'request_status' => [
+        'open' => 'Waiting for the platform',
+        'assigned' => 'Assigned',
+        'replacement_requested' => 'Replacement asked for',
+        'release_requested' => 'Release asked for',
+        'released' => 'Released',
+        'declined' => 'Declined',
+        'cancelled' => 'Cancelled',
+    ],
+    'request_urgency' => [
+        'low' => 'Low',
+        'normal' => 'Normal',
+        'urgent' => 'Urgent',
+    ],
+    'engineer_need' => [
+        'irrigation' => 'Irrigation',
+        'fertilization' => 'Fertilization',
+        'crop_stages' => 'Crop stages',
+        'equipment' => 'Equipment',
+        'other' => 'Something else',
     ],
 ];

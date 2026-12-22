@@ -107,4 +107,8 @@ return [
         'paid_on' => 'Paid in full on :date. Thank you.',
         'reference_hint' => 'Please write the invoice number :number with your payment.',
     ],
+    'plans_heading' => 'Packages and add-ons',
+    'plans_help' => 'Everything on sale. To buy, press Choose plan on a farm above.',
+    'plans_need' => 'Highlighted plans include an :type. To buy, press Choose plan on the farm above.',
+    'includes' => 'Includes :type',
 ];

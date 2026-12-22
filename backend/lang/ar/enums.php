@@ -46,6 +46,10 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'professionals' => [
+            'request_doctor' => 'طلب طبيب من المنصة',
+            'request_engineer' => 'طلب مهندس من المنصة',
+        ],
         'irrigation' => [
             'view' => 'عرض خطط الري وعمليات الري',
             'manage' => 'كتابة وتعديل خطط الري',
@@ -468,5 +472,34 @@ return [
     'dose_basis' => [
         'per_tree' => 'لكل شجرة',
         'per_hectare' => 'لكل هكتار',
+    ],
+    'professional_type' => [
+        'agri_doctor' => 'طبيب زراعي',
+        'agri_engineer' => 'مهندس زراعي',
+    ],
+    'professional_status' => [
+        'active' => 'نشط',
+        'withdrawn' => 'مسحوب',
+    ],
+    'request_status' => [
+        'open' => 'بانتظار المنصة',
+        'assigned' => 'تم التعيين',
+        'replacement_requested' => 'طُلب الاستبدال',
+        'release_requested' => 'طُلب الإنهاء',
+        'released' => 'انتهى',
+        'declined' => 'مرفوض',
+        'cancelled' => 'ملغى',
+    ],
+    'request_urgency' => [
+        'low' => 'منخفضة',
+        'normal' => 'عادية',
+        'urgent' => 'عاجلة',
+    ],
+    'engineer_need' => [
+        'irrigation' => 'الري',
+        'fertilization' => 'التسميد',
+        'crop_stages' => 'مراحل المحصول',
+        'equipment' => 'المعدات',
+        'other' => 'أمر آخر',
     ],
 ];

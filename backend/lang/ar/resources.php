@@ -2,6 +2,7 @@
 
 return [
     'groups' => [
+        'professionals' => 'الأطباء والمهندسون',
         'health' => 'صحة النبات',
         'operations' => 'العمليات',
         'farms' => 'المزارع',
@@ -123,4 +124,12 @@ return [
     'irrigation_blueprint' => ['singular' => 'نموذج ري', 'plural' => 'نماذج الري'],
     'client_record' => ['singular' => 'خطة عميل', 'plural' => 'خطط العملاء وتعديلاتهم'],
     'blueprint_update' => ['singular' => 'تعديل نموذج', 'plural' => 'تعديلات النماذج'],
+    'vetted_professional' => [
+        'singular' => 'طبيب أو مهندس معتمد',
+        'plural' => 'الأطباء والمهندسون المعتمدون',
+    ],
+    'professional_request' => [
+        'singular' => 'طلب طبيب أو مهندس',
+        'plural' => 'طلبات الأطباء والمهندسين',
+    ],
 ];

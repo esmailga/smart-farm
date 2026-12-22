@@ -70,6 +70,8 @@ use App\Domains\Irrigation\Models\Watering;
 use App\Domains\Irrigation\Policies\IrrigationAssetPolicy;
 use App\Domains\Irrigation\Policies\IrrigationPlanPolicy;
 use App\Domains\Irrigation\Policies\WateringPolicy;
+use App\Domains\Professionals\Models\ProfessionalRequest;
+use App\Domains\Professionals\Policies\ProfessionalRequestPolicy;
 use App\Domains\Reference\Models\UnitOverride;
 use App\Domains\Reference\Policies\UnitOverridePolicy;
 use App\Domains\Reference\Services\UnitConverter;
@@ -141,6 +143,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(FertilizerApplication::class, FertilizerApplicationPolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(Membership::class, MembershipPolicy::class);
+        Gate::policy(ProfessionalRequest::class, ProfessionalRequestPolicy::class);
         Gate::policy(UnitOverride::class, UnitOverridePolicy::class);
         Gate::policy(IrrigationAsset::class, IrrigationAssetPolicy::class);
         Gate::policy(IrrigationPlan::class, IrrigationPlanPolicy::class);
