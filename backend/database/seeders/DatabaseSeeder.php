@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             CropCatalogueSeeder::class,
             EquipmentTypeSeeder::class,
             CropCalendarSeeder::class,
+            PlanBlueprintSeeder::class,
             HealthKnowledgeSeeder::class,
         ]);
 

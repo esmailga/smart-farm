@@ -43,15 +43,19 @@ class IrrigationBlueprintResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return BlueprintSchema::form($schema, [
-            Select::make('growth_stage_id')->label(__('fields.growth_stage'))->placeholder(__('fields.all_year'))->distinct()
+            Select::make('growth_stage_id')->label(__('fields.growth_stage'))->placeholder(__('fields.all_year'))
                 ->options(fn (Get $get) => CalendarSchema::stages($get('../../crop_id'))),
-            Select::make('method')->label(__('fields.irrigation_method'))->options(IrrigationMethod::class)->required()->live()->columnSpan(2),
+            Select::make('method')->label(__('fields.irrigation_method'))->options(IrrigationMethod::class)->required()->live()
+                ->rule(BlueprintSchema::oneLinePerStage())->columnSpan(2),
             TextInput::make('every_days')->label(__('fields.every_days'))->numeric()->integer()->minValue(1)->maxValue(365)
                 ->required(fn (Get $get) => ! self::rainFed($get))->hidden(fn (Get $get) => self::rainFed($get)),
             TextInput::make('litres_per_tree')->label(__('fields.litres_per_tree'))->numeric()->minValue(0)->maxValue(100000)
                 ->hidden(fn (Get $get) => self::rainFed($get)),
+            TextInput::make('litres_per_m2')->label(__('fields.litres_per_m2'))->helperText(__('fields.litres_per_m2_help'))->numeric()->minValue(0)->maxValue(10000)
+                ->hidden(fn (Get $get) => self::rainFed($get)),
             TextInput::make('hours')->label(__('fields.watering_hours'))->numeric()->minValue(0)->maxValue(240)
                 ->hidden(fn (Get $get) => self::rainFed($get)),
+            ...BlueprintSchema::ages(),
             TranslatableInputs::make('notes', required: false, textarea: true)->columnSpanFull(),
         ]);
     }

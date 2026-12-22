@@ -123,8 +123,9 @@ class CropCatalogue
      *
      * @param  string|list<string|null>|null  $cropIds  crops about to be planted
      * @param  list<string>  $exceptPlantIds  plants whose crop is about to change
+     * @param  string|null  $exceptUnitId  the area whose crop is about to change
      */
-    public function assertCropAllowed(Farm $farm, string|array|null $cropIds, array $exceptPlantIds = [], string $field = 'crop_id'): void
+    public function assertCropAllowed(Farm $farm, string|array|null $cropIds, array $exceptPlantIds = [], string $field = 'crop_id', ?string $exceptUnitId = null): void
     {
         $wanted = array_values(array_unique(array_filter((array) $cropIds)));
         if ($wanted === []) {
@@ -138,7 +139,9 @@ class CropCatalogue
         $inUse = DB::table('plants')->where('farm_id', $farm->getKey())->whereNull('deleted_at')
             ->whereNotNull('crop_id')
             ->when($exceptPlantIds !== [], fn ($q) => $q->whereNotIn('id', $exceptPlantIds))
-            ->distinct()->pluck('crop_id')->all();
+            ->distinct()->pluck('crop_id')
+            ->concat(DB::table('land_units')->where('farm_id', $farm->getKey())->whereNull('deleted_at')->whereNotNull('crop_id')
+                ->when($exceptUnitId, fn ($q, $id) => $q->where('id', '!=', $id))->distinct()->pluck('crop_id'))->all();
 
         if (count(array_unique([...$inUse, ...$wanted])) > $limit) {
             throw ValidationException::withMessages([$field => __('messages.crop_limit_reached', ['limit' => $limit])]);

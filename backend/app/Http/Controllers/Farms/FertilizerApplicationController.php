@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers\Farms;
 
-use App\Domains\Calendar\Services\CropCalendars;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
-use App\Domains\Farms\Models\Plant;
 use App\Domains\Fertilization\Enums\ApplicationMethod;
 use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Fertilization\Models\FertilizationPlanAmount;
@@ -14,6 +12,7 @@ use App\Domains\Fertilization\Models\FertilizerApplication;
 use App\Domains\Fertilization\Services\FertilizerRecorder;
 use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Inventory\Models\InventoryItem;
+use App\Domains\Tasks\Services\TaskBoard;
 use App\Filament\Concerns\InventorySchema;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
@@ -51,19 +50,13 @@ class FertilizerApplicationController extends Controller
     {
         $catalogue = app(CropCatalogue::class);
         $crops = $catalogue->byId($farm->organization_id);
-        $calendars = app(CropCalendars::class);
+        $board = app(TaskBoard::class);
         $today = CarbonImmutable::today();
 
         $plans = FertilizationPlan::query()->where('farm_id', $farm->id)->where('is_active', true)
             ->with(['lines.item', 'lines.stage', 'lines.amounts'])->orderBy('name')->get()
-            ->map(function (FertilizationPlan $plan) use ($farm, $crops, $calendars, $today) {
-                $due = [];
-                $calendar = $calendars->for($farm, $plan->crop_id, $plan->crop_variety_id);
-                if ($calendar) {
-                    $planted = Plant::query()->where('farm_id', $farm->id)->where('crop_id', $plan->crop_id)->whereNotNull('planted_at')->limit(5000)->pluck('planted_at');
-                    $reference = $calendars->referenceDate($calendar, $farm, $today, $planted);
-                    $due = $calendars->expectedOn($calendar, $today, $reference)->pluck('growth_stage_id')->all();
-                }
+            ->map(function (FertilizationPlan $plan) use ($farm, $crops, $board, $today) {
+                $due = array_map(fn (array $d) => $d[0]->id, $board->dueLines($plan, $farm, $today));
 
                 return [
                     'id' => $plan->id,
@@ -77,7 +70,8 @@ class FertilizerApplicationController extends Controller
                         'method' => $line->method->value,
                         'stage' => $line->stage?->name,
                         'timing' => $line->timing,
-                        'due_now' => $line->growth_stage_id !== null && in_array($line->growth_stage_id, $due, true),
+                        'schedule' => $line->schedule(),
+                        'due_now' => in_array($line->id, $due, true),
                         'amounts' => $line->amounts->map(fn (FertilizationPlanAmount $a) => [
                             'land_unit_id' => $a->land_unit_id, 'quantity' => (float) $a->quantity, 'unit' => $a->unit,
                         ])->values()->all(),

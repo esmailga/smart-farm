@@ -3,6 +3,7 @@
 namespace App\Domains\Irrigation\Models;
 
 use App\Domains\Catalogue\Models\GrowthStage;
+use App\Domains\Farms\Support\TreeAge;
 use App\Domains\Irrigation\Enums\IrrigationMethod;
 use App\Support\Concerns\LogsAllActivity;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -20,7 +21,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property IrrigationMethod $method
  * @property int|null $every_days
  * @property string|null $litres_per_tree
+ * @property string|null $litres_per_m2 the same number as millimetres of water
  * @property string|null $hours
+ * @property int|null $age_from first year of the trees' life the line is for
+ * @property int|null $age_to last year, included
  * @property string|null $irrigation_asset_id
  * @property string|null $notes
  * @property int $sort
@@ -29,11 +33,16 @@ class IrrigationPlanLine extends Model
 {
     use HasUuids, LogsAllActivity;
 
-    protected $fillable = ['irrigation_plan_id', 'blueprint_line_id', 'growth_stage_id', 'method', 'every_days', 'litres_per_tree', 'hours', 'irrigation_asset_id', 'notes', 'sort'];
+    protected $fillable = ['irrigation_plan_id', 'blueprint_line_id', 'growth_stage_id', 'method', 'every_days', 'litres_per_tree', 'litres_per_m2', 'hours', 'age_from', 'age_to', 'irrigation_asset_id', 'notes', 'sort'];
 
     protected function casts(): array
     {
-        return ['method' => IrrigationMethod::class, 'every_days' => 'integer', 'sort' => 'integer'];
+        return ['method' => IrrigationMethod::class, 'every_days' => 'integer', 'sort' => 'integer', 'age_from' => 'integer', 'age_to' => 'integer'];
+    }
+
+    public function age(): TreeAge
+    {
+        return new TreeAge($this->age_from, $this->age_to);
     }
 
     /** A short description, e.g. "Drip · every 3 days · 40 L per tree · Well 1". */
@@ -43,8 +52,10 @@ class IrrigationPlanLine extends Model
             $this->method->getLabel(),
             $this->every_days ? __('history.every_days', ['days' => $this->every_days]) : null,
             $this->litres_per_tree !== null ? __('history.litres_per_tree', ['litres' => rtrim(rtrim((string) $this->litres_per_tree, '0'), '.')]) : null,
+            $this->litres_per_m2 !== null ? __('history.litres_per_m2', ['litres' => rtrim(rtrim((string) $this->litres_per_m2, '0'), '.')]) : null,
             $this->hours !== null ? __('history.hours', ['hours' => rtrim(rtrim((string) $this->hours, '0'), '.')]) : null,
             $this->source?->name,
+            $this->age()->label(),
         ])->filter()->implode(' · ');
     }
 

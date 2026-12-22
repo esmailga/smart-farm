@@ -49,6 +49,7 @@ return [
     'watering_task_settings' => 'مهام الري',
     'start_from_blueprint' => 'البدء من نموذج',
     'start_plan' => 'إنشاء خطتي',
+    'recalculate_amounts' => 'إعادة حساب الكميات',
     'review' => 'مراجعة',
     'take_all' => 'أخذ الكل',
     'leave_all' => 'الاحتفاظ بكل ما لدي',

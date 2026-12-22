@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -33,6 +34,9 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $notes
  * @property array<string, mixed>|null $metadata
  * @property int $sort
+ * @property string|null $crop_id the crop sown on the area, when its plants are not on the map one by one
+ * @property string|null $crop_variety_id
+ * @property Carbon|null $planted_on
  */
 class LandUnit extends Model
 {
@@ -40,7 +44,7 @@ class LandUnit extends Model
 
     protected $fillable = [
         'organization_id', 'farm_id', 'parent_id', 'type', 'name', 'code', 'geometry',
-        'color', 'notes', 'metadata', 'sort',
+        'color', 'notes', 'metadata', 'sort', 'crop_id', 'crop_variety_id', 'planted_on',
     ];
 
     protected $attributes = [
@@ -56,6 +60,7 @@ class LandUnit extends Model
             'length_m' => 'decimal:2',
             'metadata' => 'array',
             'sort' => 'integer',
+            'planted_on' => 'date',
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Domains\Irrigation\Services;
 
 use App\Domains\Calendar\Services\CropCalendars;
+use App\Domains\Calendar\Services\CropCycles;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Irrigation\Models\IrrigationPlan;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 class IrrigationSchedule
 {
-    public function __construct(private readonly CropCalendars $calendars) {}
+    public function __construct(private readonly CropCalendars $calendars, private readonly CropCycles $cycles) {}
 
     /**
      * The most specific active plan: area and variety, then area and crop, then variety,
@@ -46,25 +47,54 @@ class IrrigationSchedule
 
     /**
      * The line for today: one whose growth stage the crop calendar expects, or else the
-     * line with no stage (all year).
+     * line with no stage (all year). A line for the trees' age wins over one for any age.
      *
      * @param  Collection<int, mixed>  $plantedDates
+     * @param  list<string>  $units  the trees' area and those above it, for a calendar that counts from the last cut
+     * @param  list<string>  $plantIds
      */
-    public function lineFor(IrrigationPlan $plan, Farm $farm, Collection $plantedDates, ?CarbonImmutable $on = null): ?IrrigationPlanLine
+    public function lineFor(IrrigationPlan $plan, Farm $farm, Collection $plantedDates, ?CarbonImmutable $on = null, array $units = [], array $plantIds = []): ?IrrigationPlanLine
     {
         $on ??= CarbonImmutable::now($farm->timezone)->startOfDay();
         $plan->loadMissing('lines');
-        $staged = $plan->lines->whereNotNull('growth_stage_id');
-        if ($staged->isNotEmpty() && ($calendar = $this->calendars->for($farm, $plan->crop_id, $plan->crop_variety_id))) {
-            $reference = $this->calendars->referenceDate($calendar, $farm, $on, $plantedDates);
+        $due = [];
+        if ($plan->lines->whereNotNull('growth_stage_id')->isNotEmpty() && ($calendar = $this->calendars->for($farm, $plan->crop_id, $plan->crop_variety_id))) {
+            $reference = $this->cycles->reference($calendar, $farm, $on, $plantedDates, $units, $plantIds);
             $due = $this->calendars->expectedOn($calendar, $on, $reference)->pluck('growth_stage_id')->all();
-            $line = $staged->first(fn (IrrigationPlanLine $l) => in_array($l->growth_stage_id, $due, true));
-            if ($line) {
-                return $line;
-            }
+        }
+        $dates = $plantedDates->filter()->map(fn (mixed $d) => CarbonImmutable::parse($d)->toDateString())->sort()->values();
+        $planted = $dates->isEmpty() ? null : $dates[intdiv($dates->count() - 1, 2)];
+
+        return $this->pick($plan->lines->filter(fn (IrrigationPlanLine $l) => $l->age()->includes($planted, $on)), $due);
+    }
+
+    /**
+     * Every line that applies today when the trees are of different ages: one for each age
+     * the plan has lines for, or the single line for any age.
+     *
+     * @param  list<string>  $stages  expected today
+     * @param  Collection<int, mixed>  $plantedDates
+     * @return Collection<int, IrrigationPlanLine>
+     */
+    public function linesFor(IrrigationPlan $plan, array $stages, Collection $plantedDates, CarbonImmutable $on): Collection
+    {
+        $lines = collect();
+        $dates = $plantedDates->filter()->map(fn (mixed $d) => CarbonImmutable::parse($d)->toDateString())->unique();
+        foreach ($dates->isEmpty() ? [null] : $dates as $planted) {
+            $lines->push($this->pick($plan->lines->filter(fn (IrrigationPlanLine $l) => $l->age()->includes($planted, $on)), $stages));
         }
 
-        return $plan->lines->whereNull('growth_stage_id')->first();
+        return $lines->filter()->unique('id')->values();
+    }
+
+    /**
+     * @param  Collection<int, IrrigationPlanLine>  $lines
+     * @param  list<string>  $stages
+     */
+    private function pick(Collection $lines, array $stages): ?IrrigationPlanLine
+    {
+        return $lines->filter(fn (IrrigationPlanLine $l) => $l->growth_stage_id === null || in_array($l->growth_stage_id, $stages, true))
+            ->sortBy(fn (IrrigationPlanLine $l) => [$l->growth_stage_id === null ? 1 : 0, $l->age()->isAny() ? 1 : 0, $l->sort])->first();
     }
 
     /**
@@ -73,10 +103,15 @@ class IrrigationSchedule
      *
      * @param  list<string>  $units
      * @param  list<string>  $plantIds
+     * @param  IrrigationPlanLine|null  $for  skips waterings recorded for trees of another age
      */
-    public function lastWatering(Farm $farm, array $units, array $plantIds = [], ?CarbonImmutable $before = null): ?Watering
+    public function lastWatering(Farm $farm, array $units, array $plantIds = [], ?CarbonImmutable $before = null, ?IrrigationPlanLine $for = null): ?Watering
     {
         return $this->waterings($farm, $units, $plantIds)
+            ->when($for !== null && ! $for->age()->isAny(), fn ($q) => $q->where(fn ($q) => $q->whereNull('irrigation_plan_line_id')
+                ->orWhereNotIn('irrigation_plan_line_id', IrrigationPlanLine::query()->where('irrigation_plan_id', $for->irrigation_plan_id)
+                    ->where(fn ($q) => $q->whereNotNull('age_from')->orWhereNotNull('age_to'))
+                    ->whereRaw('(age_from, age_to) IS DISTINCT FROM (?::smallint, ?::smallint)', [$for->age_from, $for->age_to])->select('id'))))
             ->when($before, fn ($q, $before) => $q->whereDate('watered_on', '<=', $before))
             ->orderByDesc('watered_on')->orderByDesc('created_at')->first();
     }

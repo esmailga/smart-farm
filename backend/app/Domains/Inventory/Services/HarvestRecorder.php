@@ -252,6 +252,9 @@ class HarvestRecorder
             : $query->whereIn('land_unit_id', $this->hierarchy->descendantIds($unit));
         $pairs = $query->distinct()->get(['crop_id', 'crop_variety_id']);
 
+        if ($pairs->isEmpty() && $unit?->crop_id) {
+            return [$unit->crop_id, $unit->crop_variety_id];
+        }
         if ($pairs->pluck('crop_id')->unique()->count() !== 1) {
             throw ValidationException::withMessages(['crop_id' => __('messages.harvest_choose_crop')]);
         }

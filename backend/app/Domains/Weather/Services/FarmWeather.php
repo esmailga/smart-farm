@@ -3,6 +3,7 @@
 namespace App\Domains\Weather\Services;
 
 use App\Domains\Calendar\Services\CropCalendars;
+use App\Domains\Calendar\Services\CropCycles;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Weather\Models\WeatherAlert;
@@ -13,7 +14,6 @@ use App\Domains\Weather\Support\Agro;
 use App\Domains\Weather\Support\CropWeatherDefaults;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /** What the farm's weather page shows: the days ahead, spray hours, alerts, degree days and water need. */
 class FarmWeather
@@ -21,6 +21,7 @@ class FarmWeather
     public function __construct(
         private readonly FarmWeatherSettings $settings,
         private readonly CropCalendars $calendars,
+        private readonly CropCycles $cycles,
     ) {}
 
     /** @return Collection<int, array<string, mixed>> the next days, today first */
@@ -102,7 +103,7 @@ class FarmWeather
     }
 
     /**
-     * Water need of each area with plants: ET0 × the crop's Kc at the stage the calendar
+     * Water need of each area with a crop: ET0 × the crop's Kc at the stage the calendar
      * expects, in mm, litres for the area and litres per plant. Advice only.
      *
      * @return Collection<int, array<string, mixed>>
@@ -120,16 +121,12 @@ class FarmWeather
         }
 
         $settings = $this->settings->forFarm($farm);
-        $rows = DB::table('plants as p')->join('land_units as u', 'u.id', '=', 'p.land_unit_id')
-            ->where('p.farm_id', $farm->id)->whereNull('p.deleted_at')->whereNull('u.deleted_at')->whereNotNull('p.crop_id')
-            ->groupBy('u.id', 'u.name', 'u.area_m2', 'p.crop_id')
-            ->selectRaw('u.id, u.name, u.area_m2, p.crop_id, COUNT(*) AS plants, percentile_disc(0.5) WITHIN GROUP (ORDER BY p.planted_at) AS planted_at')
-            ->get()->groupBy('id');
+        $rows = $this->cycles->cropAreas($farm)->groupBy('id');
 
         return $rows->map(function (Collection $crops) use ($farm, $settings, $today, $et0Today, $et0Tomorrow) {
             $main = $crops->sortByDesc('plants')->first();
             $crop = $settings->get($main->crop_id);
-            $stage = $this->expectedStage($farm, $main->crop_id, $today, $main->planted_at);
+            $stage = $this->expectedStage($farm, $main->crop_id, $today, $main->planted_at, $main->id);
             $kcKey = CropWeatherDefaults::kcKey($stage['code'] ?? null);
             $kc = $crop['values'][$kcKey] ?? CropWeatherDefaults::for(null)[$kcKey];
             $plants = (int) $crops->sum('plants');
@@ -154,13 +151,13 @@ class FarmWeather
     }
 
     /** @return array{code: string, name: string}|null */
-    private function expectedStage(Farm $farm, string $cropId, CarbonImmutable $on, ?string $plantedAt): ?array
+    private function expectedStage(Farm $farm, string $cropId, CarbonImmutable $on, ?string $plantedAt, string $unitId): ?array
     {
         $calendar = $this->calendars->for($farm, $cropId, null);
         if (! $calendar) {
             return null;
         }
-        $reference = $this->calendars->referenceDate($calendar, $farm, $on, collect([$plantedAt]));
+        $reference = $this->cycles->areaReference($calendar, $farm, $on, $plantedAt, $unitId);
         $stage = $this->calendars->expectedOn($calendar, $on, $reference)->sortByDesc('sort')->first();
 
         return $stage ? ['code' => $stage->stage->bbch_code, 'name' => (string) $stage->stage->name] : null;

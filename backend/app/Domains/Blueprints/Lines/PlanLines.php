@@ -5,6 +5,7 @@ namespace App\Domains\Blueprints\Lines;
 use App\Domains\Blueprints\Enums\BlueprintKind;
 use App\Domains\Blueprints\Models\BlueprintLink;
 use App\Domains\Blueprints\Models\PlanBlueprint;
+use App\Domains\Farms\Support\TreeAge;
 use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Irrigation\Models\IrrigationPlan;
 use App\Domains\Tenancy\Models\Organization;
@@ -89,6 +90,12 @@ abstract class PlanLines extends BlueprintLines
     protected static function key(Model $line): string
     {
         return $line->getAttribute('blueprint_line_id') ? 'line:'.$line->getAttribute('blueprint_line_id') : 'own:'.$line->getKey();
+    }
+
+    /** @param array<string, mixed> $value */
+    protected static function age(array $value): TreeAge
+    {
+        return new TreeAge($value['age_from'] ?? null, $value['age_to'] ?? null);
     }
 
     /** The language the client's plans are written in. */

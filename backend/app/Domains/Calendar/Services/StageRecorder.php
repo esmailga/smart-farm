@@ -4,6 +4,7 @@ namespace App\Domains\Calendar\Services;
 
 use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Calendar\Models\CropCalendar;
 use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Calendar\Notifications\StageOffCalendar;
 use App\Domains\Catalogue\Models\GrowthStage;
@@ -11,6 +12,7 @@ use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Farms\Services\LandUnitHierarchy;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -28,6 +30,7 @@ class StageRecorder
 {
     public function __construct(
         private readonly CropCalendars $calendars,
+        private readonly CropCycles $cycles,
         private readonly CropCatalogue $catalogue,
         private readonly AccessManager $access,
     ) {}
@@ -47,7 +50,7 @@ class StageRecorder
 
         $plants = $this->plants($farm, $data);
         $crop = $this->crop($plants, $data);
-        $variety = $data['crop_variety_id'] ?? null;
+        $variety = $data['crop_variety_id'] ?? ($plants->isEmpty() ? $this->sownCrop($data['land_unit_id'] ?? null)?->crop_variety_id : null);
         if ($variety === null) {
             $varieties = $plants->where('crop_id', $crop)->pluck('crop_variety_id')->unique();
             $variety = $varieties->count() === 1 ? $varieties->first() : null;
@@ -65,7 +68,7 @@ class StageRecorder
         $calendarStage = $calendar?->stages->firstWhere('growth_stage_id', $stage->id);
         $window = null;
         if ($calendar && $calendarStage) {
-            $reference = $this->calendars->referenceDate($calendar, $farm, $observedOn, $plants->pluck('planted_at'));
+            $reference = $this->reference($calendar, $farm, $observedOn, $plants, $data['land_unit_id'] ?? null);
             $window = $this->calendars->window($calendar, $calendarStage, $observedOn, $reference);
         }
         $deviation = $window ? $this->calendars->deviation($observedOn, $window[0], $window[1]) : null;
@@ -131,6 +134,29 @@ class StageRecorder
         throw ValidationException::withMessages(['plant_ids' => __('messages.harvest_needs_source')]);
     }
 
+    /**
+     * Day 0 for the plants, or for the area's own planting date when none are on the map.
+     *
+     * @param  Collection<int, Plant>  $plants
+     */
+    private function reference(CropCalendar $calendar, Farm $farm, CarbonImmutable $on, Collection $plants, ?string $unitId): ?CarbonImmutable
+    {
+        $dates = $plants->pluck('planted_at')->filter();
+        if ($dates->isEmpty() && $unitId !== null) {
+            $dates = $this->cycles->plantedDates($farm, $calendar->crop_id, null, app(LandUnitHierarchy::class)->descendantIds(LandUnit::query()->findOrFail($unitId)));
+        }
+        $units = $unitId !== null ? [$unitId] : $plants->pluck('land_unit_id')->unique()->values()->all();
+        $path = count($units) === 1 && $units[0] !== null ? $this->cycles->withAncestors($units[0]) : [];
+
+        return $this->cycles->reference($calendar, $farm, $on, $dates, $path, $plants->pluck('id')->all());
+    }
+
+    /** The crop chosen for an area whose plants are not on the map. */
+    private function sownCrop(?string $unitId): ?LandUnit
+    {
+        return $unitId === null ? null : LandUnit::query()->whereKey($unitId)->whereNotNull('crop_id')->first();
+    }
+
     /** The crop chosen, or the one the plants share. */
     private function crop(Collection $plants, array $data): string
     {
@@ -139,6 +165,9 @@ class StageRecorder
             return $chosen;
         }
         $crops = $plants->pluck('crop_id')->filter()->unique();
+        if ($crops->isEmpty() && ($sown = $this->sownCrop($data['land_unit_id'] ?? null)?->crop_id)) {
+            return $sown;
+        }
         if ($crops->count() !== 1) {
             throw ValidationException::withMessages(['crop_id' => __('messages.harvest_choose_crop')]);
         }

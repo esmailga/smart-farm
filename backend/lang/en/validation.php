@@ -217,6 +217,7 @@ return [
         'row_no' => 'row number',
         'position_no' => 'position in row',
         'planted_at' => 'planting date',
+        'planted_on' => 'planting date',
         'source' => 'source',
         'status' => 'status',
         'health_score' => 'health score',
