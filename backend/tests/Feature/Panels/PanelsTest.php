@@ -3,6 +3,10 @@
 namespace Tests\Feature\Panels;
 
 use App\Domains\Access\Enums\Role;
+use App\Domains\Analysis\Enums\AnalysisKind;
+use App\Domains\Analysis\Models\LabTest;
+use App\Domains\Analysis\Models\MeasurementRange;
+use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Billing\Models\Package;
 use App\Domains\Blueprints\Enums\BlueprintKind;
 use App\Domains\Blueprints\Models\BlueprintLink;
@@ -13,6 +17,7 @@ use App\Domains\Calendar\Models\CropCalendar;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Equipment\Models\EquipmentType;
+use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Health\Enums\DiagnosisConfidence;
@@ -57,7 +62,8 @@ class PanelsTest extends TestCase
         $organization = Organization::factory()->create();
         $farm = $this->farmFor($organization);
         $subscription = $this->subscribe($farm);
-        $activity = Activity::query()->firstOrFail();
+        // The farm's own entry: some seeded entries hold codes like "reports.standard" that look like translation keys.
+        $activity = Activity::query()->where('subject_type', $farm->getMorphClass())->where('subject_id', $farm->id)->oldest('id')->firstOrFail();
         $blueprints = collect(['fertilization_plan' => 'soil', 'irrigation_plan' => 'drip'])->map(function (string $method, string $kind): PlanBlueprint {
             $blueprint = PlanBlueprint::query()->create([
                 'kind' => $kind, 'crop_id' => Crop::query()->where('code', 'mango')->value('id'), 'name' => ['ar' => 'نموذج', 'en' => 'Blueprint'],
@@ -69,6 +75,8 @@ class PanelsTest extends TestCase
         });
         $clientPlan = app(PlanStarter::class)->start($blueprints['fertilization_plan'], $farm);
         $clientCrop = Crop::query()->where('code', 'mango')->firstOrFail()->customizeFor($organization->id);
+
+        $range = MeasurementRange::query()->create(['kind' => 'soil', 'measurement' => 'phosphorus', 'method' => 'olsen', 'low_below' => 10, 'high_above' => 25]);
 
         $urls = [
             '/admin',
@@ -87,6 +95,7 @@ class PanelsTest extends TestCase
             '/admin/fertilization-blueprints', '/admin/fertilization-blueprints/create', "/admin/fertilization-blueprints/{$blueprints['fertilization_plan']->id}/edit",
             '/admin/irrigation-blueprints', '/admin/irrigation-blueprints/create', "/admin/irrigation-blueprints/{$blueprints['irrigation_plan']->id}/edit",
             '/admin/client-plans', "/admin/client-plans/{$clientPlan->id}", "/admin/client-plans/{$clientCrop->id}",
+            '/admin/measurement-ranges', '/admin/measurement-ranges/create', "/admin/measurement-ranges/{$range->id}/edit",
             '/admin/symptoms', '/admin/symptoms/create', '/admin/symptoms/'.Symptom::query()->where('code', 'leaf_curl')->value('id').'/edit',
             '/admin/health-conditions', '/admin/health-conditions/create',
             '/admin/health-conditions/'.HealthCondition::query()->where('code', 'powdery_mildew')->value('id').'/edit',
@@ -137,6 +146,7 @@ class PanelsTest extends TestCase
         $mango->update(['scientific_name' => 'Mangifera']);
         app(BlueprintUpdates::class)->announce(BlueprintKind::Crop, $mango->id);
         $link = BlueprintLink::query()->where('subject_id', $ownMango->id)->firstOrFail();
+        $tests = array_map(fn (AnalysisKind $kind) => $this->labTest($farm, $owner, $kind), AnalysisKind::cases());
         tenancy()->end();
 
         $urls = [
@@ -167,6 +177,8 @@ class PanelsTest extends TestCase
             "{$base}/symptom-checker", "{$base}/health-reports",
             "{$base}/health-cases", "{$base}/health-cases/{$case->id}",
             "{$base}/prescriptions/{$signed->id}", "{$base}/prescriptions/{$draft->id}/edit",
+            "{$base}/lab-tests", "{$base}/lab-tests/create",
+            ...array_merge(...array_map(fn (LabTest $test) => ["{$base}/lab-tests/{$test->id}", "{$base}/lab-tests/{$test->id}/edit"], $tests)),
         ];
 
         foreach ($urls as $url) {
@@ -195,6 +207,7 @@ class PanelsTest extends TestCase
         $signed->lines()->create(['name' => 'Pruning']);
         $prescriptions->sign($signed, $doctor);
         $draft = $prescriptions->newVersion($signed, $doctor);
+        $test = $this->labTest($farm, $doctor, AnalysisKind::Soil);
         tenancy()->end();
 
         $urls = [
@@ -202,6 +215,7 @@ class PanelsTest extends TestCase
             "{$base}/health-cases", "{$base}/health-cases/{$case->id}",
             "{$base}/prescriptions/{$signed->id}", "{$base}/prescriptions/{$draft->id}/edit",
             "{$base}/health-conditions", "{$base}/symptoms", "{$base}/symptom-checker", "{$base}/health-reports", "{$base}/blueprint-updates",
+            "{$base}/lab-tests", "{$base}/lab-tests/create", "{$base}/lab-tests/{$test->id}", "{$base}/lab-tests/{$test->id}/edit",
         ];
 
         foreach ($urls as $url) {
@@ -237,6 +251,7 @@ class PanelsTest extends TestCase
         $signed = $prescriptions->draft($case, $doctor);
         $signed->lines()->create(['name' => 'Pruning']);
         $prescriptions->sign($signed, $doctor);
+        $test = $this->labTest($farm, $engineer, AnalysisKind::Soil);
         tenancy()->end();
 
         $urls = [
@@ -249,6 +264,7 @@ class PanelsTest extends TestCase
             "{$base}/health-cases", "{$base}/health-cases/{$case->id}", "{$base}/prescriptions/{$signed->id}",
             "{$base}/health-conditions", "{$base}/health-conditions/{$condition->id}",
             "{$base}/symptoms", "{$base}/symptom-checker", "{$base}/health-reports", "{$base}/blueprint-updates",
+            "{$base}/lab-tests", "{$base}/lab-tests/create", "{$base}/lab-tests/{$test->id}", "{$base}/lab-tests/{$test->id}/edit",
         ];
 
         foreach ($urls as $url) {
@@ -327,6 +343,18 @@ class PanelsTest extends TestCase
         $locale === 'ar'
             ? $this->assertMatchesRegularExpression('/\p{Arabic}/u', $message)
             : $this->assertStringContainsString('must be a date after or equal to', $message);
+    }
+
+    /** A reviewed test with a salinity number and, for soil, what was seen in the field. */
+    private function labTest(Farm $farm, User $user, AnalysisKind $kind): LabTest
+    {
+        $test = app(LabTests::class)->create($farm, $user, $kind, [
+            'sampled_on' => today()->toDateString(), 'depth_from_cm' => 0, 'depth_to_cm' => 30, 'texture' => 'loam', 'field_check' => ['drainage' => 'slow'],
+            'crop_id' => $kind === AnalysisKind::Leaf ? Crop::query()->where('code', 'mango')->value('id') : null,
+        ], ['potassium' => ['value' => 2]]);
+        app(LabTests::class)->review($test, $user, 'OK');
+
+        return $test;
     }
 
     private function enterPanel(Organization $organization): void
