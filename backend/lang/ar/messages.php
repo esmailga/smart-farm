@@ -214,4 +214,16 @@ return [
     'request_answered' => 'تم إرسال الرد',
     'release_professional_help' => 'يغادر مزارع هذا الطلب، ويغادر المؤسسة إذا لم يحتجه طلب آخر.',
     'professional_released' => 'تم الإنهاء',
+    // Soil, water and leaf tests.
+    'lab_test_no_results' => 'أدخل النتائج قبل كتابة التوصية.',
+    'lab_test_place_not_on_farm' => 'هذه المنطقة ليست في هذه المزرعة.',
+    'lab_test_date_in_future' => 'لا يمكن أن يكون تاريخ العينة في المستقبل.',
+    'lab_test_depth_order' => 'يجب أن يكون العمق الثاني أكبر من الأول.',
+    'lab_test_bad_number' => 'يجب أن تكون قيمة :measurement بين 0 و :max.',
+    'lab_test_empty' => 'لا توجد نتائج بعد.',
+    'lab_test_changed_since_review' => 'تغيّرت العينة أو أرقامها بعد كتابة هذه التوصية. تأكد من أنها ما زالت مناسبة.',
+    'measurement_range_exists' => 'يوجد نطاق سابق لهذا القياس والمحصول وطريقة التحليل.',
+    'measurement_range_order' => 'يجب ألا يقل الحد المرتفع عن الحد المنخفض.',
+    'measurement_range_one_limit' => 'املأ حدًا واحدًا على الأقل.',
+    'measurement_ranges_intro' => 'تحدد هذه النطاقات ما إذا كانت نتائج التربة والمياه والأوراق لدى كل العملاء منخفضة أو مناسبة أو مرتفعة. القياس الذي ليس له نطاق يظهر رقمه دون وصف.',
 ];

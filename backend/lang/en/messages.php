@@ -214,4 +214,16 @@ return [
     'request_answered' => 'Answer sent',
     'release_professional_help' => 'They leave the farms of this request, and the organization if no other request needs them.',
     'professional_released' => 'Released',
+    // Soil, water and leaf tests.
+    'lab_test_no_results' => 'Enter the results before writing advice.',
+    'lab_test_place_not_on_farm' => 'This area is not on this farm.',
+    'lab_test_date_in_future' => 'The sample date cannot be in the future.',
+    'lab_test_depth_order' => 'The second depth must be greater than the first.',
+    'lab_test_bad_number' => ':measurement must be between 0 and :max.',
+    'lab_test_empty' => 'No results yet.',
+    'lab_test_changed_since_review' => 'The sample or its numbers changed after this advice was written. Check that it still fits.',
+    'measurement_range_exists' => 'There is already a range for this measurement, crop and lab method.',
+    'measurement_range_order' => 'The high limit must not be less than the low limit.',
+    'measurement_range_one_limit' => 'Fill in at least one limit.',
+    'measurement_ranges_intro' => 'These ranges label every client\'s soil, water and leaf results as low, suitable or high. A measurement without a range shows its number with no label.',
 ];

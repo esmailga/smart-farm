@@ -133,4 +133,6 @@ return [
         'singular' => 'Doctor or engineer request',
         'plural' => 'Doctor and engineer requests',
     ],
+    'lab_test' => ['singular' => 'Soil, water or leaf test', 'plural' => 'Soil, water and leaf tests'],
+    'measurement_range' => ['singular' => 'Test range', 'plural' => 'Low and high ranges for tests'],
 ];

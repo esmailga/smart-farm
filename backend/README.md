@@ -46,6 +46,13 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - Admin panel, Client plans and changes: every copy and every plan clients wrote themselves, compared line by line with the blueprint, read only.
 - A new field on crops, calendars or plans that clients should be offered needs a line in the matching `Lines` class.
 
+## Soil, water and leaf tests
+
+- `lab_tests` holds one sample of soil, irrigation water or leaves (`AnalysisKind`) with its place, date, depth, optional lab name, what was seen in the field and the advice. `lab_test_results` holds one number per measurement, always in the unit of `Measurement::unit()`, with the lab's method where numbers from different methods can't be compared (phosphorus, salinity and others). Tests have no file uploads. All changes go through `LabTests`.
+- Low, suitable and high come from `measurement_ranges`, which only the platform's admins fill in (`/admin/measurement-ranges`) for every organization. Nothing is seeded: a number without a range shows no label. A range for the same lab method wins over one for any method, then one for the crop over one for all crops, and a range for one method never labels a number from another or an unknown method.
+- The earlier number shown beside a result comes from the same place, depth and method (and crop, for leaves).
+- Permissions: `lab_tests.view`, `.collect` (record a sample), `.manage` (enter and change results) and `.review` (write the advice; engineers, doctors and the owner). Changing the sample or a number after the review marks the advice as outdated until it is reviewed again. Tests are in every package, in the org, engineer and doctor panels.
+
 ## Plant health (Phase 3)
 
 - Knowledge base: `symptoms`, `health_conditions` (diseases, pests, deficiencies, disorders, weeds) with weighted symptoms (`health_condition_symptoms`, weight 1–5), crops (`health_condition_crops`, none = any crop) and `treatments` → `treatment_lines` (active ingredient, dose range per litre / plant / hectare, method, repeats, interval, usual PHI). Global rows are curated in the admin panel; organizations add their own or customise a global one (a copy with its own symptoms, crops and treatments), like the crop catalogue. Other records store root ids.

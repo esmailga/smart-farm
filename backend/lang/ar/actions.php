@@ -69,4 +69,7 @@ return [
     'decline_request' => 'رفض',
     'keep_as_is' => 'إبقاء كما هو',
     'release_professional' => 'إنهاء',
+    'write_advice' => 'مراجعة وكتابة التوصية',
+    'change_advice' => 'تعديل التوصية',
+    'enter_results' => 'إدخال النتائج أو تعديلها',
 ];

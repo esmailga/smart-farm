@@ -69,4 +69,7 @@ return [
     'decline_request' => 'Decline',
     'keep_as_is' => 'Keep as is',
     'release_professional' => 'Release',
+    'write_advice' => 'Review and write advice',
+    'change_advice' => 'Change the advice',
+    'enter_results' => 'Enter or change results',
 ];
