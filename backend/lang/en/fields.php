@@ -218,7 +218,7 @@ return [
     'progress_count' => ':done of :total done',
     'plan_line' => 'Plan line',
     'auto_tasks' => 'Create tasks automatically',
-    'auto_tasks_help' => 'A task is created when the crop calendar says a line\'s stage is due.',
+    'auto_tasks_help' => 'A task is created when the crop calendar says a line\'s stage is due, or the next time of a line given again every few days.',
     'own_tasks_help' => 'Choose whether workers can create tasks for themselves on this farm.',
     'workers_create_tasks' => 'All workers can create their own tasks',
     'workers_create_tasks_help' => 'When this is off, only the workers you choose below can.',
