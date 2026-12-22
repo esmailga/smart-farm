@@ -25,9 +25,10 @@ class PaymentSubmitted extends BillingNotification
         $organization = Organization::query()->find($payment->organization_id);
 
         return [
-            'status' => 'info',
+            'status' => $payment->receipt_duplicate ? 'warning' : 'info',
             'title' => __('billing.notify.payment_submitted', ['organization' => $organization?->name, 'number' => $payment->invoice?->number]),
-            'body' => Money::format($payment->amount).' · '.$payment->method->getLabel(),
+            'body' => Money::format($payment->amount).' · '.$payment->method->getLabel()
+                .($payment->receipt_duplicate ? ' · '.__('billing.receipt_duplicate') : ''),
             'url' => PaymentSubmissionResource::getUrl('index', panel: 'admin'),
             'action' => __('billing.review_payments'),
         ];

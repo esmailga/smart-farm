@@ -5,6 +5,7 @@ import type { FruitRow } from '../../Components/plant/PlantFruit';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
+import { shrinkImage } from '../../lib/shrinkImage';
 import { useTranslation } from '../../lib/i18n';
 
 interface Measurement {
@@ -34,7 +35,7 @@ interface Props {
     options: { colours: Option[]; statuses: Option[] };
     can: { record: boolean };
     urls: { measure: string; status: string; labels: string };
-    limits: { photo_mb: number };
+    limits: { photo_mb: number; photo_side: number };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -50,6 +51,15 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
     const [notice, setNotice] = useState<string | null>(null);
     const set = (field: keyof typeof EMPTY, value: string) => setForm({ ...form, [field]: value });
     const num = (value: number | null, digits = 1) => (value === null ? '—' : formatNumber(value, locale, digits));
+
+    const pickPhoto = async (file?: File) => {
+        setBusy(true);
+        const small = file ? await shrinkImage(file, limits.photo_side) : null;
+        const tooBig = small !== null && small.size > limits.photo_mb * 1024 * 1024;
+        setErrors(tooBig ? { photo: t('history.photo_too_big', { mb: limits.photo_mb }) } : {});
+        setPhoto(tooBig ? null : small);
+        setBusy(false);
+    };
 
     const save = async () => {
         setBusy(true);
@@ -150,8 +160,8 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
                             </div>
                             <TextArea label={t('fruit.defects')} value={form.defects} onChange={(e) => set('defects', e.target.value)} error={errors.defects} maxLength={2000} />
                             <label className="mt-2 block text-sm">
-                                <span className="font-medium text-stone-700">{t('fruit.photo', { mb: limits.photo_mb })}</span>
-                                <input type="file" accept="image/*" capture="environment" className="mt-1 block w-full text-sm" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+                                <span className="font-medium text-stone-700">{t('fruit.photo')}</span>
+                                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="mt-1 block w-full text-sm" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
                                 {errors.photo && <span className="text-xs text-red-700">{errors.photo}</span>}
                             </label>
                             <Button variant="primary" className="mt-3" onClick={save} disabled={busy}>

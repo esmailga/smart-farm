@@ -171,6 +171,7 @@ Three levels so it scales (a tree can have thousands of fruits):
 - Weather (built in Phase 5): `weather_locations` (rounded coordinates shared by nearby farms), `weather_hours` (forecast), `weather_days` (measured history and forecast days, with ET0), `farm_weather_settings` (a farm's own alert limits, base temperature and Kc per crop), `weather_alerts` (frost, heat, wind, heavy rain, fungal disease risk), and a `weather` snapshot on fertilizer and treatment records.
 - Imagery (built in Phase 5): `imagery_scenes` per farm (Sentinel-2 scene, date, cloud %, usable), `imagery_stats` per area, scene and index (NDVI, NDRE, NDWI, EVI: mean, min, max, p10, p90, std, clear pixels), `imagery_overlays` (coloured PNG per scene and index with its map corners), `imagery_alerts` (NDVI drops).
 - `media` (spatie/laravel-medialibrary): photos linked to any entity, with GPS and capture time.
+- **Image uploads** all go through `App\Support\Uploads\ImageUploads`: only JPEG, PNG and WebP (never SVG), written again as WebP at the size set per use in `ImageUse` (which drops GPS and other hidden data), at most 35 images an hour per person, and photos of a farm count towards the package limit `limits.max_photo_storage_mb`. The browser shrinks photos before sending. Every upload is noted in `image_uploads`; the same picture in another place, even saved again or resized, is accepted and shown to the platform admin under Repeated images. New upload places must use this class.
 - `sensors` and `sensor_readings` (table design ready; IoT later).
 
 ### 6.11 Billing & packages

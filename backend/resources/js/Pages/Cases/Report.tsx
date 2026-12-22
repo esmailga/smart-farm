@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Button, SelectField, TextArea } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatNumber } from '../../lib/format';
+import { shrinkImage } from '../../lib/shrinkImage';
 import { useTranslation } from '../../lib/i18n';
 import type { FarmRef, Labelled, SymptomGroup } from '../../types/health';
 
@@ -16,7 +17,7 @@ interface Props {
     crop: { name: string } | null;
     symptom_groups: SymptomGroup[];
     severities: Labelled[];
-    limits: { photos: number; photo_mb: number };
+    limits: { photos: number; photo_mb: number; photo_side: number };
     urls: { store: string; back: string };
 }
 
@@ -36,6 +37,7 @@ interface ReportForm {
 export default function CaseReport({ farm, plants, stems = [], land_unit_id, units, crop, symptom_groups, severities, limits, urls }: Props) {
     const { t, locale } = useTranslation();
     const [showAll, setShowAll] = useState(false);
+    const [preparing, setPreparing] = useState(false);
     const [photoError, setPhotoError] = useState<string | null>(null);
     const form = useForm<ReportForm>({
         target: plants.length > 0 ? 'plants' : 'area',
@@ -54,12 +56,15 @@ export default function CaseReport({ farm, plants, stems = [], land_unit_id, uni
     const toggle = (id: string) =>
         form.setData('symptom_ids', form.data.symptom_ids.includes(id) ? form.data.symptom_ids.filter((s) => s !== id) : [...form.data.symptom_ids, id]);
 
-    const pickPhotos = (files: FileList | null) => {
-        const list = Array.from(files ?? []);
-        if (list.length > limits.photos) setPhotoError(t('history.too_many_photos', { count: limits.photos }));
+    const pickPhotos = async (files: FileList | null) => {
+        const picked = Array.from(files ?? []);
+        setPreparing(true);
+        const list = await Promise.all(picked.slice(0, limits.photos).map((file) => shrinkImage(file, limits.photo_side)));
+        setPreparing(false);
+        if (picked.length > limits.photos) setPhotoError(t('history.too_many_photos', { count: limits.photos }));
         else if (list.some((f) => f.size > limits.photo_mb * 1024 * 1024)) setPhotoError(t('history.photo_too_big', { mb: limits.photo_mb }));
         else setPhotoError(null);
-        form.setData('photos', list.slice(0, limits.photos));
+        form.setData('photos', list);
     };
 
     const submit = (event: FormEvent) => {
@@ -138,7 +143,7 @@ export default function CaseReport({ farm, plants, stems = [], land_unit_id, uni
                 <section className="rounded-xl border border-stone-200 bg-white p-4">
                     <h2 className="text-sm font-semibold text-stone-700">{t('cases.photos')}</h2>
                     <p className="mt-1 text-xs text-stone-500">{t('cases.photos_hint', { count: limits.photos })}</p>
-                    <input type="file" accept="image/*" multiple onChange={(e) => pickPhotos(e.target.files)} className="mt-2 block w-full text-sm" aria-label={t('cases.photos')} />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => void pickPhotos(e.target.files)} className="mt-2 block w-full text-sm" aria-label={t('cases.photos')} />
                     {form.data.photos.length > 0 && <p className="mt-1 text-xs text-stone-600">{t('cases.photos_chosen', { count: form.data.photos.length })}</p>}
                     {(photoError || photoErrors.length > 0) && <p className="mt-1 text-sm text-red-600">{photoError ?? photoErrors[0]}</p>}
                 </section>
@@ -195,7 +200,7 @@ export default function CaseReport({ farm, plants, stems = [], land_unit_id, uni
 
                 {Object.keys(errors).length > 0 && <Alert>{t('cases.fix_errors')}</Alert>}
                 <div className="flex gap-2">
-                    <Button type="submit" variant="primary" disabled={form.processing || !!photoError}>
+                    <Button type="submit" variant="primary" disabled={form.processing || preparing || !!photoError}>
                         {form.processing ? t('common.saving') : t('cases.send_report')}
                     </Button>
                     <Link href={urls.back} className="inline-flex items-center rounded-md px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-100">

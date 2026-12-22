@@ -89,7 +89,7 @@ class PanelsTest extends TestCase
             '/admin/subscriptions', '/admin/subscriptions/create', "/admin/subscriptions/{$subscription->id}/edit",
             '/admin/units', '/admin/units/create',
             '/admin/unit-overrides', '/admin/unit-overrides/create',
-            '/admin/activities', "/admin/activities/{$activity->id}",
+            '/admin/image-uploads', '/admin/activities', "/admin/activities/{$activity->id}",
             '/admin/crops', '/admin/crops/create', '/admin/crops/'.Crop::query()->where('code', 'coffee')->value('id').'/edit',
             '/admin/crop-calendars', '/admin/crop-calendars/create',
             '/admin/crop-calendars/'.CropCalendar::query()->withoutGlobalScopes()->whereNull('organization_id')->value('id').'/edit',

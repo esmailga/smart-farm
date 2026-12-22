@@ -19,10 +19,11 @@ use App\Domains\Harvest\Models\FruitMeasurement;
 use App\Domains\Harvest\Services\FruitCounter;
 use App\Domains\Harvest\Services\SampleFruits;
 use App\Http\Controllers\Controller;
+use App\Support\Uploads\ImageUploads;
+use App\Support\Uploads\ImageUse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,7 +32,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Fruit counts (one plant or a sampled area) and tagged sample fruits with their measurements. */
 class FruitController extends Controller
 {
-    public const MAX_PHOTO_KB = 10240;
+    /** Largest file the fruit page sends, after it shrank the photo. */
+    public const MAX_PHOTO_KB = 2048;
 
     /** The farm's fruit page: latest estimate per area, recent counts and the sample fruits. */
     public function index(Farm $farm, FruitCounter $counter, CropCatalogue $catalogue): Response
@@ -219,7 +221,7 @@ class FruitController extends Controller
                 'status' => route('farms.fruits.update', ['farm' => $farm, 'fruit' => $fruit->id]),
                 'labels' => route('farms.fruit.labels', ['farm' => $farm, 'ids' => [$fruit->id]]),
             ],
-            'limits' => ['photo_mb' => intdiv(self::MAX_PHOTO_KB, 1024)],
+            'limits' => ['photo_mb' => intdiv(self::MAX_PHOTO_KB, 1024), 'photo_side' => ImageUse::FruitPhoto->maxSide()],
         ]);
     }
 
@@ -236,7 +238,7 @@ class FruitController extends Controller
             'brix' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'defects' => ['nullable', 'string', 'max:2000'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:'.self::MAX_PHOTO_KB],
+            'photo' => ['nullable', ...ImageUploads::rules(self::MAX_PHOTO_KB)],
         ]);
         $measurement = $fruits->measure($fruit, $data, $request->file('photo'));
 
@@ -256,14 +258,13 @@ class FruitController extends Controller
         return response()->json(['fruit' => $this->fruitRow($farm, $fruit->fresh(['plant', 'measurements']))]);
     }
 
-    public function photo(Farm $farm, FruitMeasurement $measurement): StreamedResponse
+    public function photo(Farm $farm, FruitMeasurement $measurement, ImageUploads $images): StreamedResponse
     {
         $fruit = Fruit::query()->withoutGlobalScopes()->findOrFail($measurement->fruit_id);
         abort_unless($fruit->farm_id === $farm->id && $measurement->photo_path, 404);
         Gate::authorize('view', $fruit);
-        $disk = (string) config('filesystems.default');
 
-        return Storage::disk($disk)->response($measurement->photo_path, null, ['Cache-Control' => 'private, max-age=86400']);
+        return $images->response((string) config('filesystems.default'), $measurement->photo_path);
     }
 
     /** A4 sheet of QR labels for sample fruits (chosen ones, or all growing fruits of a plant). */

@@ -26,6 +26,7 @@ use App\Http\Controllers\Farms\TaskController;
 use App\Http\Controllers\Farms\TreatmentController;
 use App\Http\Controllers\Farms\WateringController;
 use App\Http\Controllers\Farms\WeatherController;
+use App\Http\Controllers\ImageUploadController;
 use App\Http\Middleware\EnsureFarmWritable;
 use App\Http\Middleware\InitializeTenancyFromFarm;
 use App\Http\Middleware\RequireFarmPermission;
@@ -45,6 +46,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/farms', [FarmController::class, 'index'])->name('farms.index');
     // Printed on QR tags: keep this address stable.
     Route::get('/t/{code}', [TagController::class, 'show'])->name('tags.show')->where('code', '[A-Za-z0-9\-_.]+');
+
+    // Any uploaded image, for platform admins comparing repeated pictures.
+    Route::get('/image-uploads/{upload}', ImageUploadController::class)->name('image-uploads.show')->whereUuid('upload');
 
     // Billing files for organization owners and platform admins.
     Route::get('/billing/invoices/{invoice}/pdf', [BillingFileController::class, 'invoice'])->name('billing.invoices.pdf')->whereUuid('invoice');
