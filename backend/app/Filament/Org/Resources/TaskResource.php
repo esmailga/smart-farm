@@ -12,6 +12,7 @@ use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\TaskResource\Pages;
 use App\Models\User;
 use App\Support\Filament\PanelFarms;
+use App\Support\Localization\Locales;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -90,13 +91,13 @@ class TaskResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['farm', 'landUnit', 'assignees.user']))
             ->columns([
-                TextColumn::make('title')->label(__('fields.title'))->searchable()->wrap()
+                TextColumn::make('title')->label(__('fields.title'))->searchable(['title', 'texts'])->wrap()
                     ->description(fn (Task $record) => collect([$record->farm?->name, $record->landUnit?->name])->filter()->implode(' · ')),
                 TextColumn::make('kind')->label(__('fields.task_kind'))->badge(),
                 TextColumn::make('due_on')->label(__('fields.due_on'))->date()->sortable()
                     ->color(fn (Task $record) => $record->isOverdue() ? 'danger' : null),
                 TextColumn::make('assignees')->label(__('fields.assignees'))->wrap()
-                    ->state(fn (Task $record) => $record->assignees->map(fn (TaskAssignee $a) => ($a->completed_at ? '✓ ' : '').$a->user?->name)->implode('، '))
+                    ->state(fn (Task $record) => $record->assignees->map(fn (TaskAssignee $a) => ($a->completed_at ? '✓ ' : '').$a->user?->name)->implode(Locales::listSeparator()))
                     ->placeholder(__('fields.unassigned')),
                 TextColumn::make('progress')->label(__('fields.progress'))
                     ->state(fn (Task $record) => $record->assignees->isEmpty() ? null

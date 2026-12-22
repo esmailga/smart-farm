@@ -8,6 +8,7 @@ use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Models\Invoice;
 use App\Domains\Billing\Models\InvoiceLine;
 use App\Domains\Billing\Models\PaymentSubmission;
+use App\Support\Localization\Locales;
 use App\Support\Money;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -48,7 +49,7 @@ final class InvoiceSchema
                 TextEntry::make('kind')->label(__('fields.invoice_kind')),
                 TextEntry::make('package.name')->label(__('resources.package.singular')),
                 TextEntry::make('addons')->label(__('resources.addon.plural'))
-                    ->state(fn (Invoice $record) => Addon::withTrashed()->whereIn('id', $record->addon_ids ?? [])->orderBy('sort')->get()->map->name->implode('، ') ?: '—'),
+                    ->state(fn (Invoice $record) => Addon::withTrashed()->whereIn('id', $record->addon_ids ?? [])->orderBy('sort')->get()->map->name->implode(Locales::listSeparator()) ?: '—'),
                 TextEntry::make('billing_cycle')->label(__('fields.billing_cycle')),
                 TextEntry::make('period')->label(__('fields.period'))
                     ->state(fn (Invoice $record) => self::period($record)),

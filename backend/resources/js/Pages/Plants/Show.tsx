@@ -37,7 +37,7 @@ export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, stems, 
 
     return (
         <AppLayout title={t('plant.card_title', { tag: plant.tag_code })}>
-            <nav className="text-sm text-stone-500" aria-label={t('plant.breadcrumb')}>
+            <nav className="sf-crumbs text-sm text-stone-500" aria-label={t('plant.breadcrumb')}>
                 <Link href="/farms" className="hover:underline">
                     {t('nav.farms')}
                 </Link>
@@ -90,15 +90,15 @@ export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, stems, 
                         </p>
                         <p className="text-xs text-stone-500">{t('plant.qr_hint')}</p>
                     </div>
-                    <a href={`/farms/${farm.id}/labels?ids[]=${plant.id}`} className="block rounded-md border border-stone-300 bg-white px-3 py-2 text-center text-sm font-medium hover:bg-stone-50">
+                    <a href={`/farms/${farm.id}/labels?ids[]=${plant.id}`} className="block rounded-md border border-stone-300 bg-white sf-tap px-3 py-2 text-center text-sm font-medium hover:bg-stone-50">
                         {t('plant.print_label')}
                     </a>
                     {can.report && (
-                        <Link href={urls.report} className="block rounded-md border border-red-300 bg-white px-3 py-2 text-center text-sm font-medium text-red-700 hover:bg-red-50">
+                        <Link href={urls.report} className="block rounded-md border border-red-300 bg-white sf-tap px-3 py-2 text-center text-sm font-medium text-red-700 hover:bg-red-50">
                             {t('cases.report_problem')}
                         </Link>
                     )}
-                    <Link href={farm.map_url} className="block rounded-md bg-green-700 px-3 py-2 text-center text-sm font-medium text-white hover:bg-green-800">
+                    <Link href={farm.map_url} className="block rounded-md bg-green-700 sf-tap px-3 py-2 text-center text-sm font-medium text-white hover:bg-green-800">
                         {t('plant.show_on_map')}
                     </Link>
                 </aside>

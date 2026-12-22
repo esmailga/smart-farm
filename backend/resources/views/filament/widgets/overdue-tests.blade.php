@@ -10,7 +10,7 @@
                     @php($test = $row['test'])
                     <li style="{{ $loop->first ? '' : 'border-top: 1px solid var(--gray-100);' }}">
                         <a href="{{ \App\Filament\Org\Resources\LabTestResource::getUrl('view', ['record' => $test]) }}"
-                            style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: .5rem 0;">
+                            style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: .75rem 0;">
                             <span style="min-width: 0;">
                                 <span style="font-weight: 500;">{{ $test->kind->getLabel() }} · <bdi>{{ $test->place() }}</bdi></span>
                                 <span style="display: block; {{ $muted }}"><bdi>{{ $test->farm->name }}</bdi>@if ($crops[$test->crop_id] ?? null) · <bdi>{{ $crops[$test->crop_id] }}</bdi>@endif</span>

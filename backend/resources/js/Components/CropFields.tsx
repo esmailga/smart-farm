@@ -107,7 +107,7 @@ export function CompactCropPicker({ crops, value, onChange, noneLabel }: { crops
     const { t } = useTranslation();
     const crop = crops.find((c) => c.id === value.crop_id) ?? null;
     const varieties = crop?.varieties.filter((v) => v.active) ?? [];
-    const select = 'max-w-44 rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm';
+    const select = 'max-w-44 rounded-md border border-stone-300 bg-white sf-tap px-2 py-1.5 text-sm';
 
     return (
         <span className="inline-flex items-center gap-1.5">

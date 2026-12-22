@@ -3,9 +3,10 @@
 namespace App\Domains\Tenancy\Enums;
 
 use App\Support\Concerns\TranslatableEnum;
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum MembershipStatus: string implements HasLabel
+enum MembershipStatus: string implements HasColor, HasLabel
 {
     use TranslatableEnum;
 
@@ -16,5 +17,14 @@ enum MembershipStatus: string implements HasLabel
     public static function translationKey(): string
     {
         return 'enums.membership_status';
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Invited => 'warning',
+            self::Active => 'success',
+            self::Suspended => 'danger',
+        };
     }
 }

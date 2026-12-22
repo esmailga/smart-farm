@@ -140,7 +140,7 @@ final class HealthSchema
                 TextEntry::make('management')->label(__('fields.management'))->placeholder('—')->columnSpanFull(),
             ]),
             Section::make(__('fields.condition_symptoms'))->schema([
-                RepeatableEntry::make('symptomLinks')->hiddenLabel()->columns(3)
+                RepeatableEntry::make('symptomLinks')->label(__('fields.condition_symptoms'))->hiddenLabel()->columns(3)
                     ->state(fn (HealthCondition $record) => $record->symptomLinks()->orderByDesc('weight')->get())
                     ->schema([
                         TextEntry::make('symptom_id')->label(__('fields.symptom'))

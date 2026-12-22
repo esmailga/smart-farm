@@ -79,7 +79,7 @@ export default function TreatmentApply({ farm, case: c, prescription, applicatio
 
     return (
         <AppLayout title={t('treatment.title', { reference: prescription.reference })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
@@ -96,7 +96,7 @@ export default function TreatmentApply({ farm, case: c, prescription, applicatio
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${application.status === 'done' ? 'bg-green-100 text-green-800' : application.status === 'cancelled' ? 'bg-stone-100 text-stone-600' : 'bg-amber-100 text-amber-800'}`}>
                     {application.status_label}
                 </span>
-                <a href={prescription.pdf_url} target="_blank" rel="noreferrer" className="ms-auto text-sm font-medium text-green-700 hover:underline">
+                <a href={prescription.pdf_url} target="_blank" rel="noreferrer" className="ms-auto sf-link">
                     {t('treatment.pdf')}
                 </a>
             </div>

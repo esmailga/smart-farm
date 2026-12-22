@@ -1,5 +1,6 @@
-import { Link, router } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import AreaIcon from '../../Components/AreaIcon';
 import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/FarmMap';
 import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
@@ -30,6 +31,7 @@ import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea, formatLength } from '../../lib/measure';
 import { smoothCorners } from '../../lib/smooth';
+import type { SharedProps } from '../../types';
 import type { Bounds, CropSelection, Geometry, HealthLayer, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, MapTask, Plant, PlantFeatureProperties, TestLayer, TreeNode } from '../../types/farm';
 
 interface Props {
@@ -45,6 +47,13 @@ interface Props {
     can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean; stems: boolean };
     urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'outline' | 'outline_import', string> & { harvests_page: string | null; weather: string | null; warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null; tests_layer: string | null };
 }
+
+/** The panel's parts on a phone, where only one fits at a time. */
+type Tab = 'tasks' | 'areas' | 'tools';
+
+/** How much of a phone's screen the panel takes. */
+type Sheet = 'low' | 'half' | 'full';
+const SHEET: Record<Sheet, string> = { low: 'max-md:h-12', half: 'max-md:h-[45%]', full: 'max-md:h-[88%]' };
 
 /** What the next click on the map is for. */
 type Task =
@@ -127,6 +136,13 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [taskForm, setTaskForm] = useState<{ landUnitId: string | null } | null>(null);
     const [taskBusy, setTaskBusy] = useState<string | null>(null);
     useEffect(() => setTasks(initialTasks), [initialTasks]);
+    const { areaColors } = usePage<SharedProps>().props;
+    const areaStyle = (area: string) => ({ '--area': areaColors[area] }) as CSSProperties;
+    const hasTools = can.edit || can.fertilizer || can.irrigation;
+    const tabs: Tab[] = [...(initialTasks.length > 0 || can.tasks_manage || can.tasks_own ? (['tasks'] as const) : []), 'areas', ...(hasTools ? (['tools'] as const) : [])];
+    const [tab, setTab] = useState<Tab>(tabs[0]);
+    const openedTask = useRef<string | null>(null);
+    const [sheet, setSheet] = useState<Sheet>('half');
     const [fruitCount, setFruitCount] = useState<{ plantId: string; tag: string } | { landUnitId: string; name: string } | null>(null);
     const [desucker, setDesucker] = useState<string[] | null>(null);
     const [harvest, setHarvest] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
@@ -326,6 +342,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         try {
             const { plant } = await http.get<{ plant: Plant }>(`${urls.plants}/${id}/panel`);
             setActivePlant(plant);
+            setSheet((now) => (now === 'low' ? 'half' : now));
             setActiveAssetId(null);
             setEditingPlant(false);
             setConfirmDelete(null);
@@ -358,6 +375,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     };
 
     const selectAsset = (id: string) => {
+        setSheet((now) => (now === 'low' ? 'half' : now));
         setActiveAssetId(id);
         setActivePlant(null);
         setSelectedUnitId(null);
@@ -365,6 +383,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     };
 
     const selectUnit = (id: string) => {
+        setSheet('half');
         setSelectedUnitId(id);
         setActivePlant(null);
         setActiveAssetId(null);
@@ -591,6 +610,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
 
     const startTask = (next: Task) => {
         setTask(next);
+        setSheet(next.kind === 'browse' ? 'half' : 'low');
         setEditedShape(null);
         setShapeDraft(null);
         setConfirmDelete(null);
@@ -602,74 +622,94 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const unitShape = (unit: LandUnit) => options.land_unit_types.find((type) => type.value === unit.type)?.shape === 'LineString' ? 'linestring' : 'polygon';
     const selectedGeometry = selectedUnit ? unitGeometry(selectedUnit.id) : null;
 
+    /** Something on the map is open: on phones its details take the place of the tabs' lists. */
+    const details = Boolean(activePlant || activeAsset || selectedUnit);
+    const openTab = (next: Tab) => {
+        setActivePlant(null);
+        setActiveAssetId(null);
+        setSelectedUnitId(null);
+        setConfirmDelete(null);
+        if (!details && next === tab && sheet !== 'low') return setSheet('low');
+        setTab(next);
+        if (sheet === 'low') setSheet('half');
+    };
+
+    // Opened from a task on the first page: show its area, and its form when it is finished by recording amounts.
+    useEffect(() => {
+        const wanted = new URLSearchParams(window.location.search).get('task');
+        const task = initialTasks.find((candidate) => candidate.id === wanted);
+        if (!features || !task || openedTask.current === task.id) return;
+        openedTask.current = task.id;
+        if (task.land_unit_id) selectUnit(task.land_unit_id);
+        if (task.can_complete && task.my_part !== 'done' && ((task.kind === 'fertilizer' && can.fertilizer) || (task.kind === 'irrigation' && can.irrigation))) completeTask(task);
+    });
+
     return (
         <AppLayout title={t('map.title', { farm: farm.name })} fullWidth>
             <div className="flex h-full flex-col md:flex-row">
-                <aside className="order-2 flex h-[45%] w-full shrink-0 flex-col border-stone-200 bg-white md:order-1 md:h-full md:w-80 md:border-e">
-                    <div className="border-b border-stone-200 px-4 py-3">
-                        <Link href={urls.farms} className="text-xs text-green-700 hover:underline">
-                            {t('map.back_to_farms')}
-                        </Link>
-                        <h1 className="mt-1 text-lg font-semibold leading-tight">{farm.name}</h1>
+                {/* Beside the map on a computer; on phones a panel under it that can be made taller or folded away. */}
+                <aside className={`order-2 flex w-full shrink-0 flex-col border-stone-200 bg-white transition-[height] max-md:rounded-t-2xl max-md:shadow-[0_-4px_14px_rgb(0_0_0/0.14)] md:order-1 md:h-full md:w-80 md:border-e ${SHEET[sheet]}`}>
+                    <div className="hidden border-b border-stone-200 px-4 py-3 md:block">
+                        <h1 className="text-lg font-semibold leading-tight">{farm.name}</h1>
                         <p className="text-xs text-stone-500">
                             <bdi>{farm.organization}</bdi> · {usageText}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                            {urls.harvests_page && (
-                                <Link href={urls.harvests_page} className="text-xs font-medium text-green-700 hover:underline">
-                                    {t('harvest.list_link')}
-                                </Link>
-                            )}
-                            {urls.weather && (
-                                <Link href={urls.weather} className="text-xs font-medium text-green-700 hover:underline">
-                                    {t('weather.page_link')}
-                                </Link>
-                            )}
-                            {urls.imagery && (
-                                <Link href={urls.imagery} className="text-xs font-medium text-green-700 hover:underline">
-                                    {t('imagery.page_link')}
-                                </Link>
-                            )}
-                            {urls.fruit && (
-                                <Link href={urls.fruit} className="text-xs font-medium text-green-700 hover:underline">
-                                    {t('fruit.page_link')}
-                                </Link>
-                            )}
-                            {can.cases && (
-                                <Link href={urls.cases} className="text-xs font-medium text-green-700 hover:underline">
-                                    {t('cases.list_link')}
-                                </Link>
-                            )}
-                            {can.fertilizer && (
-                                <button type="button" onClick={() => setFertilizer({ landUnitId: null })} className="text-xs font-medium text-green-700 hover:underline">
-                                    {t('fertilizer.record')}
-                                </button>
-                            )}
-                            {can.irrigation && (
-                                <button type="button" onClick={() => setWatering({ landUnitId: null })} className="text-xs font-medium text-green-700 hover:underline">
-                                    {t('watering.record')}
-                                </button>
-                            )}
-                        </div>
                     </div>
 
-                    {can.edit && task.kind === 'browse' && (
-                        <div className="grid grid-cols-2 gap-1.5 border-b border-stone-200 p-3">
-                            <Button onClick={() => startTask({ kind: 'draw-unit', shape: 'polygon', parentId: selectedUnitId })}>{t('map.tools.draw_area')}</Button>
-                            <Button onClick={() => startTask({ kind: 'draw-unit', shape: 'linestring', parentId: selectedUnitId })}>{t('map.tools.draw_row')}</Button>
-                            <Button onClick={() => startTask({ kind: 'add-plants' })}>{t('map.tools.add_plants')}</Button>
-                            <Button onClick={() => startTask({ kind: 'grid-area' })}>{t('map.tools.grid')}</Button>
-                            <Button onClick={() => setImportOpen(true)}>{t('map.tools.import')}</Button>
-                            <Button onClick={() => startTask({ kind: 'select' })}>{t('map.tools.select')}</Button>
-                            <Button onClick={() => startTask({ kind: 'move-plants' })}>{t('map.tools.move_plants')}</Button>
-                            <Button onClick={() => startTask({ kind: 'draw-asset', type: options.irrigation_types[0]?.value ?? 'well' })}>{t('irrigation.add')}</Button>
-                            <Button className="col-span-2" onClick={() => startTask(outlinePolygon ? { kind: 'edit-outline' } : { kind: 'draw-outline' })}>
-                                {outlinePolygon ? t('map.tools.edit_outline') : features?.outline ? t('map.tools.redraw_outline') : t('map.tools.draw_outline')}
-                            </Button>
+                    <div className="flex shrink-0 items-center gap-1 border-b border-stone-200 px-2 md:hidden">
+                        <div role="tablist" aria-label={farm.name} className="flex min-w-0 flex-1">
+                            {tabs.map((name) => (
+                                <button
+                                    key={name}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={!details && tab === name}
+                                    onClick={() => openTab(name)}
+                                    className={`sf-tab flex-1 justify-center ${!details && tab === name ? 'sf-tab-open' : ''}`}
+                                >
+                                    <AreaIcon name={name === 'areas' ? 'map' : name} />
+                                    {t(`map.tabs.${name}`)}
+                                </button>
+                            ))}
+                        </div>
+                        <button type="button" onClick={() => setSheet(sheet === 'full' ? 'low' : sheet === 'half' ? 'full' : 'half')} aria-label={sheet === 'full' ? t('map.panel_shorter') : t('map.panel_taller')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-stone-600 hover:bg-stone-100">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" className={`h-5 w-5 transition-transform ${sheet === 'full' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                                <path d="m6 15 6-6 6 6" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    {hasTools && task.kind === 'browse' && (
+                        <div className={`grid grid-cols-2 gap-1.5 overflow-y-auto border-stone-200 p-3 max-md:min-h-0 max-md:flex-1 max-md:content-start md:shrink-0 md:border-b ${tab === 'tools' && !details ? '' : 'max-md:hidden'}`}>
+                            {can.fertilizer && (
+                                <Button onClick={() => setFertilizer({ landUnitId: null })} className="sf-area-button" style={areaStyle('fertilizer')}>
+                                    {t('fertilizer.record')}
+                                </Button>
+                            )}
+                            {can.irrigation && (
+                                <Button onClick={() => setWatering({ landUnitId: null })} className="sf-area-button" style={areaStyle('water')}>
+                                    {t('watering.record')}
+                                </Button>
+                            )}
+                            {can.edit && (
+                                <>
+                                    <Button onClick={() => startTask({ kind: 'draw-unit', shape: 'polygon', parentId: selectedUnitId })}>{t('map.tools.draw_area')}</Button>
+                                    <Button onClick={() => startTask({ kind: 'draw-unit', shape: 'linestring', parentId: selectedUnitId })}>{t('map.tools.draw_row')}</Button>
+                                    <Button onClick={() => startTask({ kind: 'add-plants' })}>{t('map.tools.add_plants')}</Button>
+                                    <Button onClick={() => startTask({ kind: 'grid-area' })}>{t('map.tools.grid')}</Button>
+                                    <Button onClick={() => setImportOpen(true)}>{t('map.tools.import')}</Button>
+                                    <Button onClick={() => startTask({ kind: 'select' })}>{t('map.tools.select')}</Button>
+                                    <Button onClick={() => startTask({ kind: 'move-plants' })}>{t('map.tools.move_plants')}</Button>
+                                    <Button onClick={() => startTask({ kind: 'draw-asset', type: options.irrigation_types[0]?.value ?? 'well' })}>{t('irrigation.add')}</Button>
+                                    <Button className="col-span-2" onClick={() => startTask(outlinePolygon ? { kind: 'edit-outline' } : { kind: 'draw-outline' })}>
+                                        {outlinePolygon ? t('map.tools.edit_outline') : features?.outline ? t('map.tools.redraw_outline') : t('map.tools.draw_outline')}
+                                    </Button>
+                                </>
+                            )}
                         </div>
                     )}
 
-                    <div className="min-h-0 flex-1 overflow-y-auto">
+                    <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] ${tab === 'tools' && !details ? 'max-md:hidden' : ''}`}>
                         {activeAsset && !activePlant ? (
                             <section className="p-4" aria-label={activeAsset.name}>
                                 <div className="mb-3 flex items-start justify-between gap-2">
@@ -796,14 +836,14 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                     <>
                                         <PlantDetails plant={activePlant} />
                                         <div className="mt-4 flex flex-wrap gap-1.5">
-                                            <Link href={activePlant.card_url} className="inline-flex items-center rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
+                                            <Link href={activePlant.card_url} className="inline-flex items-center rounded-md bg-green-700 sf-tap px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
                                                 {t('plant.open_card')}
                                             </Link>
-                                            <a href={`${urls.labels}?ids[]=${activePlant.id}`} className="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
+                                            <a href={`${urls.labels}?ids[]=${activePlant.id}`} className="inline-flex items-center rounded-md border border-stone-300 sf-tap px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
                                                 {t('plant.print_label')}
                                             </a>
                                             {can.report && (
-                                                <Link href={`${urls.cases}/new?plant_ids[]=${activePlant.id}`} className="inline-flex items-center rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
+                                                <Link href={`${urls.cases}/new?plant_ids[]=${activePlant.id}`} className="inline-flex items-center rounded-md border border-red-300 sf-tap px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
                                                     {t('cases.report_problem')}
                                                 </Link>
                                             )}
@@ -912,11 +952,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                         {selectedUnit.notes && <p className="mt-2 whitespace-pre-line text-sm text-stone-600">{selectedUnit.notes}</p>}
                                         {!selectedUnit.has_geometry && <p className="mt-2 text-sm text-amber-700">{t('map.no_shape')}</p>}
                                         <div className="mt-3 flex flex-wrap gap-1.5">
-                                            <a href={`${urls.labels}?land_unit=${selectedUnit.id}`} className="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
+                                            <a href={`${urls.labels}?land_unit=${selectedUnit.id}`} className="inline-flex items-center rounded-md border border-stone-300 sf-tap px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
                                                 {t('land_unit.print_labels')}
                                             </a>
                                             {can.report && (
-                                                <Link href={`${urls.cases}/new?land_unit_id=${selectedUnit.id}`} className="inline-flex items-center rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
+                                                <Link href={`${urls.cases}/new?land_unit_id=${selectedUnit.id}`} className="inline-flex items-center rounded-md border border-red-300 sf-tap px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
                                                     {t('cases.report_problem')}
                                                 </Link>
                                             )}
@@ -954,7 +994,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                         )}
                                     </section>
                                 )}
-                                {(tasks.length > 0 || can.tasks_manage || can.tasks_own) && (
+                                {tabs.includes('tasks') && (
+                                    <div className={tab === 'tasks' && !details ? '' : 'max-md:hidden'}>
                                     <TaskList
                                         tasks={tasks}
                                         busyId={taskBusy}
@@ -963,32 +1004,35 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                         onDelete={(task) => void taskRequest(task, 'delete')}
                                         onShowSection={selectUnit}
                                     />
+                                    </div>
                                 )}
-                                <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('map.areas')}</h2>
-                                <LandUnitTree tree={tree} units={unitsById} selectedId={selectedUnitId} onSelect={selectUnit} />
-                                {irrigationAssets.length > 0 && (
-                                    <>
-                                        <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('irrigation.title')}</h2>
-                                        <ul className="px-2 pb-3">
-                                            {irrigationAssets.map((asset) => (
-                                                <li key={asset.id}>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            selectAsset(asset.id);
-                                                            if (asset.geometry) setFocus({ key: Date.now(), bounds: geometryBounds(asset.geometry) });
-                                                        }}
-                                                        className="flex w-full items-center gap-2 rounded px-2 py-1 text-start text-sm hover:bg-stone-50"
-                                                    >
-                                                        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: assetType(asset.type).color }} />
-                                                        <span className="truncate">{asset.name}</span>
-                                                        <span className="ms-auto shrink-0 text-xs text-stone-500">{asset.type_label}</span>
-                                                    </button>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </>
-                                )}
+                                <div className={tab === 'areas' && !details ? '' : 'max-md:hidden'}>
+                                    <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('map.areas')}</h2>
+                                    <LandUnitTree tree={tree} units={unitsById} selectedId={selectedUnitId} onSelect={selectUnit} />
+                                    {irrigationAssets.length > 0 && (
+                                        <>
+                                            <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('irrigation.title')}</h2>
+                                            <ul className="px-2 pb-3">
+                                                {irrigationAssets.map((asset) => (
+                                                    <li key={asset.id}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                selectAsset(asset.id);
+                                                                if (asset.geometry) setFocus({ key: Date.now(), bounds: geometryBounds(asset.geometry) });
+                                                            }}
+                                                            className="flex min-h-11 w-full items-center gap-2 rounded px-2 py-1 text-start text-sm hover:bg-stone-50 md:min-h-8"
+                                                        >
+                                                            <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: assetType(asset.type).color }} />
+                                                            <span className="truncate">{asset.name}</span>
+                                                            <span className="ms-auto shrink-0 text-xs text-stone-500">{asset.type_label}</span>
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </>
+                                    )}
+                                </div>
                             </>
                         )}
                     </div>
@@ -1020,7 +1064,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     />
 
                     {task.kind !== 'browse' && (
-                        <div className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[90%] flex-wrap items-center gap-3 rounded-lg bg-white/95 px-4 py-2 text-sm shadow-md">
+                        <div className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[calc(100%-7rem)] flex-wrap items-center gap-2 rounded-lg bg-white/95 px-3 py-2 md:max-w-[90%] text-sm shadow-md">
                             <span>{instruction}</span>
                             {AREA_TASKS.includes(task.kind) && (drawMode === 'polygon' || drawMode === 'freehand') && (
                                 <div role="radiogroup" aria-label={t('map.draw_style')} className="flex overflow-hidden rounded-md border border-stone-300 text-xs">
@@ -1031,7 +1075,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                             role="radio"
                                             aria-checked={freehand === option}
                                             onClick={() => setFreehand(option)}
-                                            className={`px-2 py-1 ${freehand === option ? 'bg-green-700 text-white' : 'bg-white hover:bg-stone-50'}`}
+                                            className={`min-h-11 px-3 py-1 md:min-h-8 ${freehand === option ? 'bg-green-700 text-white' : 'bg-white hover:bg-stone-50'}`}
                                         >
                                             {option ? t('map.tools.freehand') : t('map.tools.by_points')}
                                         </button>
@@ -1068,20 +1112,56 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         </div>
                     )}
 
-                    {urls.imagery_layer && (
-                        <button
-                            type="button"
-                            aria-pressed={imageryOn}
-                            onClick={() => {
-                                setImageryOn((on) => !on);
-                                setHealthOn(false);
-                                setTestsOn(false);
-                            }}
-                            className={`absolute ${can.cases ? 'bottom-[4.5rem]' : 'bottom-8'} end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${imageryOn ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
-                        >
-                            {t('imagery.button')}
-                        </button>
-                    )}
+                    <div className="absolute bottom-10 end-3 z-10 flex flex-col items-end gap-2">
+                        {urls.tests_layer && (
+                            <button
+                                type="button"
+                                aria-pressed={testsOn}
+                                onClick={() => {
+                                    setTestsOn((on) => !on);
+                                    setHealthOn(false);
+                                    setImageryOn(false);
+                                    setSheet('low');
+                                }}
+                                style={areaStyle('soil')}
+                                className={`sf-area-button min-h-11 rounded-md border bg-white px-3 py-1.5 text-sm font-medium shadow md:min-h-9 ${testsOn ? 'sf-area-button-on' : ''}`}
+                            >
+                                {t('map.tests.button')}
+                            </button>
+                        )}
+                        {urls.imagery_layer && (
+                            <button
+                                type="button"
+                                aria-pressed={imageryOn}
+                                onClick={() => {
+                                    setImageryOn((on) => !on);
+                                    setHealthOn(false);
+                                    setTestsOn(false);
+                                    setSheet('low');
+                                }}
+                                style={areaStyle('system')}
+                                className={`sf-area-button min-h-11 rounded-md border bg-white px-3 py-1.5 text-sm font-medium shadow md:min-h-9 ${imageryOn ? 'sf-area-button-on' : ''}`}
+                            >
+                                {t('imagery.button')}
+                            </button>
+                        )}
+                        {can.cases && (
+                            <button
+                                type="button"
+                                aria-pressed={healthOn}
+                                onClick={() => {
+                                    setHealthOn((on) => !on);
+                                    setImageryOn(false);
+                                    setTestsOn(false);
+                                    setSheet('low');
+                                }}
+                                style={areaStyle('health')}
+                                className={`sf-area-button min-h-11 rounded-md border bg-white px-3 py-1.5 text-sm font-medium shadow md:min-h-9 ${healthOn ? 'sf-area-button-on' : ''}`}
+                            >
+                                {t('map.health.button')}
+                            </button>
+                        )}
+                    </div>
 
                     {imageryOn && task.kind === 'browse' && urls.imagery && (
                         <ImageryLayerPanel
@@ -1096,21 +1176,6 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         />
                     )}
 
-                    {can.cases && (
-                        <button
-                            type="button"
-                            aria-pressed={healthOn}
-                            onClick={() => {
-                                setHealthOn((on) => !on);
-                                setImageryOn(false);
-                                setTestsOn(false);
-                            }}
-                            className={`absolute bottom-8 end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${healthOn ? 'border-red-700 bg-red-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
-                        >
-                            {t('map.health.button')}
-                        </button>
-                    )}
-
                     {healthOn && task.kind === 'browse' && (
                         <HealthLayerPanel
                             layer={health}
@@ -1121,21 +1186,6 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             onToggle={(id) => setHiddenConditions((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))}
                             onClose={() => setHealthOn(false)}
                         />
-                    )}
-
-                    {urls.tests_layer && (
-                        <button
-                            type="button"
-                            aria-pressed={testsOn}
-                            onClick={() => {
-                                setTestsOn((on) => !on);
-                                setHealthOn(false);
-                                setImageryOn(false);
-                            }}
-                            className={`absolute ${['bottom-8', 'bottom-[4.5rem]', 'bottom-28'][Number(can.cases) + Number(!!urls.imagery_layer)]} end-3 z-10 rounded-md border px-3 py-1.5 text-sm shadow ${testsOn ? 'border-green-700 bg-green-700 text-white' : 'border-stone-300 bg-white hover:bg-stone-50'}`}
-                        >
-                            {t('map.tests.button')}
-                        </button>
                     )}
 
                     {testsOn && task.kind === 'browse' && (

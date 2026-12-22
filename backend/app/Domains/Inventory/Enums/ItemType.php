@@ -4,9 +4,10 @@ namespace App\Domains\Inventory\Enums;
 
 use App\Domains\Reference\Enums\Dimension;
 use App\Support\Concerns\TranslatableEnum;
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum ItemType: string implements HasLabel
+enum ItemType: string implements HasColor, HasLabel
 {
     use TranslatableEnum;
 
@@ -36,6 +37,19 @@ enum ItemType: string implements HasLabel
             self::Fuel => Dimension::Volume,
             self::PackingMaterial, self::Tool, self::SeedSeedling => Dimension::Count,
             default => Dimension::Mass,
+        };
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Fertilizer => 'area_fertilizer',
+            self::Pesticide => 'area_health',
+            self::SeedSeedling => 'area_crops',
+            self::PackingMaterial => 'area_stock',
+            self::Fuel, self::Tool => 'area_equipment',
+            self::HarvestedCrop => 'area_harvest',
+            self::Other => 'gray',
         };
     }
 }

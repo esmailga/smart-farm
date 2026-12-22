@@ -6,6 +6,7 @@ use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Models\TaskAssignee;
 use App\Filament\Org\Resources\TaskResource;
+use App\Support\Localization\Locales;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -37,7 +38,7 @@ class TasksDue extends TableWidget
                 TextColumn::make('due_on')->label(__('fields.due_on'))->date()
                     ->color(fn (Task $record) => $record->isOverdue() ? 'danger' : null),
                 TextColumn::make('assignees')->label(__('fields.assignees'))->wrap()->placeholder(__('fields.unassigned'))
-                    ->state(fn (Task $record) => $record->assignees->map(fn (TaskAssignee $a) => $a->user?->name)->filter()->implode('، ')),
+                    ->state(fn (Task $record) => $record->assignees->map(fn (TaskAssignee $a) => $a->user?->name)->filter()->implode(Locales::listSeparator())),
             ])
             ->recordUrl(fn (Task $record) => TaskResource::getUrl('edit', ['record' => $record]))
             ->paginated([10, 25])

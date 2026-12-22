@@ -28,6 +28,14 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - Quantities are stored with `UnitConverter`: the value and unit as entered, plus the value in the canonical unit.
 - New UI text goes in **both** `lang/ar` and `lang/en`. The test suite fails on any missing key, placeholder mismatch, untranslated Arabic, or raw key visible on a page.
 
+## Look, phones and language
+
+- **One colour per area** (`App\Support\Filament\AreaColors`): health, water, harvest, stock… each have one colour, the same in every panel's menu and headings and in the web app (sent as the `areaColors` prop, set as `--area`). Buttons stay green, and red, amber and green keep their status meaning.
+- **Phones**: panel tables stack into cards (`AppServiceProvider`, `resources/css/panels.css`); web tables use `DataTable`, which does the same. Controls are at least 44px high and fields use 16px text. On a phone the farm map has a panel with tabs (tasks, areas, tools) that can be made taller or folded away.
+- **Farm pages** share a row of tabs, `FarmNavigation`, holding only the pages the person may open. `/dashboard` lists the person's open tasks on all their farms; those who manage tasks also see anyone's that are due.
+- **Tasks the system writes** are kept in both languages (`tasks.texts`), and read in the reader's. Pass `'text' => fn () => ['title' => __(…), 'description' => …]` to `TaskBoard::create`. Text people type stays as typed.
+- Numbers use Western digits in both languages: `Locales::numbers()`.
+
 ## Farm map (Phase 1)
 
 - Web app: `/farms` lists the farms you can open; `/farms/{farm}/map` is the map (MapLibre GL + terra-draw). Plant cards are at `/farms/{farm}/plants/{plant}`, printable QR labels at `/farms/{farm}/labels`.

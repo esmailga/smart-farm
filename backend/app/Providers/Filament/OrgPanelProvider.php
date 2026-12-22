@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Domains\Billing\Services\FarmBillingStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
+use App\Filament\Org\Pages\OrgDashboard;
 use App\Http\Middleware\InitializeTenancyFromFilament;
 use App\Http\Middleware\SetLocale;
 use App\Support\Filament\LanguageSwitcher;
@@ -14,13 +15,10 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -69,9 +67,6 @@ class OrgPanelProvider extends PanelProvider
                 'farms' => self::farmsNeedingRenewal(),
             ]))
             ->brandName(fn () => __('app.name'))
-            ->colors([
-                'primary' => Color::Green,
-            ])
             ->tenant(Organization::class, slugAttribute: 'slug')
             ->tenantMiddleware([
                 InitializeTenancyFromFilament::class,
@@ -79,10 +74,7 @@ class OrgPanelProvider extends PanelProvider
             ->discoverResources(in: app_path('Filament/Org/Resources'), for: 'App\Filament\Org\Resources')
             ->discoverPages(in: app_path('Filament/Org/Pages'), for: 'App\Filament\Org\Pages')
             ->pages([
-                Dashboard::class,
-            ])
-            ->widgets([
-                AccountWidget::class,
+                OrgDashboard::class,
             ])
             ->userMenuItems([
                 'doctor' => Action::make('doctor')

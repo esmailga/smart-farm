@@ -3,10 +3,11 @@
 namespace App\Domains\Tasks\Enums;
 
 use App\Support\Concerns\TranslatableEnum;
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /** What the task is for. */
-enum TaskKind: string implements HasLabel
+enum TaskKind: string implements HasColor, HasLabel
 {
     use TranslatableEnum;
 
@@ -29,5 +30,19 @@ enum TaskKind: string implements HasLabel
     public static function translationKey(): string
     {
         return 'enums.task_kind';
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::General => 'gray',
+            self::Fertilizer => 'area_fertilizer',
+            self::Maintenance => 'area_equipment',
+            self::Treatment, self::FollowUp => 'area_health',
+            self::Harvest => 'area_harvest',
+            self::Irrigation => 'area_water',
+            self::Desuckering => 'area_crops',
+            self::Sampling => 'area_soil',
+        };
     }
 }

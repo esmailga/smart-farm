@@ -30,7 +30,6 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -79,9 +78,6 @@ class EngineerPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
             ->brandName(fn () => __('app.engineer_panel'))
-            ->colors([
-                'primary' => Color::Amber,
-            ])
             ->tenant(Organization::class, slugAttribute: 'slug')
             ->tenantMiddleware([
                 InitializeTenancyFromFilament::class,

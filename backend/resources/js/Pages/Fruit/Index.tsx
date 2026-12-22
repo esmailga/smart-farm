@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { CropIcon } from '../../Components/CropIcon';
 import { lastReading, type FruitRow } from '../../Components/plant/PlantFruit';
+import { DataTable } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
@@ -44,7 +45,7 @@ export default function FruitIndex({ farm, estimates, counts, fruits, labels_url
 
     return (
         <AppLayout title={t('fruit.page_title', { farm: farm.name })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href="/farms" className="hover:underline">
                     {t('nav.farms')}
                 </Link>
@@ -82,7 +83,7 @@ export default function FruitIndex({ farm, estimates, counts, fruits, labels_url
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-medium">{t('fruit.sample_fruits')}</h2>
                     {fruits.some((f) => f.status === 'growing') && (
-                        <a href={labels_url} className="text-sm font-medium text-green-700 hover:underline">
+                        <a href={labels_url} className="sf-link">
                             {t('fruit.print_labels')}
                         </a>
                     )}
@@ -90,8 +91,7 @@ export default function FruitIndex({ farm, estimates, counts, fruits, labels_url
                 {fruits.length === 0 ? (
                     <p className="mt-2 text-sm text-stone-600">{t('fruit.no_samples_farm')}</p>
                 ) : (
-                    <div className="mt-3 overflow-x-auto rounded-lg border border-stone-200 bg-white">
-                        <table className="w-full text-sm">
+                    <DataTable className="mt-3">
                             <thead className="bg-stone-50 text-stone-500">
                                 <tr>
                                     <th className="px-3 py-2 text-start font-medium">{t('fruit.tag')}</th>
@@ -104,13 +104,13 @@ export default function FruitIndex({ farm, estimates, counts, fruits, labels_url
                                 {fruits.map((f) => (
                                     <tr key={f.id}>
                                         <td className="px-3 py-2">
-                                            <Link href={f.url} className="font-mono text-green-800 hover:underline" dir="ltr">
+                                            <Link href={f.url} className="sf-link font-mono" dir="ltr">
                                                 {f.tag_code}
                                             </Link>
                                         </td>
                                         <td className="px-3 py-2">
                                             {f.plant ? (
-                                                <Link href={f.plant.url} className="font-mono hover:underline" dir="ltr">
+                                                <Link href={f.plant.url} className="sf-link font-mono" dir="ltr">
                                                     {f.plant.tag_code}
                                                 </Link>
                                             ) : (
@@ -122,8 +122,7 @@ export default function FruitIndex({ farm, estimates, counts, fruits, labels_url
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
-                    </div>
+                        </DataTable>
                 )}
             </section>
 
@@ -132,8 +131,7 @@ export default function FruitIndex({ farm, estimates, counts, fruits, labels_url
                 {counts.length === 0 ? (
                     <p className="mt-2 text-sm text-stone-600">{t('fruit.no_counts')}</p>
                 ) : (
-                    <div className="mt-3 overflow-x-auto rounded-lg border border-stone-200 bg-white">
-                        <table className="w-full text-sm">
+                    <DataTable className="mt-3">
                             <thead className="bg-stone-50 text-stone-500">
                                 <tr>
                                     <th className="px-3 py-2 text-start font-medium">{t('fruit.counted_on')}</th>
@@ -151,7 +149,7 @@ export default function FruitIndex({ farm, estimates, counts, fruits, labels_url
                                         <td className="px-3 py-2">{cropName(c.crop)}</td>
                                         <td className="px-3 py-2">
                                             {c.plant ? (
-                                                <Link href={c.plant.url} className="font-mono hover:underline" dir="ltr">
+                                                <Link href={c.plant.url} className="sf-link font-mono" dir="ltr">
                                                     {c.plant.tag_code}
                                                 </Link>
                                             ) : (
@@ -172,8 +170,7 @@ export default function FruitIndex({ farm, estimates, counts, fruits, labels_url
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
-                    </div>
+                        </DataTable>
                 )}
             </section>
         </AppLayout>

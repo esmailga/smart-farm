@@ -159,7 +159,7 @@ export default function PlantStems({ data, canRecord, onHarvest, onDesucker }: P
 
             {data.removed.length > 0 && (
                 <div className="mt-3">
-                    <button type="button" className="text-xs font-medium text-green-700 hover:underline" onClick={() => setShowRemoved(!showRemoved)} aria-expanded={showRemoved}>
+                    <button type="button" className="sf-link" onClick={() => setShowRemoved(!showRemoved)} aria-expanded={showRemoved}>
                         {showRemoved ? t('stems.hide_removed') : t('stems.show_removed', { count: formatNumber(data.removed.length, locale) })}
                     </button>
                     {showRemoved && (

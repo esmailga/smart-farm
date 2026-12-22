@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Farms;
 
-use App\Domains\Access\Enums\Permission;
-use App\Domains\Access\Services\AccessManager;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\FarmNavigation;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +16,7 @@ use Inertia\Response;
 class FarmController extends Controller
 {
     /** Every farm the user can open, grouped by organization. */
-    public function index(Request $request, AccessManager $access): Response
+    public function index(Request $request, FarmNavigation $navigation): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -50,43 +49,11 @@ class FarmController extends Controller
                         'area_m2' => $farm->area_m2 !== null ? (float) $farm->area_m2 : null,
                         'plants' => (int) ($counts[$farm->id] ?? 0),
                         'land_units' => (int) ($unitCounts[$farm->id] ?? 0),
-                        'map_url' => $this->allows($user, $farm, Permission::MapView) ? route('farms.map', $farm) : null,
-                        'links' => $this->links($user, $farm),
+                        'links' => $navigation->links($user, $farm),
                     ]),
                 ])
                 ->filter(fn (array $o) => $o['farms']->isNotEmpty())
                 ->values(),
         ]);
-    }
-
-    private function allows(User $user, Farm $farm, Permission $permission): bool
-    {
-        return $user->is_platform_admin || app(AccessManager::class)->canOnFarm($user, $farm, $permission);
-    }
-
-    /**
-     * Other pages of the farm, offered when the map is turned off for this person.
-     *
-     * @return list<array{key: string, url: string}>
-     */
-    private function links(User $user, Farm $farm): array
-    {
-        if ($this->allows($user, $farm, Permission::MapView)) {
-            return [];
-        }
-        $pages = [
-            'harvests' => [Permission::HarvestsView, 'farms.harvests.index'],
-            'weather' => [Permission::WeatherView, 'farms.weather'],
-            'imagery' => [Permission::ImageryView, 'farms.imagery'],
-            'cases' => [Permission::HealthCasesView, 'farms.cases.index'],
-        ];
-        $links = [];
-        foreach ($pages as $key => [$permission, $route]) {
-            if ($this->allows($user, $farm, $permission)) {
-                $links[] = ['key' => $key, 'url' => route($route, $farm)];
-            }
-        }
-
-        return $links;
     }
 }

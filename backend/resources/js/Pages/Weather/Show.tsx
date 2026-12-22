@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { CropIcon } from '../../Components/CropIcon';
-import { Alert, Button, Modal, SelectField, TextField } from '../../Components/ui';
+import { Alert, Button, Modal, SelectField, TextField, DataTable } from '../../Components/ui';
 import { sky, skyEmoji } from '../../Components/weather/symbols';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatNumber } from '../../lib/format';
@@ -90,7 +90,7 @@ export default function WeatherShow({ farm, location, days, hours, alerts, degre
 
     return (
         <AppLayout title={t('weather.title', { farm: farm.name })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
@@ -101,7 +101,7 @@ export default function WeatherShow({ farm, location, days, hours, alerts, degre
                     {location?.updated_at && <p className="mt-1 text-sm text-stone-500">{t('weather.updated', { time: formatDate(location.updated_at, locale) + ' ' + hourLabel(location.updated_at) })}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Link href={urls.report} className="inline-flex items-center rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
+                    <Link href={urls.report} className="inline-flex items-center rounded-md border border-stone-300 bg-white sf-tap px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
                         {t('weather.report_link')}
                     </Link>
                     {settings && settings.crops.length > 0 && <Button onClick={() => setEditing(true)}>{t('weather.settings_button')}</Button>}
@@ -111,7 +111,7 @@ export default function WeatherShow({ farm, location, days, hours, alerts, degre
             {!location ? (
                 <p className="mt-6 rounded-lg border border-dashed border-stone-300 p-6 text-center text-stone-600">
                     {t('weather.no_location')}{' '}
-                    <Link href={farm.map_url} className="font-medium text-green-700 hover:underline">
+                    <Link href={farm.map_url} className="sf-link">
                         {t('weather.open_map')}
                     </Link>
                 </p>
@@ -211,8 +211,7 @@ export default function WeatherShow({ farm, location, days, hours, alerts, degre
                         <section className="mt-6">
                             <h2 className="text-lg font-semibold">{t('weather.water_heading')}</h2>
                             <p className="text-sm text-stone-600">{t('weather.water_intro')}</p>
-                            <div className="mt-2 overflow-x-auto rounded-lg border border-stone-200 bg-white">
-                                <table className="w-full text-sm">
+                            <DataTable className="mt-2">
                                     <thead className="bg-stone-50 text-stone-500">
                                         <tr>
                                             <th className="px-3 py-2 text-start font-medium">{t('plant.land_unit')}</th>
@@ -252,8 +251,7 @@ export default function WeatherShow({ farm, location, days, hours, alerts, degre
                                             </tr>
                                         ))}
                                     </tbody>
-                                </table>
-                            </div>
+                                </DataTable>
                             <p className="mt-1 text-xs text-stone-500">{t('weather.water_note')}</p>
                         </section>
                     )}

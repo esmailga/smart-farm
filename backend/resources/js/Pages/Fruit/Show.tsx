@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Alert, Button, SelectField, TextArea, TextField } from '../../Components/ui';
+import { Alert, Button, SelectField, TextArea, TextField, DataTable, FileField } from '../../Components/ui';
 import type { FruitRow } from '../../Components/plant/PlantFruit';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatNumber } from '../../lib/format';
@@ -87,7 +87,7 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
 
     return (
         <AppLayout title={t('fruit.card_title', { tag: fruit.tag_code })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
@@ -96,8 +96,8 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
                     {t('fruit.page_heading')}
                 </Link>
             </nav>
-            <div className="mt-4 grid gap-6 md:grid-cols-[1fr_14rem]">
-                <section className="rounded-xl border border-stone-200 bg-white p-5">
+            <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_14rem]">
+                <section className="min-w-0 rounded-xl border border-stone-200 bg-white p-4 sm:p-5">
                     <p className="text-sm text-stone-500">{t('fruit.sample_fruit')}</p>
                     <h1 className="text-2xl font-semibold" dir="ltr">
                         <span className="inline-block">{fruit.tag_code}</span>
@@ -107,7 +107,7 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
                             <dt className="text-stone-500">{t('fruit.plant')}</dt>
                             <dd>
                                 {fruit.plant ? (
-                                    <Link href={fruit.plant.url} className="font-mono text-green-800 hover:underline" dir="ltr">
+                                    <Link href={fruit.plant.url} className="sf-link font-mono" dir="ltr">
                                         {fruit.plant.tag_code}
                                     </Link>
                                 ) : (
@@ -159,11 +159,9 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
                                 </SelectField>
                             </div>
                             <TextArea label={t('fruit.defects')} value={form.defects} onChange={(e) => set('defects', e.target.value)} error={errors.defects} maxLength={2000} />
-                            <label className="mt-2 block text-sm">
-                                <span className="font-medium text-stone-700">{t('fruit.photo')}</span>
-                                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="mt-1 block w-full text-sm" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
-                                {errors.photo && <span className="text-xs text-red-700">{errors.photo}</span>}
-                            </label>
+                            <div className="mt-2">
+                                <FileField label={t('fruit.photo')} accept="image/jpeg,image/png,image/webp" capture="environment" files={photo ? undefined : ''} error={errors.photo} onPick={(picked) => void pickPhoto(picked?.[0])} />
+                            </div>
                             <Button variant="primary" className="mt-3" onClick={save} disabled={busy}>
                                 {busy ? t('common.saving') : t('fruit.save_measurement')}
                             </Button>
@@ -174,8 +172,7 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
                     {measurements.length === 0 ? (
                         <p className="text-sm text-stone-500">{t('fruit.not_measured')}</p>
                     ) : (
-                        <div className="mt-2 overflow-x-auto">
-                            <table className="w-full text-sm">
+                        <DataTable className="mt-2">
                                 <thead className="text-stone-500">
                                     <tr>
                                         <th className="px-2 py-1 text-start font-medium">{t('fruit.measured_on')}</th>
@@ -207,8 +204,7 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
                                         </tr>
                                     ))}
                                 </tbody>
-                            </table>
-                        </div>
+                            </DataTable>
                     )}
                 </section>
                 <aside className="space-y-3">
@@ -218,7 +214,7 @@ export default function FruitShow({ farm, fruit, measurements, qrSvg, options, c
                             {fruit.tag_code}
                         </p>
                     </div>
-                    <a href={urls.labels} className="block rounded-md border border-stone-300 bg-white px-3 py-2 text-center text-sm font-medium hover:bg-stone-50">
+                    <a href={urls.labels} className="block rounded-md border border-stone-300 bg-white sf-tap px-3 py-2 text-center text-sm font-medium hover:bg-stone-50">
                         {t('fruit.print_label')}
                     </a>
                 </aside>

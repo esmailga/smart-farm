@@ -25,6 +25,7 @@ use App\Domains\Tasks\Models\TaskAssignee;
 use App\Domains\Tasks\Notifications\TaskAssigned;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use App\Support\Localization\Locales;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -105,14 +106,21 @@ class TaskBoard
             }
         }
 
-        $task = DB::transaction(function () use ($farm, $organizationId, $data, $assigneeIds, $creator, $source, $sourceKey): Task {
+        // 'text' writes a task of the system's own in every language; the plain columns keep the organization's.
+        $texts = isset($data['text'])
+            ? collect(Locales::codes())->mapWithKeys(fn (string $code) => [$code => $this->withLocale($code, $data['text'])])->all()
+            : ($data['texts'] ?? null);
+        $text = isset($data['text']) ? $texts[$this->locale($organizationId)] : $data;
+
+        $task = DB::transaction(function () use ($farm, $organizationId, $data, $text, $texts, $assigneeIds, $creator, $source, $sourceKey): Task {
             $task = Task::query()->create([
                 'organization_id' => $organizationId,
                 'farm_id' => $farm?->id,
                 'land_unit_id' => $data['land_unit_id'] ?? null,
                 'kind' => $data['kind'] ?? TaskKind::General,
-                'title' => $data['title'],
-                'description' => $data['description'] ?? null,
+                'title' => $text['title'],
+                'description' => $text['description'] ?? null,
+                'texts' => $texts,
                 'due_on' => $data['due_on'] ?? null,
                 'repeat_every_days' => $data['repeat_every_days'] ?? null,
                 'source' => $source,
@@ -203,8 +211,9 @@ class TaskBoard
         $this->create($farm, $task->organization_id, [
             'land_unit_id' => $task->land_unit_id,
             'kind' => $task->kind,
-            'title' => $task->title,
-            'description' => $task->description,
+            'title' => $task->getRawOriginal('title'),
+            'description' => $task->getRawOriginal('description'),
+            'texts' => $task->texts,
             'due_on' => $finished->addDays((int) $task->repeat_every_days)->toDateString(),
             'repeat_every_days' => $task->repeat_every_days,
         ], array_values(array_intersect($assigneeIds, $stillOnFarm)), $task->creator, $task->source);
@@ -244,17 +253,18 @@ class TaskBoard
         $line->loadMissing(['item', 'stage']);
         $area = $section !== null ? LandUnit::query()->withoutGlobalScopes()->find($section)?->name : null;
 
-        // Written in the organization's language, since the task is shared by its members.
-        return $this->withLocale($this->locale($plan->organization_id), fn () => $this->create($farm, $plan->organization_id, [
-            'title' => $area !== null
-                ? __('messages.task_fertilizer_area_title', ['item' => $line->item?->name, 'plan' => $plan->name, 'area' => $area])
-                : __('messages.task_fertilizer_title', ['item' => $line->item?->name, 'plan' => $plan->name]),
-            'description' => collect([$line->schedule(), $line->method->getLabel(), $line->notes])->filter()->implode(' · '),
+        return $this->create($farm, $plan->organization_id, [
+            'text' => fn (): array => [
+                'title' => $area !== null
+                    ? __('messages.task_fertilizer_area_title', ['item' => $line->item?->name, 'plan' => $plan->name, 'area' => $area])
+                    : __('messages.task_fertilizer_title', ['item' => $line->item?->name, 'plan' => $plan->name]),
+                'description' => collect([$line->schedule(), $line->method->getLabel(), $line->notes])->filter()->implode(' · '),
+            ],
             'kind' => TaskKind::Fertilizer,
             'due_on' => $dueOn ?? $today->toDateString(),
             'fertilization_plan_line_id' => $line->id,
             'land_unit_id' => $section,
-        ], $assigneeIds, $creator, TaskSource::FertilizationPlan, $key));
+        ], $assigneeIds, $creator, TaskSource::FertilizationPlan, $key);
     }
 
     /**
@@ -412,13 +422,15 @@ class TaskBoard
             return false;
         }
         $area = $section !== null ? LandUnit::query()->withoutGlobalScopes()->find($section) : $plan->landUnit;
-        $this->withLocale($this->locale($plan->organization_id), fn () => $this->create($farm, $plan->organization_id, [
-            'title' => $area ? __('messages.task_watering_title', ['area' => $area->name]) : __('messages.task_watering_farm_title', ['plan' => $plan->name]),
-            'description' => collect([$plan->name, $line->stage?->name, $line->summary(), $this->waterTotal($line, $area), $line->notes])->filter()->implode(' · '),
+        $this->create($farm, $plan->organization_id, [
+            'text' => fn (): array => [
+                'title' => $area ? __('messages.task_watering_title', ['area' => $area->name]) : __('messages.task_watering_farm_title', ['plan' => $plan->name]),
+                'description' => collect([$plan->name, $line->stage?->name, $line->summary(), $this->waterTotal($line, $area), $line->notes])->filter()->implode(' · '),
+            ],
             'kind' => TaskKind::Irrigation,
             'due_on' => $due['due']->toDateString(),
             'land_unit_id' => $areaId,
-        ], [], null, TaskSource::IrrigationPlan, $key));
+        ], [], null, TaskSource::IrrigationPlan, $key);
 
         return true;
     }
@@ -443,13 +455,15 @@ class TaskBoard
         }
         $farm = $equipment->farm_id ? Farm::query()->withoutGlobalScopes()->find($equipment->farm_id) : null;
 
-        return $this->withLocale($this->locale($equipment->organization_id), fn () => $this->create($farm, $equipment->organization_id, [
-            'title' => __('messages.task_service_title', ['name' => $equipment->name]),
-            'description' => __('messages.task_service_body', ['hours' => rtrim(rtrim(number_format($dueHours, 1, '.', ''), '0'), '.')]),
+        return $this->create($farm, $equipment->organization_id, [
+            'text' => fn (): array => [
+                'title' => __('messages.task_service_title', ['name' => $equipment->name]),
+                'description' => __('messages.task_service_body', ['hours' => rtrim(rtrim(number_format($dueHours, 1, '.', ''), '0'), '.')]),
+            ],
             'kind' => TaskKind::Maintenance,
             'due_on' => today()->toDateString(),
             'equipment_id' => $equipment->id,
-        ], [], null, TaskSource::EquipmentService, $key));
+        ], [], null, TaskSource::EquipmentService, $key);
     }
 
     private function locale(string $organizationId): string

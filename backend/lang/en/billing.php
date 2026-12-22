@@ -4,6 +4,7 @@ return [
     'page_title' => 'Billing',
     'page_help' => 'Choose a plan for each farm, then pay the invoice outside the system and record the payment on the invoice with a photo of the receipt. The platform team approves it and the farm is activated or extended.',
     'currency' => 'YER',
+    'currencies' => ['YER' => 'YER', 'USD' => 'USD', 'SAR' => 'SAR'],
     'amount' => ':amount YER',
     'total' => 'Total',
     'subtotal' => 'Subtotal',

@@ -12,6 +12,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
+use Spatie\Activitylog\Models\Activity;
 
 /** Shared read-only activity log listing for the admin and organization panels. */
 final class ActivityLogTable
@@ -24,9 +27,9 @@ final class ActivityLogTable
                 TextColumn::make('created_at')->label(__('fields.created_at'))->dateTime()->sortable(),
                 TextColumn::make('causer.name')->label(__('fields.user'))->placeholder(__('fields.system'))->searchable(),
                 TextColumn::make('event')->label(__('fields.event'))->badge()
-                    ->formatStateUsing(fn (?string $state) => $state ? __('activity.events.'.$state) : '-'),
+                    ->formatStateUsing(self::event(...)),
                 TextColumn::make('subject_type')->label(__('fields.subject'))
-                    ->formatStateUsing(fn (?string $state) => $state ? class_basename($state) : '-'),
+                    ->formatStateUsing(self::subject(...)),
                 TextColumn::make('subject_id')->label(__('fields.id'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('channel')->label(__('fields.channel'))->badge()
                     ->formatStateUsing(fn (?string $state) => $state ? __('activity.channels.'.$state) : '-'),
@@ -54,14 +57,44 @@ final class ActivityLogTable
             TextEntry::make('created_at')->label(__('fields.created_at'))->dateTime(),
             TextEntry::make('causer.name')->label(__('fields.user'))->placeholder(__('fields.system')),
             TextEntry::make('event')->label(__('fields.event'))
-                ->formatStateUsing(fn (?string $state) => $state ? __('activity.events.'.$state) : '-'),
-            TextEntry::make('description')->label(__('fields.description')),
-            TextEntry::make('subject_type')->label(__('fields.subject')),
+                ->formatStateUsing(self::event(...)),
+            TextEntry::make('subject_type')->label(__('fields.subject'))->formatStateUsing(self::subject(...)),
             TextEntry::make('subject_id')->label(__('fields.id')),
             TextEntry::make('ip_address')->label(__('fields.ip_address'))->placeholder('-'),
             TextEntry::make('user_agent')->label(__('fields.user_agent'))->placeholder('-'),
-            KeyValueEntry::make('properties.old')->label(__('fields.old_values'))->columnSpanFull(),
-            KeyValueEntry::make('properties.attributes')->label(__('fields.new_values'))->columnSpanFull(),
+            KeyValueEntry::make('properties.old')->state(fn (Activity $record) => self::values($record, 'old'))->label(__('fields.old_values'))->columnSpanFull(),
+            KeyValueEntry::make('properties.attributes')->state(fn (Activity $record) => self::values($record, 'attributes'))->label(__('fields.new_values'))->columnSpanFull(),
         ]);
+    }
+
+    private static function event(?string $state): string
+    {
+        return $state === null ? '-' : (Lang::has("activity.events.{$state}") ? __("activity.events.{$state}") : $state);
+    }
+
+    private static function subject(?string $state): string
+    {
+        $name = class_basename((string) $state);
+
+        return $name === '' ? '-' : (Lang::has("activity.subjects.{$name}") ? __("activity.subjects.{$name}") : $name);
+    }
+
+    /** @return array<string, string> recorded values under the field names used on the forms */
+    private static function values(Activity $record, string $key): array
+    {
+        $values = [];
+        foreach ((array) data_get($record->properties, $key, []) as $field => $value) {
+            $label = collect([$field, Str::beforeLast((string) $field, '_id')])
+                ->map(fn (string $name) => "fields.{$name}")
+                ->first(fn (string $name) => Lang::has($name) && is_string(__($name)));
+            $values[$label ? __($label) : $field] = match (true) {
+                is_bool($value) => __($value ? 'blueprints.yes' : 'blueprints.no'),
+                is_scalar($value) => (string) $value,
+                $value === null => '—',
+                default => (string) json_encode($value, JSON_UNESCAPED_UNICODE),
+            };
+        }
+
+        return $values;
     }
 }

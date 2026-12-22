@@ -153,8 +153,7 @@ class MemberPermissionsTest extends TestCase
         $this->actingAs($worker)->get("/farms/{$this->farmA->id}/map/features")->assertForbidden();
         $this->actingAs($worker)->get("/farms/{$this->farmA->id}/harvests")->assertOk();
         $this->actingAs($worker)->get('/farms')->assertOk()->assertInertia(fn ($page) => $page
-            ->where('organizations.0.farms.0.map_url', null)
-            ->where('organizations.0.farms.0.links.0.key', 'harvests'));
+            ->where('organizations.0.farms.0.links', fn ($links) => ! $links->contains('key', 'map') && $links->contains('key', 'harvests')));
     }
 
     #[Test]

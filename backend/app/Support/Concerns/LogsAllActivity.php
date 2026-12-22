@@ -15,7 +15,7 @@ trait LogsAllActivity
     use LogsActivity;
 
     /** @var list<string> Attributes never written to the log. */
-    protected static array $activityLogExcept = ['password', 'remember_token', 'sync_version', 'updated_at'];
+    protected static array $activityLogExcept = ['password', 'remember_token', 'sync_version', 'updated_at', 'texts'];
 
     public function getActivitylogOptions(): LogOptions
     {

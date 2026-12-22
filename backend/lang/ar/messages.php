@@ -187,7 +187,7 @@ return [
     'stem_history_bunch' => ':stem: خرجت السباطة',
     'stem_history_bunch_hands' => ':stem: خرجت السباطة (:hands كفوف)',
     'stem_history_harvested' => ':stem: حُصدت السباطة وقُطعت الساق',
-    'stem_history_harvested_kg' => ':stem: حُصدت السباطة (:kg كجم) وقُطعت الساق',
+    'stem_history_harvested_kg' => ':stem: حُصدت السباطة (:kg كغ) وقُطعت الساق',
     'stem_history_removed' => 'أُزيلت :stem: :reason',
     'desucker_history' => 'خف الخلفات',
     'desucker_history_count' => 'خف الخلفات: قُطعت :count خلفات',

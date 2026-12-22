@@ -21,7 +21,7 @@ export default function CasesIndex({ farm, closed, mine_only, cases, can }: Prop
 
     return (
         <AppLayout title={t('cases.list_title', { farm: farm.name })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href="/farms" className="hover:underline">
                     {t('nav.farms')}
                 </Link>
@@ -33,7 +33,7 @@ export default function CasesIndex({ farm, closed, mine_only, cases, can }: Prop
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-2xl font-semibold">{t('cases.title')}</h1>
                 {can.report && (
-                    <Link href={`${farm.cases_url}/new`} className="rounded-md bg-green-700 px-3 py-2 text-sm font-medium text-white hover:bg-green-800">
+                    <Link href={`${farm.cases_url}/new`} className="rounded-md bg-green-700 sf-tap px-3 py-2 text-sm font-medium text-white hover:bg-green-800">
                         {t('cases.report_area')}
                     </Link>
                 )}

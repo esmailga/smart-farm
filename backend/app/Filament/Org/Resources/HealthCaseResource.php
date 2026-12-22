@@ -119,7 +119,7 @@ class HealthCaseResource extends Resource
                         ->map(fn ($p) => route('farms.case-photos.show', [$record->farm_id, $p->id]))->all()),
             ]),
             Section::make(__('sections.likely_causes'))->columnSpan(1)->schema([
-                TextEntry::make('checker')->hiddenLabel()->listWithLineBreaks()->placeholder(__('fields.no_suggestions'))
+                TextEntry::make('checker')->label(__('sections.likely_causes'))->hiddenLabel()->listWithLineBreaks()->placeholder(__('fields.no_suggestions'))
                     ->state(fn (HealthCase $record) => collect(static::suggestions($record))
                         ->map(fn (array $r) => __('fields.suggestion', ['name' => $r['condition']->name, 'score' => $r['score']]))->all()),
                 TextEntry::make('plants')->label(__('fields.plants'))->badge()->color('gray')->limitList(20)->placeholder('—')
@@ -130,19 +130,19 @@ class HealthCaseResource extends Resource
                     ->state(fn (HealthCase $record) => $record->stems()->with('plant:id,tag_code')->get()
                         ->map(fn (PlantStem $s) => $s->plant->tag_code.' · '.$s->label())->all())
                     ->visible(fn (HealthCase $record) => $record->stems()->exists()),
-                TextEntry::make('web_link')->hiddenLabel()
+                TextEntry::make('web_link')->label(__('fields.open_on_phone'))->hiddenLabel()
                     ->state(__('fields.open_on_phone'))
                     ->url(fn (HealthCase $record) => route('farms.cases.show', [$record->farm_id, $record->id]))->color('primary'),
             ]),
             Section::make(__('history.title'))->description(__('history.description', ['months' => FieldHistory::MONTHS]))
                 ->columnSpanFull()->collapsible()->schema([
-                    Tabs::make('field_history')->contained(false)->tabs(array_map(
+                    Tabs::make('field_history')->label(__('history.title'))->contained(false)->tabs(array_map(
                         fn (string $category) => Tab::make(__("history.categories.{$category}"))
                             ->visible(fn (?HealthCase $record) => $record !== null
                                 && in_array($category, app(FieldHistory::class)->categoriesFor($record, static::history($record)), true))
                             ->badge(fn (?HealthCase $record) => $record ? (static::history($record)[$category]['count'] ?: null) : null)
                             ->schema([
-                                ViewEntry::make("history_{$category}")->hiddenLabel()
+                                ViewEntry::make("history_{$category}")->label(__("history.categories.{$category}"))->hiddenLabel()
                                     ->view('filament.partials.field-history', ['category' => $category])
                                     ->state(fn (HealthCase $record) => static::history($record)[$category]),
                             ]),

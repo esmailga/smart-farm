@@ -30,6 +30,7 @@ use App\Domains\Irrigation\Models\IrrigationPlanLine;
 use App\Domains\Irrigation\Models\Watering;
 use App\Domains\Irrigation\Services\IrrigationSchedule;
 use App\Domains\Tasks\Models\Task;
+use App\Support\Localization\Locales;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -211,7 +212,7 @@ class FieldHistory
                             ])))->values()->all(),
                     ],
                     'area' => $amounts->contains(fn (FertilizationPlanAmount $a) => $a->land_unit_id === null) ? __('history.whole_farm')
-                        : $amounts->map(fn (FertilizationPlanAmount $a) => $s['names'][$a->land_unit_id] ?? null)->filter()->unique()->implode('، '),
+                        : $amounts->map(fn (FertilizationPlanAmount $a) => $s['names'][$a->land_unit_id] ?? null)->filter()->unique()->implode(Locales::listSeparator()),
                     'by' => null,
                     'body' => $plan->notes,
                     'warning' => false,
@@ -323,7 +324,7 @@ class FieldHistory
                     'kind' => 'equipment',
                     'title' => $asset->name,
                     'details' => array_values(array_filter([$asset->type->getLabel(), $asset->condition->getLabel()])),
-                    'area' => $asset->landUnits->whereIn('id', $s['units'])->pluck('name')->implode('، '),
+                    'area' => $asset->landUnits->whereIn('id', $s['units'])->pluck('name')->implode(Locales::listSeparator()),
                     'by' => null,
                     'body' => null,
                     'warning' => $asset->condition !== AssetCondition::Working,
@@ -405,7 +406,7 @@ class FieldHistory
                 ?? $case->diagnoses->where('status', DiagnosisStatus::Provisional)->first();
             $given = $applications->get($case->id, collect())->sortBy('applied_at')->map(fn (PrescriptionApplication $a) => [
                 'date' => $a->applied_at?->setTimezone($tz)->toDateString(),
-                'products' => $a->items->map(fn ($i) => $i->line?->name)->filter()->unique()->implode('، '),
+                'products' => $a->items->map(fn ($i) => $i->line?->name)->filter()->unique()->implode(Locales::listSeparator()),
             ])->values()->all();
 
             return [
@@ -447,7 +448,7 @@ class FieldHistory
                 'title' => $t->title,
                 'details' => array_values(array_filter([$t->kind->getLabel(), $t->status->getLabel()])),
                 'area' => $t->land_unit_id ? ($s['names'][$t->land_unit_id] ?? null) : null,
-                'by' => $t->assignees->map(fn ($a) => $a->user?->name)->filter()->implode('، ') ?: null,
+                'by' => $t->assignees->map(fn ($a) => $a->user?->name)->filter()->implode(Locales::listSeparator()) ?: null,
                 'body' => null,
             ]);
     }
