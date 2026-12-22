@@ -185,6 +185,53 @@ class PanelsTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('locales')]
+    public function every_engineer_page_renders(string $locale): void
+    {
+        $organization = Organization::factory()->create();
+        $owner = $this->memberOf($organization, Role::OrgOwner);
+        $doctor = $this->memberOf($organization, Role::AgriDoctor);
+        $engineer = $this->memberOf($organization, Role::AgriEngineer, ['locale' => $locale]);
+        $farm = $this->farmFor($organization);
+        foreach ([$doctor, $engineer] as $member) {
+            $farm->users()->attach($member->id, ['id' => (string) Str::uuid7()]);
+        }
+        $this->subscribe($farm, 'basic', ['agri_doctor', 'agri_engineer']);
+        $base = "/engineer/{$organization->slug}";
+        tenancy()->initialize($organization);
+        $equipment = Equipment::query()->create([
+            'name' => 'Tractor 1', 'farm_id' => $farm->id, 'tracks_hours' => true, 'current_hours' => 120, 'service_interval_hours' => 250,
+            'equipment_type_id' => EquipmentType::query()->where('code', 'tractor')->value('id'),
+        ]);
+        $plan = FertilizationPlan::query()->create(['farm_id' => $farm->id, 'crop_id' => Crop::query()->where('code', 'mango')->value('id'), 'name' => 'Plan']);
+        $task = Task::query()->create(['farm_id' => $farm->id, 'title' => 'Task', 'due_on' => today()]);
+        $condition = HealthCondition::query()->withoutGlobalScopes()->whereNull('organization_id')->where('code', 'anthracnose')->firstOrFail();
+        $unit = LandUnit::query()->create(['farm_id' => $farm->id, 'type' => 'field', 'name' => 'North']);
+        $case = app(HealthCases::class)->open($farm, $owner, ['target' => 'area', 'land_unit_id' => $unit->id, 'severity' => 'low', 'description' => 'Spots']);
+        $prescriptions = app(Prescriptions::class);
+        $signed = $prescriptions->draft($case, $doctor);
+        $signed->lines()->create(['name' => 'Pruning']);
+        $prescriptions->sign($signed, $doctor);
+        tenancy()->end();
+
+        $urls = [
+            $base, '/engineer/profile', "/org/{$organization->slug}",
+            "{$base}/tasks", "{$base}/tasks/create", "{$base}/tasks/{$task->id}/edit",
+            "{$base}/fertilization-plans", "{$base}/fertilization-plans/create", "{$base}/fertilization-plans/{$plan->id}/edit",
+            "{$base}/irrigation-plans", "{$base}/irrigation-plans/create",
+            "{$base}/crop-calendars", "{$base}/inventory-balances", "{$base}/inventory-items",
+            "{$base}/equipment", "{$base}/equipment/{$equipment->id}",
+            "{$base}/health-cases", "{$base}/health-cases/{$case->id}", "{$base}/prescriptions/{$signed->id}",
+            "{$base}/health-conditions", "{$base}/health-conditions/{$condition->id}",
+            "{$base}/symptoms", "{$base}/symptom-checker", "{$base}/health-reports",
+        ];
+
+        foreach ($urls as $url) {
+            $this->assertPageIsLocalized($this->actingAs($engineer)->get($url), $locale, $url);
+        }
+    }
+
+    #[Test]
     public function only_platform_admins_can_open_the_admin_panel(): void
     {
         $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();

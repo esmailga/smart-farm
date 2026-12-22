@@ -31,9 +31,11 @@ Open:
 | http://localhost:8000 | Web app |
 | http://localhost:8000/admin | Platform administration |
 | http://localhost:8000/org | Organization panel |
+| http://localhost:8000/doctor | Doctor panel |
+| http://localhost:8000/engineer | Engineer panel |
 | http://localhost:8025 | Mailpit (outgoing emails) |
 
-Demo accounts (local only, created by `DemoSeeder`): `admin@example.test` / `password` (platform admin) and `owner@example.test` / `password` (owner of the demo organization).
+Demo accounts (local only, created by `DemoSeeder`): `admin@example.test` / `password` (platform admin), `owner@example.test` / `password` (owner of the demo organization), `doctor@example.test` / `password` (agricultural doctor) and `engineer@example.test` / `password` (agricultural engineer).
 
 Switch language with the link in the page, or add `?lang=en` / `?lang=ar` to any URL. Arabic is the default.
 

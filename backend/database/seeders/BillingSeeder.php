@@ -31,6 +31,7 @@ class BillingSeeder extends Seeder
         'limits.max_plants' => ['Plants', 'النباتات'],
         'limits.max_users' => ['Users', 'المستخدمون'],
         'modules.agri_doctor' => ['Agricultural doctor', 'الطبيب الزراعي'],
+        'modules.agri_engineer' => ['Agricultural engineer', 'المهندس الزراعي'],
         'modules.fruit_tracking' => ['Fruit tracking', 'تتبع الثمار'],
         'modules.satellite_imagery' => ['Satellite imagery', 'صور الأقمار الصناعية'],
         'modules.api_access' => ['API access', 'الوصول عبر الواجهة البرمجية'],
@@ -75,6 +76,11 @@ class BillingSeeder extends Seeder
     /** @var array<string, array{0: bool, 1: int|null}> */
     private const AGRI_DOCTOR = [
         'modules.agri_doctor' => [true, null],
+    ];
+
+    /** @var array<string, array{0: bool, 1: int|null}> */
+    private const AGRI_ENGINEER = [
+        'modules.agri_engineer' => [true, null],
     ];
 
     /** @var array<string, array{0: bool, 1: int|null}> */
@@ -133,6 +139,14 @@ class BillingSeeder extends Seeder
         ]);
         if ($imagery->wasRecentlyCreated) {
             $this->attach($imagery, self::SATELLITE_IMAGERY);
+        }
+
+        $engineer = Addon::query()->firstOrCreate(['code' => 'agri_engineer'], [
+            'name_translations' => ['en' => 'Agricultural Engineer', 'ar' => 'المهندس الزراعي'],
+            'price_monthly' => 0, 'price_yearly' => 0, 'currency' => 'YER', 'sort' => 5,
+        ]);
+        if ($engineer->wasRecentlyCreated) {
+            $this->attach($engineer, self::AGRI_ENGINEER);
         }
     }
 

@@ -17,6 +17,7 @@ use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\FertilizationPlanResource\Pages;
 use App\Models\User;
+use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -198,7 +199,7 @@ class FertilizationPlanResource extends Resource
         $user = auth()->user();
 
         return $user instanceof User ? Farm::query()->orderBy('name')->get()
-            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('manageFarm', [FertilizationPlan::class, $farm]))
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('manageFarm', [FertilizationPlan::class, $farm]) && PanelFarms::includes($farm))
             ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all() : [];
     }
 
@@ -208,7 +209,7 @@ class FertilizationPlanResource extends Resource
         $user = auth()->user();
 
         return $user instanceof User ? Farm::query()->orderBy('name')->get()
-            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('view', $farm))
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('view', $farm) && PanelFarms::includes($farm))
             ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all() : [];
     }
 

@@ -12,6 +12,7 @@ use App\Filament\Concerns\CalendarSchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\CropCalendarResource\Pages;
 use App\Models\User;
+use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -46,6 +47,11 @@ class CropCalendarResource extends Resource
 
     /** Platform calendars have no organization; visibility is handled by the model's scope. */
     protected static bool $isScopedToTenant = false;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return PanelFarms::limit(parent::getEloquentQuery());
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -137,7 +143,7 @@ class CropCalendarResource extends Resource
         }
 
         return Farm::query()->orderBy('name')->get()
-            ->filter(fn (Farm $farm) => $access->canAccessFarm($user, $farm))
+            ->filter(fn (Farm $farm) => $access->canAccessFarm($user, $farm) && PanelFarms::includes($farm))
             ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all();
     }
 

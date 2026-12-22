@@ -25,6 +25,7 @@ enum FeatureCode: string
 
     // Modules
     case AgriDoctor = 'modules.agri_doctor';
+    case AgriEngineer = 'modules.agri_engineer';
     case FruitTracking = 'modules.fruit_tracking';
     case SatelliteImagery = 'modules.satellite_imagery';
     case ApiAccess = 'modules.api_access';
