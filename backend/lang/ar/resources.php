@@ -119,4 +119,8 @@ return [
     ],
     'invoice' => ['singular' => 'فاتورة', 'plural' => 'الفواتير'],
     'payment' => ['singular' => 'دفعة', 'plural' => 'الدفعات'],
+    'fertilization_blueprint' => ['singular' => 'نموذج تسميد', 'plural' => 'نماذج التسميد'],
+    'irrigation_blueprint' => ['singular' => 'نموذج ري', 'plural' => 'نماذج الري'],
+    'client_record' => ['singular' => 'خطة عميل', 'plural' => 'خطط العملاء وتعديلاتهم'],
+    'blueprint_update' => ['singular' => 'تعديل نموذج', 'plural' => 'تعديلات النماذج'],
 ];

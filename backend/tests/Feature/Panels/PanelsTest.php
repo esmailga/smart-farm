@@ -4,6 +4,11 @@ namespace Tests\Feature\Panels;
 
 use App\Domains\Access\Enums\Role;
 use App\Domains\Billing\Models\Package;
+use App\Domains\Blueprints\Enums\BlueprintKind;
+use App\Domains\Blueprints\Models\BlueprintLink;
+use App\Domains\Blueprints\Models\PlanBlueprint;
+use App\Domains\Blueprints\Services\BlueprintUpdates;
+use App\Domains\Blueprints\Services\PlanStarter;
 use App\Domains\Calendar\Models\CropCalendar;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Equipment\Models\Equipment;
@@ -53,6 +58,17 @@ class PanelsTest extends TestCase
         $farm = $this->farmFor($organization);
         $subscription = $this->subscribe($farm);
         $activity = Activity::query()->firstOrFail();
+        $blueprints = collect(['fertilization_plan' => 'soil', 'irrigation_plan' => 'drip'])->map(function (string $method, string $kind): PlanBlueprint {
+            $blueprint = PlanBlueprint::query()->create([
+                'kind' => $kind, 'crop_id' => Crop::query()->where('code', 'mango')->value('id'), 'name' => ['ar' => 'نموذج', 'en' => 'Blueprint'],
+            ]);
+            $blueprint->lines()->create(['method' => $method, 'every_days' => 3] + ($method === 'soil'
+                ? ['product' => ['ar' => 'يوريا', 'en' => 'Urea'], 'quantity' => 200, 'unit' => 'g', 'basis' => 'per_tree'] : []));
+
+            return $blueprint;
+        });
+        $clientPlan = app(PlanStarter::class)->start($blueprints['fertilization_plan'], $farm);
+        $clientCrop = Crop::query()->where('code', 'mango')->firstOrFail()->customizeFor($organization->id);
 
         $urls = [
             '/admin',
@@ -68,6 +84,9 @@ class PanelsTest extends TestCase
             '/admin/crops', '/admin/crops/create', '/admin/crops/'.Crop::query()->where('code', 'coffee')->value('id').'/edit',
             '/admin/crop-calendars', '/admin/crop-calendars/create',
             '/admin/crop-calendars/'.CropCalendar::query()->withoutGlobalScopes()->whereNull('organization_id')->value('id').'/edit',
+            '/admin/fertilization-blueprints', '/admin/fertilization-blueprints/create', "/admin/fertilization-blueprints/{$blueprints['fertilization_plan']->id}/edit",
+            '/admin/irrigation-blueprints', '/admin/irrigation-blueprints/create', "/admin/irrigation-blueprints/{$blueprints['irrigation_plan']->id}/edit",
+            '/admin/client-plans', "/admin/client-plans/{$clientPlan->id}", "/admin/client-plans/{$clientCrop->id}",
             '/admin/symptoms', '/admin/symptoms/create', '/admin/symptoms/'.Symptom::query()->where('code', 'leaf_curl')->value('id').'/edit',
             '/admin/health-conditions', '/admin/health-conditions/create',
             '/admin/health-conditions/'.HealthCondition::query()->where('code', 'powdery_mildew')->value('id').'/edit',
@@ -113,6 +132,11 @@ class PanelsTest extends TestCase
         $signed->lines()->create(['name' => 'Pruning']);
         $prescriptions->sign($signed, $owner);
         $draft = $prescriptions->newVersion($signed, $owner);
+        $mango = Crop::query()->where('code', 'mango')->firstOrFail();
+        $ownMango = $mango->customizeFor($organization->id);
+        $mango->update(['scientific_name' => 'Mangifera']);
+        app(BlueprintUpdates::class)->announce(BlueprintKind::Crop, $mango->id);
+        $link = BlueprintLink::query()->where('subject_id', $ownMango->id)->firstOrFail();
         tenancy()->end();
 
         $urls = [
@@ -135,6 +159,7 @@ class PanelsTest extends TestCase
             "{$base}/equipment-types", "{$base}/equipment-types/create",
             "{$base}/crop-calendars", "{$base}/crop-calendars/create", "{$base}/crop-calendars/{$calendar->id}/edit",
             "{$base}/fertilization-plans", "{$base}/fertilization-plans/create", "{$base}/fertilization-plans/{$plan->id}/edit",
+            "{$base}/blueprint-updates", "{$base}/blueprint-updates/{$link->id}",
             "{$base}/tasks", "{$base}/tasks/create", "{$base}/tasks/{$task->id}/edit",
             "{$base}/symptoms", "{$base}/symptoms/create",
             "{$base}/health-conditions", "{$base}/health-conditions/create", "{$base}/health-conditions/{$condition->id}",
@@ -176,7 +201,7 @@ class PanelsTest extends TestCase
             $base, '/doctor/profile', '/org/profile',
             "{$base}/health-cases", "{$base}/health-cases/{$case->id}",
             "{$base}/prescriptions/{$signed->id}", "{$base}/prescriptions/{$draft->id}/edit",
-            "{$base}/health-conditions", "{$base}/symptoms", "{$base}/symptom-checker", "{$base}/health-reports",
+            "{$base}/health-conditions", "{$base}/symptoms", "{$base}/symptom-checker", "{$base}/health-reports", "{$base}/blueprint-updates",
         ];
 
         foreach ($urls as $url) {
@@ -223,7 +248,7 @@ class PanelsTest extends TestCase
             "{$base}/equipment", "{$base}/equipment/{$equipment->id}",
             "{$base}/health-cases", "{$base}/health-cases/{$case->id}", "{$base}/prescriptions/{$signed->id}",
             "{$base}/health-conditions", "{$base}/health-conditions/{$condition->id}",
-            "{$base}/symptoms", "{$base}/symptom-checker", "{$base}/health-reports",
+            "{$base}/symptoms", "{$base}/symptom-checker", "{$base}/health-reports", "{$base}/blueprint-updates",
         ];
 
         foreach ($urls as $url) {

@@ -47,4 +47,9 @@ return [
         'open' => 'Open satellite imagery',
         'open_case' => 'Open a health case',
     ],
+    'blueprint_changed' => [
+        'title' => 'Change to :kind: :name',
+        'body' => ':place. Lines to decide: :count. Your version stays as it is until you take or leave each line.',
+        'open' => 'Review changes',
+    ],
 ];

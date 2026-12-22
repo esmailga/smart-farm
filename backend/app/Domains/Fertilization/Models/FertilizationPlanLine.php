@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property string $id
  * @property string $fertilization_plan_id
+ * @property string|null $blueprint_line_id the blueprint line this one was copied from
  * @property string|null $growth_stage_id
  * @property string $item_id
  * @property ApplicationMethod $method
@@ -28,7 +29,7 @@ class FertilizationPlanLine extends Model
 {
     use HasUuids, LogsAllActivity;
 
-    protected $fillable = ['fertilization_plan_id', 'growth_stage_id', 'item_id', 'method', 'timing', 'notes', 'sort'];
+    protected $fillable = ['fertilization_plan_id', 'blueprint_line_id', 'growth_stage_id', 'item_id', 'method', 'timing', 'notes', 'sort'];
 
     protected function casts(): array
     {

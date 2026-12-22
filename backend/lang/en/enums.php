@@ -457,4 +457,16 @@ return [
     'stem_stage' => ['growing' => 'Growing', 'bunch_emerged' => 'Bunch out', 'ready' => 'Ready to harvest', 'harvested' => 'Harvested'],
     'sucker_type' => ['sword' => 'Sword sucker', 'water' => 'Water sucker'],
     'stem_removal_reason' => ['harvested' => 'Harvested', 'desuckered' => 'Cut out (desuckered)', 'died' => 'Died', 'toppled' => 'Fell over (wind)', 'other' => 'Other'],
+    'blueprint_kind' => [
+        'crop' => 'Crop',
+        'crop_variety' => 'Variety',
+        'rootstock' => 'Rootstock',
+        'crop_calendar' => 'Crop calendar',
+        'fertilization_plan' => 'Fertilization plan',
+        'irrigation_plan' => 'Irrigation plan',
+    ],
+    'dose_basis' => [
+        'per_tree' => 'per tree',
+        'per_hectare' => 'per hectare',
+    ],
 ];

@@ -16,4 +16,6 @@ return [
     'likely_causes' => 'Likely causes',
     'applications' => 'Applications',
     'prescription_plan' => 'Prescription',
+    'blueprint_comparison' => 'Compared with the blueprint',
+    'blueprint_history' => 'Latest changes',
 ];
