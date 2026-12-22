@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Access\Enums\Permission;
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Calendar\Models\StageObservation;
@@ -24,6 +26,7 @@ use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -103,10 +106,11 @@ class FarmMapController extends Controller
                 'waterings' => route('farms.waterings.store', $farm),
                 'tasks' => route('farms.tasks.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
-                'weather' => route('farms.weather', $farm),
+                'harvests_page' => $this->allows($request, $farm, Permission::HarvestsView) ? route('farms.harvests.index', $farm) : null,
+                'weather' => $this->allows($request, $farm, Permission::WeatherView) ? route('farms.weather', $farm) : null,
                 'outline' => route('farms.outline.update', $farm),
                 'outline_import' => route('farms.outline.import', $farm),
-                ...(app(Entitlements::class)->enabled($farm, FeatureCode::SatelliteImagery)
+                ...(app(Entitlements::class)->enabled($farm, FeatureCode::SatelliteImagery) && $this->allows($request, $farm, Permission::ImageryView)
                     ? ['imagery' => route('farms.imagery', $farm), 'imagery_layer' => route('farms.map.imagery', $farm)]
                     : ['imagery' => null, 'imagery_layer' => null]),
                 'fruit' => Gate::allows('viewFruit', [Fruit::class, $farm]) ? route('farms.fruit.index', $farm) : null,
@@ -117,6 +121,14 @@ class FarmMapController extends Controller
                 'farms' => route('farms.index'),
             ],
         ]);
+    }
+
+    private function allows(Request $request, Farm $farm, Permission $permission): bool
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return $user->is_platform_admin || app(AccessManager::class)->canOnFarm($user, $farm, $permission);
     }
 
     public function features(Farm $farm, MapPresenter $presenter): JsonResponse

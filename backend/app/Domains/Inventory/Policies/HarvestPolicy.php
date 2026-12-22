@@ -22,21 +22,13 @@ class HarvestPolicy
 
     public function record(User $user, Farm $farm): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
-
-        return $organization !== null
-            && $this->access->can($user, $organization, Permission::HarvestsRecord)
-            && $this->access->canAccessFarm($user, $farm);
+        return $this->access->canOnFarm($user, $farm, Permission::HarvestsRecord);
     }
 
     /** Harvest while a spray's pre-harvest interval still runs (the reason is logged). */
     public function overridePhi(User $user, Farm $farm): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
-
-        return $organization !== null
-            && $this->access->can($user, $organization, Permission::HarvestsOverridePhi)
-            && $this->access->canAccessFarm($user, $farm);
+        return $this->access->canOnFarm($user, $farm, Permission::HarvestsOverridePhi);
     }
 
     /** Plan harvests and send harvest tasks to picking crews. */
@@ -51,25 +43,44 @@ class HarvestPolicy
         return $this->allowed($user, $farm, Permission::HarvestsCorrect);
     }
 
-    /** Sell, spoil or use a lot from its page: whoever manages the farm's stock. */
+    /** Sell a lot from its page. */
+    public function sellLot(User $user, Farm $farm): bool
+    {
+        return $this->allowed($user, $farm, Permission::SalesRecord);
+    }
+
+    /** Spoil or use a lot from its page. */
+    public function adjustLot(User $user, Farm $farm): bool
+    {
+        $organization = Organization::query()->find($farm->organization_id);
+
+        return $organization !== null && $this->access->can($user, $organization, Permission::StockAdjust)
+            && $this->access->canOpenFarm($user, $farm);
+    }
+
+    /** Sell, spoil or use a lot: whoever may do at least one of these. */
     public function moveLot(User $user, Farm $farm): bool
     {
-        return $this->allowed($user, $farm, Permission::InventoryManage);
+        return $this->sellLot($user, $farm) || $this->adjustLot($user, $farm);
+    }
+
+    /** See the farm's harvests and lots. */
+    public function viewFarm(User $user, Farm $farm): bool
+    {
+        return $this->access->canOnFarm($user, $farm, Permission::HarvestsView);
     }
 
     private function allowed(User $user, Farm $farm, Permission $permission): bool
     {
         $organization = Organization::query()->find($farm->organization_id);
 
-        return $organization !== null
-            && $this->access->can($user, $organization, $permission)
-            && $this->access->canAccessFarm($user, $farm);
+        return $organization !== null && $this->access->canOnFarm($user, $farm, $permission);
     }
 
     public function view(User $user, Harvest $harvest): bool
     {
         $farm = Farm::query()->withoutGlobalScopes()->find($harvest->farm_id);
 
-        return $farm !== null && $this->access->canAccessFarm($user, $farm);
+        return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::HarvestsView);
     }
 }

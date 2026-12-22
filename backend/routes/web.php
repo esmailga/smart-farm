@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Access\Enums\Permission;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Billing\BillingFileController;
 use App\Http\Controllers\DashboardController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Farms\WateringController;
 use App\Http\Controllers\Farms\WeatherController;
 use App\Http\Middleware\EnsureFarmWritable;
 use App\Http\Middleware\InitializeTenancyFromFarm;
+use App\Http\Middleware\RequireFarmPermission;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -52,8 +54,8 @@ Route::middleware('auth')->group(function (): void {
         ->name('farms.')
         ->scopeBindings()
         ->group(function (): void {
-            Route::get('/map', [FarmMapController::class, 'show'])->name('map');
-            Route::get('/map/features', [FarmMapController::class, 'features'])->name('map.features');
+            Route::get('/map', [FarmMapController::class, 'show'])->name('map')->middleware(RequireFarmPermission::for(Permission::MapView));
+            Route::get('/map/features', [FarmMapController::class, 'features'])->name('map.features')->middleware(RequireFarmPermission::for(Permission::MapView));
             Route::put('/outline', [FarmOutlineController::class, 'update'])->name('outline.update');
             Route::post('/outline/import', [FarmOutlineController::class, 'import'])->name('outline.import');
 
@@ -112,11 +114,11 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/treatments/{application}', [TreatmentController::class, 'show'])->name('treatments.show')->withoutScopedBindings();
             Route::post('/treatments/{application}', [TreatmentController::class, 'store'])->name('treatments.store')->withoutScopedBindings();
 
-            Route::get('/harvests', [HarvestController::class, 'index'])->name('harvests.index');
+            Route::get('/harvests', [HarvestController::class, 'index'])->name('harvests.index')->middleware(RequireFarmPermission::for(Permission::HarvestsView));
             Route::post('/harvests', [HarvestController::class, 'store'])->name('harvests.store');
-            Route::get('/harvests/yield', [HarvestController::class, 'yield'])->name('harvests.yield');
+            Route::get('/harvests/yield', [HarvestController::class, 'yield'])->name('harvests.yield')->middleware(RequireFarmPermission::for(Permission::HarvestsView));
             Route::post('/harvests/{harvest}/cancel', [HarvestController::class, 'cancel'])->name('harvests.cancel')->withoutScopedBindings();
-            Route::get('/lots/{lot}', [HarvestController::class, 'lot'])->name('lots.show')->withoutScopedBindings();
+            Route::get('/lots/{lot}', [HarvestController::class, 'lot'])->name('lots.show')->middleware(RequireFarmPermission::for(Permission::HarvestsView))->withoutScopedBindings();
             Route::post('/lots/{lot}/out', [HarvestController::class, 'lotOut'])->name('lots.out')->withoutScopedBindings();
             Route::post('/lots/{lot}/correct', [HarvestController::class, 'correctLot'])->name('lots.correct')->withoutScopedBindings();
 
@@ -124,25 +126,25 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/harvest-plans/{plan}/task', [HarvestPlanController::class, 'task'])->name('harvest-plans.task')->withoutScopedBindings();
             Route::post('/harvest-plans/{plan}/cancel', [HarvestPlanController::class, 'cancel'])->name('harvest-plans.cancel')->withoutScopedBindings();
 
-            Route::get('/weather', [WeatherController::class, 'show'])->name('weather');
-            Route::get('/weather/report', [WeatherController::class, 'report'])->name('weather.report');
-            Route::put('/weather/settings', [WeatherController::class, 'settings'])->name('weather.settings');
+            Route::get('/weather', [WeatherController::class, 'show'])->name('weather')->middleware(RequireFarmPermission::for(Permission::WeatherView));
+            Route::get('/weather/report', [WeatherController::class, 'report'])->name('weather.report')->middleware(RequireFarmPermission::for(Permission::WeatherView));
+            Route::put('/weather/settings', [WeatherController::class, 'settings'])->name('weather.settings')->middleware(RequireFarmPermission::for(Permission::WeatherView));
 
-            Route::get('/imagery', [ImageryController::class, 'show'])->name('imagery');
-            Route::get('/map/imagery', [ImageryController::class, 'layer'])->name('map.imagery');
-            Route::post('/imagery/refresh', [ImageryController::class, 'refresh'])->name('imagery.refresh');
-            Route::get('/imagery-overlays/{overlay}', [ImageryController::class, 'overlay'])->name('imagery.overlay')->withoutScopedBindings();
+            Route::get('/imagery', [ImageryController::class, 'show'])->name('imagery')->middleware(RequireFarmPermission::for(Permission::ImageryView));
+            Route::get('/map/imagery', [ImageryController::class, 'layer'])->name('map.imagery')->middleware(RequireFarmPermission::for(Permission::ImageryView));
+            Route::post('/imagery/refresh', [ImageryController::class, 'refresh'])->name('imagery.refresh')->middleware(RequireFarmPermission::for(Permission::ImageryView));
+            Route::get('/imagery-overlays/{overlay}', [ImageryController::class, 'overlay'])->name('imagery.overlay')->middleware(RequireFarmPermission::for(Permission::ImageryView))->withoutScopedBindings();
 
-            Route::get('/fruit', [FruitController::class, 'index'])->name('fruit.index');
-            Route::get('/fruit/labels', [FruitController::class, 'labels'])->name('fruit.labels');
+            Route::get('/fruit', [FruitController::class, 'index'])->name('fruit.index')->middleware(RequireFarmPermission::for(Permission::FruitView));
+            Route::get('/fruit/labels', [FruitController::class, 'labels'])->name('fruit.labels')->middleware(RequireFarmPermission::for(Permission::FruitView));
             Route::post('/fruit-counts', [FruitController::class, 'storeAreaCount'])->name('fruit-counts.store');
             Route::get('/land-units/{landUnit}/sample-plants', [FruitController::class, 'samplePlants'])->name('land-units.sample-plants')->withoutScopedBindings();
-            Route::get('/plants/{plant}/fruit', [FruitController::class, 'plant'])->name('plants.fruit')->withoutScopedBindings();
+            Route::get('/plants/{plant}/fruit', [FruitController::class, 'plant'])->name('plants.fruit')->middleware(RequireFarmPermission::for(Permission::FruitView))->withoutScopedBindings();
             Route::post('/plants/{plant}/fruit-counts', [FruitController::class, 'storePlantCount'])->name('plants.fruit-counts.store')->withoutScopedBindings();
             Route::post('/plants/{plant}/fruits', [FruitController::class, 'tag'])->name('plants.fruits.store')->withoutScopedBindings();
-            Route::get('/fruits/{fruit}', [FruitController::class, 'show'])->name('fruits.show')->withoutScopedBindings();
+            Route::get('/fruits/{fruit}', [FruitController::class, 'show'])->name('fruits.show')->middleware(RequireFarmPermission::for(Permission::FruitView))->withoutScopedBindings();
             Route::patch('/fruits/{fruit}', [FruitController::class, 'update'])->name('fruits.update')->withoutScopedBindings();
             Route::post('/fruits/{fruit}/measurements', [FruitController::class, 'measure'])->name('fruits.measurements.store')->withoutScopedBindings();
-            Route::get('/fruit-photos/{measurement}', [FruitController::class, 'photo'])->name('fruit-photos.show')->withoutScopedBindings();
+            Route::get('/fruit-photos/{measurement}', [FruitController::class, 'photo'])->name('fruit-photos.show')->middleware(RequireFarmPermission::for(Permission::FruitView))->withoutScopedBindings();
         });
 });

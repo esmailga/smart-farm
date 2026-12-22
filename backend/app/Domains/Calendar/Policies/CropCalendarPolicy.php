@@ -26,12 +26,12 @@ class CropCalendarPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->can($user, Permission::FarmsView);
+        return $this->can($user, Permission::StagesView);
     }
 
     public function view(User $user, CropCalendar $calendar): bool
     {
-        return ($calendar->organization_id === null || $calendar->organization_id === tenant()?->getTenantKey()) && $this->can($user, Permission::FarmsView);
+        return ($calendar->organization_id === null || $calendar->organization_id === tenant()?->getTenantKey()) && $this->can($user, Permission::StagesView);
     }
 
     public function create(User $user): bool
@@ -50,7 +50,7 @@ class CropCalendarPolicy
         }
         $farm = Farm::query()->withoutGlobalScopes()->find($calendar->farm_id);
 
-        return $farm !== null && $this->can($user, Permission::FarmsManage) && $this->access->canAccessFarm($user, $farm);
+        return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::FarmsManage);
     }
 
     public function delete(User $user, CropCalendar $calendar): bool

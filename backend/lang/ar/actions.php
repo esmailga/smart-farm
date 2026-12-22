@@ -21,6 +21,7 @@ return [
     'add_symptom' => 'إضافة عرض',
     'add_active_ingredient' => 'إضافة مادة فعالة',
     'add_lab_sample' => 'إضافة عينة مخبرية',
+    'reset_permissions' => 'إعادة الصلاحيات إلى الدور',
     'assign_doctor' => 'الطبيب والأولوية',
     'close_case' => 'إغلاق الحالة',
     'diagnose' => 'إضافة تشخيص',

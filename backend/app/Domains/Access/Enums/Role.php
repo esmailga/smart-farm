@@ -27,8 +27,33 @@ enum Role: string implements HasLabel
         return 'enums.role';
     }
 
-    /** @return list<Permission> */
+    /**
+     * Default permissions of the role. Every role can open the modules it could open before
+     * they had their own "view" permission (they all rode on farms.view).
+     *
+     * @return list<Permission>
+     */
     public function permissions(): array
+    {
+        if ($this === self::OrgOwner) {
+            return Permission::cases();
+        }
+
+        return [...$this->ownPermissions(), ...self::moduleViews()];
+    }
+
+    /** @return list<Permission> */
+    public static function moduleViews(): array
+    {
+        return [
+            Permission::MapView, Permission::TasksView, Permission::HarvestsView, Permission::FruitView,
+            Permission::FertilizationView, Permission::IrrigationView, Permission::WeatherView,
+            Permission::ImageryView, Permission::StagesView, Permission::CatalogueView,
+        ];
+    }
+
+    /** @return list<Permission> */
+    private function ownPermissions(): array
     {
         return match ($this) {
             self::OrgOwner => Permission::cases(),
@@ -38,6 +63,7 @@ enum Role: string implements HasLabel
                 Permission::TasksManage, Permission::HealthCasesReport, Permission::HealthCasesView, Permission::ActivityView,
                 Permission::UnitsManage, Permission::CatalogueManage,
                 Permission::InventoryView, Permission::InventoryManage, Permission::HarvestsRecord,
+                Permission::PurchasesRecord, Permission::SalesRecord, Permission::SalesViewPrices, Permission::StockAdjust,
                 Permission::HarvestsPlan, Permission::HarvestsCorrect, Permission::FruitRecord,
                 Permission::EquipmentView, Permission::EquipmentManage, Permission::EquipmentLog,
                 Permission::StagesRecord, Permission::FertilizationManage, Permission::FertilizationApply,

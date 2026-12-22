@@ -6,7 +6,6 @@ use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Irrigation\Models\Watering;
-use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 
 /** Waterings are recorded by anyone who may record irrigation on the farm, and seen by everyone on it. */
@@ -21,18 +20,14 @@ class WateringPolicy
 
     public function record(User $user, Farm $farm): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
-
-        return $organization !== null
-            && $this->access->can($user, $organization, Permission::IrrigationRecord)
-            && $this->access->canAccessFarm($user, $farm);
+        return $this->access->canOnFarm($user, $farm, Permission::IrrigationRecord);
     }
 
     public function view(User $user, Watering $watering): bool
     {
         $farm = Farm::query()->withoutGlobalScopes()->find($watering->farm_id);
 
-        return $farm !== null && $this->access->canAccessFarm($user, $farm);
+        return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::IrrigationView);
     }
 
     public function update(): bool

@@ -8,7 +8,6 @@ use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Harvest\Models\Fruit;
-use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 
 /**
@@ -26,7 +25,7 @@ class FruitPolicy
     public function viewFruit(User $user, Farm $farm): bool
     {
         return $this->entitlements->enabled($farm, FeatureCode::FruitTracking)
-            && ($user->is_platform_admin || $this->access->canAccessFarm($user, $farm));
+            && ($user->is_platform_admin || $this->access->canOnFarm($user, $farm, Permission::FruitView));
     }
 
     public function recordFruit(User $user, Farm $farm): bool
@@ -37,11 +36,8 @@ class FruitPolicy
         if ($user->is_platform_admin) {
             return true;
         }
-        $organization = Organization::query()->find($farm->organization_id);
 
-        return $organization !== null
-            && $this->access->can($user, $organization, Permission::FruitRecord)
-            && $this->access->canAccessFarm($user, $farm);
+        return $this->access->canOnFarm($user, $farm, Permission::FruitRecord);
     }
 
     public function view(User $user, Fruit $fruit): bool

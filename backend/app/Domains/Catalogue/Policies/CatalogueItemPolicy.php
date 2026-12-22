@@ -24,12 +24,12 @@ class CatalogueItemPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->can($user, Permission::FarmsView);
+        return $this->can($user, Permission::CatalogueView);
     }
 
     public function view(User $user, Model $item): bool
     {
-        return $this->visible($item) && $this->can($user, Permission::FarmsView);
+        return $this->visible($item) && $this->can($user, Permission::CatalogueView);
     }
 
     public function create(User $user): bool

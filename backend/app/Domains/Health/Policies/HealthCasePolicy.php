@@ -57,15 +57,15 @@ class HealthCasePolicy
         $farm = $this->farmOf($case);
 
         return $farm !== null && ($this->viewAll($user, $farm)
-            || ($case->opened_by === $user->id && $this->access->canAccessFarm($user, $farm)));
+            || ($case->opened_by === $user->id && $this->farmAllows($user, $farm, Permission::HealthCasesReport)));
     }
 
     public function update(User $user, HealthCase $case): bool
     {
         $farm = $this->farmOf($case);
 
-        return $farm !== null && $this->access->canAccessFarm($user, $farm)
-            && ($this->can($user, $farm, Permission::HealthCasesManage) || $this->can($user, $farm, Permission::FarmsManage));
+        return $farm !== null
+            && ($this->farmAllows($user, $farm, Permission::HealthCasesManage) || $this->farmAllows($user, $farm, Permission::FarmsManage));
     }
 
     public function examine(User $user, HealthCase $case): bool
@@ -80,7 +80,9 @@ class HealthCasePolicy
     /** Write and sign prescriptions: a doctor's work, so the module must be on. */
     public function prescribe(User $user, HealthCase $case): bool
     {
-        return $this->examine($user, $case) && $this->can($user, $this->farmOf($case), Permission::PrescriptionsSign);
+        $farm = $this->farmOf($case);
+
+        return $farm !== null && $this->examine($user, $case) && $this->farmAllows($user, $farm, Permission::PrescriptionsSign);
     }
 
     /** Record that a prescribed treatment was applied (from its task). */
@@ -88,8 +90,8 @@ class HealthCasePolicy
     {
         $farm = $this->farmOf($case);
 
-        return $farm !== null && $case->status->isActive() && $this->access->canAccessFarm($user, $farm)
-            && ($this->can($user, $farm, Permission::FertilizationApply) || $this->can($user, $farm, Permission::HealthCasesManage));
+        return $farm !== null && $case->status->isActive()
+            && ($this->farmAllows($user, $farm, Permission::FertilizationApply) || $this->farmAllows($user, $farm, Permission::HealthCasesManage));
     }
 
     public function delete(User $user, HealthCase $case): bool
@@ -101,14 +103,7 @@ class HealthCasePolicy
 
     private function farmAllows(User $user, Farm $farm, Permission $permission): bool
     {
-        return $this->can($user, $farm, $permission) && $this->access->canAccessFarm($user, $farm);
-    }
-
-    private function can(User $user, Farm $farm, Permission $permission): bool
-    {
-        $organization = Organization::query()->find($farm->organization_id);
-
-        return $organization !== null && $this->access->can($user, $organization, $permission);
+        return $this->access->canOnFarm($user, $farm, $permission);
     }
 
     private function farmOf(HealthCase $case): ?Farm

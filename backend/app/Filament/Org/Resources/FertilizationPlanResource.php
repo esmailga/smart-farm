@@ -209,7 +209,7 @@ class FertilizationPlanResource extends Resource
         $user = auth()->user();
 
         return $user instanceof User ? Farm::query()->orderBy('name')->get()
-            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('view', $farm) && PanelFarms::includes($farm))
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('viewFarm', [FertilizationPlan::class, $farm]) && PanelFarms::includes($farm))
             ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all() : [];
     }
 

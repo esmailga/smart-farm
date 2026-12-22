@@ -84,6 +84,9 @@ class TaskController extends Controller
      */
     public static function forMap(Farm $farm, User $user): array
     {
+        if (! Gate::forUser($user)->allows('viewFarm', [Task::class, $farm])) {
+            return [];
+        }
         $manages = Gate::forUser($user)->allows('manageFarm', [Task::class, $farm]);
         $tasks = Task::query()->where('farm_id', $farm->id)
             ->where(fn ($q) => $q->where('status', TaskStatus::Open)->orWhere('completed_at', '>=', now()->subDays(7)))

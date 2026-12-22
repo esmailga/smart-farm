@@ -53,6 +53,11 @@ return [
         'areas' => 'Areas',
         'size' => 'Size',
         'open_map' => 'Open map',
+        'no_map' => 'The map is turned off for you. You can open:',
+        'link_harvests' => 'Harvests',
+        'link_weather' => 'Weather',
+        'link_imagery' => 'Satellite imagery',
+        'link_cases' => 'Plant health',
     ],
     'map' => [
         'health' => [

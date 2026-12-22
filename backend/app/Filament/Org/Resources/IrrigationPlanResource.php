@@ -55,7 +55,7 @@ class IrrigationPlanResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->whereIn('farm_id', array_keys(FertilizationPlanResource::visibleFarms()));
+        return parent::getEloquentQuery()->whereIn('farm_id', array_keys(static::visibleFarms()));
     }
 
     public static function form(Schema $schema): Schema
@@ -120,7 +120,7 @@ class IrrigationPlanResource extends Resource
                 IconColumn::make('is_active')->label(__('fields.is_active'))->boolean(),
             ])
             ->filters([
-                SelectFilter::make('farm_id')->label(__('fields.farm'))->options(fn () => FertilizationPlanResource::visibleFarms()),
+                SelectFilter::make('farm_id')->label(__('fields.farm'))->options(fn () => static::visibleFarms()),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])
             ->defaultSort('created_at', 'desc');
@@ -159,6 +159,16 @@ class IrrigationPlanResource extends Resource
     {
         return $farmId ? IrrigationAsset::query()->where('farm_id', $farmId)->whereIn('type', ['well', 'pump', 'tank'])
             ->orderBy('name')->pluck('name', 'id')->all() : [];
+    }
+
+    /** @return array<string, string> farms whose irrigation plans the person sees */
+    public static function visibleFarms(): array
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? Farm::query()->orderBy('name')->get()
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('viewFarm', [IrrigationPlan::class, $farm]) && PanelFarms::includes($farm))
+            ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all() : [];
     }
 
     /** @return array<string, string> */

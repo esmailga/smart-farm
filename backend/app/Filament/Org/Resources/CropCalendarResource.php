@@ -143,7 +143,7 @@ class CropCalendarResource extends Resource
         }
 
         return Farm::query()->orderBy('name')->get()
-            ->filter(fn (Farm $farm) => $access->canAccessFarm($user, $farm) && PanelFarms::includes($farm))
+            ->filter(fn (Farm $farm) => $access->canOnFarm($user, $farm, Permission::FarmsManage) && PanelFarms::includes($farm))
             ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all();
     }
 

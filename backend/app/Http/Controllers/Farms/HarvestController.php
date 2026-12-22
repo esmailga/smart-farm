@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Access\Enums\Permission;
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Services\CropCatalogue;
@@ -22,9 +24,11 @@ use App\Domains\Inventory\Services\HarvestRecorder;
 use App\Domains\Reports\Reports\HarvestSummaryReport;
 use App\Domains\Reports\Reports\YieldReport;
 use App\Domains\Tasks\Services\TaskBoard;
+use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Concerns\InventorySchema;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -135,6 +139,10 @@ class HarvestController extends Controller
             'lots.*.warehouse_id' => ['required', 'uuid'],
         ]);
 
+        // Selling straight from the harvest dialog needs the selling permission.
+        $sells = collect($data['lots'])->contains(fn (array $lot) => ! empty($lot['sold_to']));
+        abort_if($sells && Gate::denies('sellLot', [Harvest::class, $farm]), 403);
+
         $harvest = $recorder->record($farm, $data);
 
         return response()->json([
@@ -163,7 +171,7 @@ class HarvestController extends Controller
                     'label' => trim(($p->landUnit?->name ?? '').' · '.$p->planned_on->toDateString(), ' ·'),
                 ])->all(),
             'flush_triggers' => collect(FlushTrigger::options())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
-            'can_sell' => Gate::allows('moveLot', [Harvest::class, $farm]),
+            'can_sell' => Gate::allows('sellLot', [Harvest::class, $farm]),
         ];
     }
 
@@ -188,6 +196,10 @@ class HarvestController extends Controller
         $harvest = $trace['harvest'];
         $crop = $catalogue->byId($farm->organization_id)->get($harvest->crop_id);
         $lot->load(['grade', 'warehouse']);
+        /** @var User $user */
+        $user = auth()->user();
+        $seesPrices = $user->is_platform_admin
+            || app(AccessManager::class)->can($user, Organization::query()->findOrFail($farm->organization_id), Permission::SalesViewPrices);
 
         return Inertia::render('Harvests/Lot', [
             'farm' => ['id' => $farm->id, 'name' => $farm->name, 'map_url' => route('farms.map', $farm), 'harvests_url' => route('farms.harvests.index', $farm)],
@@ -226,12 +238,14 @@ class HarvestController extends Controller
                 'kg' => abs((float) $m->quantity_base),
                 'occurred_at' => $m->occurred_at->toIso8601String(),
                 'counterparty' => $m->counterparty,
-                'total_price' => $m->total_price !== null ? (float) $m->total_price : null,
+                'total_price' => $m->total_price !== null && $seesPrices ? (float) $m->total_price : null,
                 'currency' => $m->currency,
                 'notes' => $m->notes,
             ])->all(),
             'options' => [
-                'out_types' => collect(HarvestLots::OUT_TYPES)->map(fn (MovementType $t) => ['value' => $t->value, 'label' => $t->getLabel()])->all(),
+                'out_types' => collect(HarvestLots::OUT_TYPES)
+                    ->filter(fn (MovementType $t) => Gate::allows($t === MovementType::Sale ? 'sellLot' : 'adjustLot', [Harvest::class, $farm]))
+                    ->values()->map(fn (MovementType $t) => ['value' => $t->value, 'label' => $t->getLabel()])->all(),
                 'units' => collect(InventorySchema::units('mass'))->map(fn ($label, $code) => ['value' => $code, 'label' => $label])->values()->all(),
             ],
             'can' => [
@@ -249,7 +263,6 @@ class HarvestController extends Controller
     public function lotOut(Request $request, Farm $farm, HarvestLot $lot, HarvestLots $lots): JsonResponse
     {
         abort_unless($lots->farmOf($lot)->id === $farm->id, 404);
-        Gate::authorize('moveLot', [Harvest::class, $farm]);
         $data = $request->validate([
             'type' => ['required', Rule::in(array_map(fn (MovementType $t) => $t->value, HarvestLots::OUT_TYPES))],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:100000000'],
@@ -259,6 +272,7 @@ class HarvestController extends Controller
             'total_price' => ['nullable', 'numeric', 'min:0', 'max:1000000000000'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
+        Gate::authorize($data['type'] === MovementType::Sale->value ? 'sellLot' : 'adjustLot', [Harvest::class, $farm]);
         if (! empty($data['occurred_at'])) {
             $data['occurred_at'] = Carbon::parse($data['occurred_at'])->setTimeFrom(now());
         }

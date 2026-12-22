@@ -23,6 +23,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 /** The stock ledger: receipts, use, sales, losses, adjustments and transfers. */
 class StockMovementResource extends Resource
@@ -46,9 +47,13 @@ class StockMovementResource extends Resource
     {
         $types = [];
         foreach (MovementType::manual() as $type) {
-            $types[$type->value] = $type->getLabel();
+            if (Gate::allows('enter', [StockMovement::class, $type])) {
+                $types[$type->value] = $type->getLabel();
+            }
         }
-        $types[self::TRANSFER] = __('fields.transfer');
+        if (Gate::allows('enter', [StockMovement::class, null])) {
+            $types[self::TRANSFER] = __('fields.transfer');
+        }
 
         return $types;
     }
@@ -59,7 +64,8 @@ class StockMovementResource extends Resource
         $item = fn (Get $get) => $get('item_id') ? InventoryItem::query()->find($get('item_id')) : null;
 
         return $schema->columns(2)->components([
-            Select::make('type')->label(__('fields.movement_type'))->options(static::entryTypes())->required()->live()->default(MovementType::Purchase->value),
+            Select::make('type')->label(__('fields.movement_type'))->options(fn () => static::entryTypes())->in(fn () => array_keys(static::entryTypes()))->required()->live()
+                ->default(fn () => array_key_first(static::entryTypes())),
             DateTimePicker::make('occurred_at')->label(__('fields.occurred_at'))->required()->default(now())->maxDate(now()->addDay()),
             Select::make('item_id')->label(__('resources.inventory_item.singular'))->options(fn () => InventorySchema::items())->required()->searchable()->live()
                 ->afterStateUpdated(fn ($set, $state) => $set('unit', InventoryItem::query()->find($state)?->default_unit)),
@@ -97,7 +103,8 @@ class StockMovementResource extends Resource
                 TextColumn::make('quantity_base')->label(__('fields.quantity'))
                     ->formatStateUsing(fn ($state, StockMovement $record) => InventorySchema::quantity($state, $record->item->baseUnit())),
                 TextColumn::make('total_cost')->label(__('fields.total_cost'))->formatStateUsing(fn ($state, StockMovement $record) => InventorySchema::money($state, $record->currency)),
-                TextColumn::make('total_price')->label(__('fields.total_price'))->formatStateUsing(fn ($state, StockMovement $record) => InventorySchema::money($state, $record->currency))->toggleable(),
+                TextColumn::make('total_price')->label(__('fields.total_price'))->formatStateUsing(fn ($state, StockMovement $record) => InventorySchema::money($state, $record->currency))->toggleable()
+                    ->visible(fn () => Gate::allows('viewPrices', StockMovement::class)),
                 TextColumn::make('balance_after')->label(__('fields.balance_after'))
                     ->formatStateUsing(fn ($state, StockMovement $record) => InventorySchema::quantity($state, $record->item->baseUnit()))->toggleable(),
                 TextColumn::make('reference')->label(__('fields.reference'))->searchable()->toggleable(),
