@@ -38,7 +38,7 @@ export default function SampleMap({ config, area, points, label, onAdd }: Props)
     useEffect(() => {
         if (!container.current) return;
         const { config, area, points } = start.current;
-        const basemap = config.basemaps[config.default_basemap];
+        const basemap = config.basemap;
         const map = new maplibregl.Map({
             container: container.current,
             style: {

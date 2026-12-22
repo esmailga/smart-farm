@@ -69,7 +69,7 @@ class MapPagesTest extends TestCase
             ->where('landUnits.0.plants', 1)
             ->where('options.plant_statuses.1.label', trans('enums.plant_status.under_treatment', [], $locale))
             ->where('options.grid_patterns.1.label', trans('web.grid.patterns.triangular', [], $locale))
-            ->where('map.basemaps.satellite.tiles', config('map.basemaps.satellite.tiles'))
+            ->where('map.basemap.tiles', config('map.basemap.tiles'))
             ->where('plantUsage.limit', null)
             ->where('plantUsage.used', 1)
             ->where('translations.map.tools.draw_area', trans('web.map.tools.draw_area', [], $locale)));

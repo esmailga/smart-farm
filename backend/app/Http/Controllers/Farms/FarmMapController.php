@@ -67,8 +67,7 @@ class FarmMapController extends Controller
                     ->map(fn (Equipment $e) => ['id' => $e->id, 'name' => $e->name])->values()->all(),
             ],
             'map' => [
-                'basemaps' => config('map.basemaps'),
-                'default_basemap' => config('map.default_basemap'),
+                'basemap' => config('map.basemap'),
                 'default_center' => config('map.default_center'),
                 'default_zoom' => config('map.default_zoom'),
             ],
