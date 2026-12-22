@@ -157,7 +157,7 @@ Three levels so it scales (a tree can have thousands of fruits):
 ### 6.8 Nutrition: fertilizers and their effects
 - `fertilization_plans` per land unit/season/growth stage → `fertilization_plan_items`.
 - `applications` (actual executions: product, quantity, method, plants covered, weather snapshot).
-- `lab_tests` (soil, irrigation water or leaf) with `lab_test_results`; `measurement_ranges` hold what the platform counts as low and high.
+- `lab_tests` (soil, irrigation water or leaf) with `lab_test_results`; `measurement_ranges` hold what the platform counts as low and high, and `test_intervals` how many months a test stays current.
 - **Effect analysis**: reports correlating applications with later measurements, fruit counts, yields and health cases (per plant, row, block, variety). Starts as SQL/report views; ML later.
 
 ### 6.9 Operations

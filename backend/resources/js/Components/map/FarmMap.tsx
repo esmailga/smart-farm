@@ -138,7 +138,7 @@ export default function FarmMap(props: Props) {
                 type: 'fill',
                 source: 'units',
                 filter: ['==', ['geometry-type'], 'Polygon'],
-                paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['boolean', ['feature-state', 'highlight'], false], 0.4, 0.18] },
+                paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['boolean', ['feature-state', 'highlight'], false], ['+', 0.22, ['coalesce', ['get', 'fill_opacity'], 0.18]], ['coalesce', ['get', 'fill_opacity'], 0.18]] },
             });
             map.addLayer({
                 id: 'units-line',
@@ -425,7 +425,7 @@ export default function FarmMap(props: Props) {
             .map((feature) => {
                 const element = document.createElement('div');
                 element.className = 'pointer-events-none rounded bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white';
-                element.textContent = feature.properties.name;
+                element.textContent = feature.properties.map_label ?? feature.properties.name;
                 element.classList.toggle('hidden', map.getZoom() < LABEL_MIN_ZOOM);
                 return new maplibregl.Marker({ element }).setLngLat(feature.properties.label_point as [number, number]).addTo(map);
             });

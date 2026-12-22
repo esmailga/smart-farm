@@ -257,4 +257,6 @@ return [
     'amounts_changed_meanwhile' => 'Some amounts were changed or decided by someone else meanwhile. Check them again.',
     'amount_reasons_disagree' => 'The fertilizer adds both, so no amount is suggested. Consider another product.',
     'amount_from_test' => 'Your amount was accepted from a test: :place, :date.',
+    'test_interval_exists' => 'There is already a repeat time for this kind of test and crop.',
+    'test_intervals_intro' => 'A place shows as overdue in every client\'s tests list when its last test is older than this. A kind of test without a number of months is never overdue, and a place never tested is not listed.',
 ];

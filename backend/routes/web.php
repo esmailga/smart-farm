@@ -115,6 +115,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/cases', [HealthCaseController::class, 'store'])->name('cases.store');
             Route::get('/cases/{case}', [HealthCaseController::class, 'show'])->name('cases.show')->withoutScopedBindings();
             Route::get('/case-photos/{photo}', [HealthCaseController::class, 'photo'])->name('case-photos.show')->withoutScopedBindings();
+            Route::get('/map/tests', [SampleController::class, 'map'])->name('map.tests')->middleware(RequireFarmPermission::for(Permission::MapView));
             Route::get('/samples/{test}', [SampleController::class, 'show'])->name('samples.show')->whereUuid('test')->withoutScopedBindings();
             Route::post('/samples/{test}', [SampleController::class, 'store'])->name('samples.store')->whereUuid('test')->withoutScopedBindings();
             Route::get('/prescriptions/{prescription}/pdf', [TreatmentController::class, 'pdf'])->name('prescriptions.pdf')->withoutScopedBindings();

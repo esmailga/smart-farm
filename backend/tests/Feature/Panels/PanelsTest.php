@@ -6,6 +6,7 @@ use App\Domains\Access\Enums\Role;
 use App\Domains\Analysis\Enums\AnalysisKind;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Models\MeasurementRange;
+use App\Domains\Analysis\Models\TestInterval;
 use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Analysis\Services\SampleRequests;
 use App\Domains\Billing\Models\Package;
@@ -79,6 +80,8 @@ class PanelsTest extends TestCase
 
         $range = MeasurementRange::query()->create(['kind' => 'soil', 'measurement' => 'phosphorus', 'method' => 'olsen', 'low_below' => 10, 'high_above' => 25]);
 
+        $interval = TestInterval::query()->create(['kind' => 'soil', 'months' => 12]);
+
         $urls = [
             '/admin',
             '/admin/organizations', '/admin/organizations/create', "/admin/organizations/{$organization->id}/edit",
@@ -97,6 +100,7 @@ class PanelsTest extends TestCase
             '/admin/irrigation-blueprints', '/admin/irrigation-blueprints/create', "/admin/irrigation-blueprints/{$blueprints['irrigation_plan']->id}/edit",
             '/admin/client-plans', "/admin/client-plans/{$clientPlan->id}", "/admin/client-plans/{$clientCrop->id}",
             '/admin/measurement-ranges', '/admin/measurement-ranges/create', "/admin/measurement-ranges/{$range->id}/edit",
+            '/admin/test-intervals', '/admin/test-intervals/create', "/admin/test-intervals/{$interval->id}/edit",
             '/admin/symptoms', '/admin/symptoms/create', '/admin/symptoms/'.Symptom::query()->where('code', 'leaf_curl')->value('id').'/edit',
             '/admin/health-conditions', '/admin/health-conditions/create',
             '/admin/health-conditions/'.HealthCondition::query()->where('code', 'powdery_mildew')->value('id').'/edit',

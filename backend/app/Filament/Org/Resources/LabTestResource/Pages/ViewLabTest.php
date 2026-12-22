@@ -7,6 +7,7 @@ use App\Domains\Analysis\Services\LabTests;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\LabTestResource;
 use App\Filament\Org\Resources\LabTestResource\SuggestedAmounts;
+use App\Filament\Org\Widgets\TestHistoryChart;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -27,6 +28,16 @@ class ViewLabTest extends ViewRecord
 
         // The marks around the place keep an Arabic name from reordering the date in English, and the reverse.
         return $test->kind->getLabel()." · \u{2068}".$test->place()."\u{2069} · ".($test->sampled_on?->translatedFormat('j F Y') ?? __('enums.lab_test_state.requested'));
+    }
+
+    protected function getFooterWidgets(): array
+    {
+        return TestHistoryChart::hasHistory($this->getRecord()) ? [TestHistoryChart::class] : [];
+    }
+
+    public function getFooterWidgetsColumns(): int|array
+    {
+        return 1;
     }
 
     protected function getHeaderActions(): array

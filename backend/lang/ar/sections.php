@@ -28,4 +28,6 @@ return [
     'suggested_amounts' => 'كميات السماد المقترحة',
     'fertilizer_change' => 'التغيير في كمية السماد',
     'suggestions_waiting' => 'تحليل يقترح كميات جديدة لهذه الخطة',
+    'test_history' => 'التغير عبر الزمن',
+    'overdue_tests' => 'تحاليل متأخرة',
 ];
