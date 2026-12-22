@@ -8,6 +8,7 @@ use App\Domains\Inventory\Models\StockMovement;
 use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\InventoryBalanceResource\Pages;
+use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -34,6 +35,14 @@ class InventoryBalanceResource extends Resource
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('viewAny', StockMovement::class) ?? false;
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+
+        return PanelFarms::requiredFeature() === null ? $query
+            : $query->whereHas('warehouse', fn (Builder $q) => PanelFarms::limit($q));
     }
 
     public static function canCreate(): bool

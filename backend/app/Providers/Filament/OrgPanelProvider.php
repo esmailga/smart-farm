@@ -90,6 +90,11 @@ class OrgPanelProvider extends PanelProvider
                     ->icon(Heroicon::OutlinedHeart)
                     ->visible(fn () => auth()->user()?->doctorOrganizations()->isNotEmpty() ?? false)
                     ->url(fn () => url('/doctor')),
+                'engineer' => Action::make('engineer')
+                    ->label(fn () => __('app.engineer_panel'))
+                    ->icon(Heroicon::OutlinedWrenchScrewdriver)
+                    ->visible(fn () => auth()->user()?->engineerOrganizations()->isNotEmpty() ?? false)
+                    ->url(fn () => url('/engineer')),
             ])
             ->middleware([
                 DisableBladeIconComponents::class,

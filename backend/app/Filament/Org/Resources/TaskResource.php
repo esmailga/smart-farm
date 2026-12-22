@@ -11,6 +11,7 @@ use App\Domains\Tasks\Services\TaskBoard;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\TaskResource\Pages;
 use App\Models\User;
+use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -184,7 +185,7 @@ class TaskResource extends Resource
         $user = auth()->user();
 
         return $user instanceof User ? Farm::query()->orderBy('name')->get()
-            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('manageFarm', [Task::class, $farm]))
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('manageFarm', [Task::class, $farm]) && PanelFarms::includes($farm))
             ->mapWithKeys(fn (Farm $farm) => [$farm->id => $farm->name])->all() : [];
     }
 

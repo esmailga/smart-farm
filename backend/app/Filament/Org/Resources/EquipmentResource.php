@@ -14,6 +14,7 @@ use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\EquipmentResource\Pages;
 use App\Filament\Org\Resources\EquipmentResource\RelationManagers;
+use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -56,6 +57,11 @@ class EquipmentResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
 
     protected static ?int $navigationSort = 1;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return PanelFarms::limit(parent::getEloquentQuery(), 'equipment.farm_id');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -151,7 +157,8 @@ class EquipmentResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('equipment_type_id')->label(__('fields.equipment_type'))->options(fn () => static::typeOptions()),
-                SelectFilter::make('farm_id')->label(__('fields.farm'))->relationship('farm', 'name'),
+                SelectFilter::make('farm_id')->label(__('fields.farm'))
+                    ->relationship('farm', 'name', fn (Builder $query) => PanelFarms::limit($query, 'farms.id')),
                 SelectFilter::make('status')->label(__('fields.status'))->options(EquipmentStatus::class),
                 Filter::make('service_due')->label(__('fields.service_due_filter'))
                     ->query(fn (Builder $query) => $query->where('tracks_hours', true)->whereNotNull('service_interval_hours')

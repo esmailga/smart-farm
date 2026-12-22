@@ -115,6 +115,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             'admin' => $this->is_platform_admin,
             'org' => true, // tenant access is checked per organization in canAccessTenant()
             'doctor' => $this->doctorOrganizations()->isNotEmpty(),
+            'engineer' => $this->engineerOrganizations()->isNotEmpty(),
             default => false,
         };
     }
@@ -122,7 +123,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     /** @return Collection<int, Organization> */
     public function getTenants(Panel $panel): Collection
     {
-        return $panel->getId() === 'doctor' ? $this->doctorOrganizations() : $this->usableOrganizations()->get();
+        return $this->roleOrganizations($panel) ?? $this->usableOrganizations()->get();
     }
 
     public function canAccessTenant(Model $tenant): bool
@@ -130,8 +131,9 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
         if (! $tenant instanceof Organization) {
             return false;
         }
-        if (filament()->getCurrentPanel()?->getId() === 'doctor') {
-            return $this->doctorOrganizations()->contains('id', $tenant->getKey());
+        $organizations = $this->roleOrganizations(filament()->getCurrentPanel());
+        if ($organizations !== null) {
+            return $organizations->contains('id', $tenant->getKey());
         }
 
         return $this->usableOrganizations()->whereKey($tenant->getKey())->exists();
@@ -145,27 +147,56 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
      */
     public function doctorOrganizations(): Collection
     {
-        return $this->usableOrganizations()->get()->filter(function (Organization $organization): bool {
+        return $this->organizationsWorkingAs(Role::AgriDoctor, FeatureCode::AgriDoctor);
+    }
+
+    /**
+     * The same for an agricultural engineer and the Agricultural Engineer add-on.
+     *
+     * @return Collection<int, Organization>
+     */
+    public function engineerOrganizations(): Collection
+    {
+        return $this->organizationsWorkingAs(Role::AgriEngineer, FeatureCode::AgriEngineer);
+    }
+
+    /** @return Collection<int, Organization> */
+    private function organizationsWorkingAs(Role $role, FeatureCode $addOn): Collection
+    {
+        return $this->usableOrganizations()->get()->filter(function (Organization $organization) use ($role, $addOn): bool {
             $access = app(AccessManager::class);
-            if (! $access->inOrganization($organization, fn () => $this->hasRole(Role::AgriDoctor->value), $this)) {
+            if (! $access->inOrganization($organization, fn () => $this->hasRole($role->value), $this)) {
                 return false;
             }
             $entitlements = app(Entitlements::class);
 
-            // Doctors work on the farms they are given (not via canAccessFarm, which asks this panel's tenants).
+            // They work on the farms they are given (not via canAccessFarm, which asks this panel's tenants).
             $farmIds = $this->farms()->pluck('farms.id');
 
             return Farm::query()->withoutGlobalScopes()->where('organization_id', $organization->id)->whereNull('deleted_at')
                 ->whereIn('id', $farmIds)->get()
-                ->contains(fn (Farm $farm) => $entitlements->enabled($farm, FeatureCode::AgriDoctor));
+                ->contains(fn (Farm $farm) => $entitlements->enabled($farm, $addOn));
         })->values();
+    }
+
+    /**
+     * The organizations listed in a panel made for one role; null for every other panel.
+     *
+     * @return Collection<int, Organization>|null
+     */
+    private function roleOrganizations(?Panel $panel): ?Collection
+    {
+        return match ($panel?->getId()) {
+            'doctor' => $this->doctorOrganizations(),
+            'engineer' => $this->engineerOrganizations(),
+            default => null,
+        };
     }
 
     public function getDefaultTenant(Panel $panel): ?Model
     {
-        if ($panel->getId() === 'doctor') {
-            $organizations = $this->doctorOrganizations();
-
+        $organizations = $this->roleOrganizations($panel);
+        if ($organizations !== null) {
             return $organizations->firstWhere('id', $this->current_organization_id) ?? $organizations->first();
         }
 

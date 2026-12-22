@@ -82,6 +82,7 @@ A modular monolith: one Laravel app split into domain modules (`app/Domains/<Dom
 | Organisation owner | Organisation | **Org panel**: farms, users, billing, packages. |
 | Farm manager | One or more farms | **Web app** (map, plants, tasks, reports) + Org panel. |
 | Agricultural doctor | Belongs to one home organisation, and can be invited as a **consultant** to other organisations | **Doctor panel/workspace**: cases, diagnoses, prescriptions, follow-ups, with an organisation switcher. |
+| Agricultural engineer | Assigned farms with the Agricultural Engineer add-on, in one or more organisations | **Engineer panel/workspace**: tasks, fertilization and irrigation plans, crop calendars, stock, equipment, and plant health to follow, with an organisation switcher. |
 | Supervisor / foreman | Farm or sections | Web app (on a phone in the field), and the mobile app from Phase 8: assign and review tasks. |
 | Worker | Assigned sections/tasks | Web app on a phone (online) until Phase 8, then the **mobile app** (offline). |
 | Viewer / auditor | Read-only | Web app. |

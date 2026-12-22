@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
  *   admin@example.test / password  -> platform administrator
  *   owner@example.test / password  -> owner of the "demo-farm" organization
  *   doctor@example.test / password -> agricultural doctor of the demo farm
+ *   engineer@example.test / password -> agricultural engineer of the demo farm
  * plus a demo field with two blocks and an orchard grid on the farm map.
  */
 class DemoSeeder extends Seeder
@@ -62,9 +63,17 @@ class DemoSeeder extends Seeder
         $doctor->forceFill(['current_organization_id' => $organization->id])->save();
         $access->assignRole($doctor, $organization, Role::AgriDoctor);
         $farm->users()->syncWithoutDetaching([$doctor->id => ['id' => (string) Str::uuid7()]]);
+
+        $engineer = User::query()->firstOrCreate(['email' => 'engineer@example.test'], [
+            'name' => 'م. المهندس الزراعي', 'password' => 'password', 'locale' => 'ar',
+        ]);
+        $engineer->organizations()->syncWithoutDetaching([$organization->id => ['membership_type' => 'member', 'status' => 'active']]);
+        $engineer->forceFill(['current_organization_id' => $organization->id])->save();
+        $access->assignRole($engineer, $organization, Role::AgriEngineer);
+        $farm->users()->syncWithoutDetaching([$engineer->id => ['id' => (string) Str::uuid7()]]);
     }
 
-    /** Basic package with the Agricultural doctor and Fruit tracking add-ons, so every module can be tried. */
+    /** Basic package with the Agricultural doctor, Agricultural engineer and Fruit tracking add-ons, so every module can be tried. */
     private function subscribe(Farm $farm): void
     {
         if (Subscription::query()->withoutGlobalScopes()->where('farm_id', $farm->id)->exists()) {
@@ -78,7 +87,7 @@ class DemoSeeder extends Seeder
             'starts_at' => now()->startOfDay(),
             'ends_at' => now()->addYear(),
         ]);
-        foreach (['agri_doctor', 'fruit_tracking'] as $addon) {
+        foreach (['agri_doctor', 'agri_engineer', 'fruit_tracking'] as $addon) {
             $subscription->addons()->attach(Addon::query()->where('code', $addon)->value('id'), ['id' => (string) Str::uuid7()]);
         }
     }
