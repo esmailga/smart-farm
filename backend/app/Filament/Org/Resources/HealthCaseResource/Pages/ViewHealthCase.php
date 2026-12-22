@@ -11,6 +11,7 @@ use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Services\HealthCases;
 use App\Domains\Health\Services\KnowledgeBase;
 use App\Filament\Org\Resources\HealthCaseResource;
+use App\Filament\Org\Resources\LabTestResource\RequestTestAction;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -86,6 +87,8 @@ class ViewHealthCase extends ViewRecord
                     Notification::make()->success()->title(__('messages.diagnosis_saved'))->send();
                     $this->refreshPage();
                 }),
+
+            RequestTestAction::make($this->getRecord())->after(fn () => $this->refreshPage()),
 
             Action::make('assign')
                 ->label(__('actions.assign_doctor'))

@@ -2,6 +2,10 @@
 
 namespace App\Domains\Health\Services;
 
+use App\Domains\Analysis\Enums\AnalysisKind;
+use App\Domains\Analysis\Enums\Level;
+use App\Domains\Analysis\Models\LabTest;
+use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
@@ -28,11 +32,12 @@ use App\Domains\Tasks\Models\Task;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * What happened around a health case, grouped by category, so the doctor (staff or
  * consultant) sees the field's history without opening each tree: fertilizer, irrigation,
- * earlier treatments, tasks, growth stages, stems (crops that grow in mats), harvests and
+ * soil, water and leaf tests, earlier treatments, tasks, growth stages, stems (crops that grow in mats), harvests and
  * worker notes.
  *
  * The scope is the case's trees and its area. A record counts when it names one of the
@@ -40,7 +45,7 @@ use Illuminate\Support\Facades\DB;
  */
 class FieldHistory
 {
-    public const CATEGORIES = ['fertilizer', 'irrigation', 'treatments', 'tasks', 'stages', 'stems', 'harvests', 'notes'];
+    public const CATEGORIES = ['fertilizer', 'irrigation', 'tests', 'treatments', 'tasks', 'stages', 'stems', 'harvests', 'notes'];
 
     /** Entries kept per category; the count still says how many there are. */
     public const LIMIT = 50;
@@ -48,7 +53,7 @@ class FieldHistory
     public const MONTHS = 12;
 
     public function __construct(private readonly KnowledgeBase $knowledge, private readonly IrrigationSchedule $schedule,
-        private readonly PlantStems $stems) {}
+        private readonly PlantStems $stems, private readonly LabTests $labTests) {}
 
     /**
      * @return array<string, array{count: int, entries: list<array<string, mixed>>}>
@@ -81,16 +86,20 @@ class FieldHistory
     }
 
     /**
-     * The categories to show for a case: stems only for crops that grow in mats.
+     * The categories to show for a case: stems only for crops that grow in mats, and tests
+     * only for people who may see them.
      *
      * @param  array<string, array{count: int, entries: list<array<string, mixed>>}>  $history
      * @return list<string>
      */
     public function categoriesFor(HealthCase $case, array $history): array
     {
-        return array_values(array_filter(self::CATEGORIES, fn (string $category) => $category !== 'stems'
-            || $history['stems']['count'] > 0
-            || ($case->crop_id !== null && $this->stems->maxStemsOf($case->organization_id, $case->crop_id) !== null)));
+        return array_values(array_filter(self::CATEGORIES, fn (string $category) => match ($category) {
+            'tests' => Gate::allows('viewFarm', [LabTest::class, Farm::query()->withoutGlobalScopes()->findOrFail($case->farm_id)]),
+            'stems' => $history['stems']['count'] > 0
+                || ($case->crop_id !== null && $this->stems->maxStemsOf($case->organization_id, $case->crop_id) !== null),
+            default => true,
+        }));
     }
 
     /** @param list<string> $categories */
@@ -322,6 +331,49 @@ class FieldHistory
         }
 
         return $entries;
+    }
+
+    /**
+     * Soil and leaf tests of the area (or above or inside it) or the whole farm, water tests of
+     * the sources that serve it or an unnamed source, and tests asked for from the case. The
+     * numbers outside the platform's ranges come first.
+     */
+    private function tests(array $s): Collection
+    {
+        return LabTest::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('farm_id', $s['farm']->id)
+            ->when($s['since'], fn ($q, $since) => $q->where(fn ($q) => $q->whereNull('sampled_on')->orWhereDate('sampled_on', '>=', $since)))
+            ->where(function ($q) use ($s) {
+                $q->where(fn ($q) => $q->where('kind', '!=', AnalysisKind::Water)
+                    ->where(fn ($q) => $q->whereNull('land_unit_id')->when($s['units'] !== [], fn ($q) => $q->orWhereIn('land_unit_id', $s['units'])))
+                    ->where(fn ($q) => $q->where('kind', AnalysisKind::Soil)->when($s['cropIds'] !== [], fn ($q) => $q->orWhereIn('crop_id', $s['cropIds']))))
+                    ->orWhere(fn ($q) => $q->where('kind', AnalysisKind::Water)->where(fn ($q) => $q->whereNull('irrigation_asset_id')
+                        ->when($s['units'] !== [], fn ($q) => $q->orWhereHas('source.landUnits', fn ($q) => $q->withoutGlobalScopes()->whereIn('land_units.id', $s['units'])))))
+                    ->when($s['case'], fn ($q, $case) => $q->orWhere('health_case_id', $case->id));
+            })
+            ->with(['results', 'landUnit', 'source', 'sampler', 'requester'])->get()
+            // A test still to be sampled matters here only when it was asked for from this case.
+            ->filter(fn (LabTest $t) => $t->sampled_on !== null || ($s['case'] && $t->health_case_id === $s['case']->id))
+            ->map(function (LabTest $t) {
+                $readings = collect($this->labTests->readings($t));
+                $outside = fn (array $r) => $r['level'] !== null && $r['level'] !== Level::Suitable;
+
+                return [
+                    'key' => $t->id,
+                    'date' => ($t->sampled_on ?? $t->requested_at ?? $t->created_at)->toDateString(),
+                    'at' => $t->created_at?->toIso8601String(),
+                    'title' => __('history.test_of', ['kind' => $t->kind->getLabel()]),
+                    'details' => [
+                        __('enums.lab_test_state.'.$t->state()),
+                        ...$readings->sortByDesc($outside)->map(fn (array $r) => trim(implode(' ', array_filter([
+                            $r['measurement']->getLabel().':', (string) $r['value'], $r['unit'], $r['level'] ? '('.$r['level']->getLabel().')' : null,
+                        ]))))->values()->all(),
+                    ],
+                    'area' => $t->place(),
+                    'by' => $t->sampler?->name ?? $t->requester?->name,
+                    'body' => $t->advice,
+                    'warning' => $readings->contains($outside),
+                ];
+            })->values();
     }
 
     /** Earlier health cases on the same trees or area, with their diagnosis and the treatments given. */

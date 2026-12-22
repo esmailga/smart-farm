@@ -6,6 +6,7 @@ use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 
@@ -35,6 +36,20 @@ class LabTestPolicy
     public function create(User $user): bool
     {
         return $this->viewAny($user) && ($this->can($user, Permission::LabTestsCollect) || $this->can($user, Permission::LabTestsManage));
+    }
+
+    /** Take the sample of a test that was asked for: people given its task, and those who see the farm's tests. */
+    public function collect(User $user, LabTest $test): bool
+    {
+        return $test->sampled_on === null && $this->viewSample($user, $test)
+            && ($this->onFarm($user, $test, Permission::LabTestsCollect) || $this->onFarm($user, $test, Permission::LabTestsManage));
+    }
+
+    /** Open the sampling page. A worker sees only the samples they were given, never the results. */
+    public function viewSample(User $user, LabTest $test): bool
+    {
+        return $this->view($user, $test) || ($this->onFarm($user, $test, Permission::LabTestsCollect)
+            && Task::query()->where('lab_test_id', $test->id)->whereHas('assignees', fn ($q) => $q->where('user_id', $user->id))->exists());
     }
 
     /** Change the sample, enter or correct results, add files. */

@@ -69,10 +69,10 @@ class TaskResource extends Resource
                 }),
             Select::make('land_unit_id')->label(__('fields.section'))->placeholder(__('fields.whole_farm'))
                 ->options(fn (Get $get) => FertilizationPlanResource::sections($get('farm_id'))),
-            // Treatment and follow-up tasks come from signed prescriptions only.
-            Select::make('kind')->label(__('fields.task_kind'))->default(TaskKind::General)->required()->disabled(fn (?Task $record) => $record !== null && in_array($record->kind, [TaskKind::Treatment, TaskKind::FollowUp], true))
+            // Treatment and follow-up tasks come from signed prescriptions, sampling tasks from requested tests.
+            Select::make('kind')->label(__('fields.task_kind'))->default(TaskKind::General)->required()->disabled(fn (?Task $record) => $record !== null && $record->kind->isManaged())
                 ->options(fn (?Task $record) => collect(TaskKind::cases())
-                    ->filter(fn (TaskKind $k) => ! in_array($k, [TaskKind::Treatment, TaskKind::FollowUp], true) || $record?->kind === $k)
+                    ->filter(fn (TaskKind $k) => ! $k->isManaged() || $record?->kind === $k)
                     ->mapWithKeys(fn (TaskKind $k) => [$k->value => $k->getLabel()])->all()),
             DatePicker::make('due_on')->label(__('fields.due_on'))->native(false),
             TextInput::make('repeat_every_days')->label(__('fields.repeat_every_days'))->helperText(__('fields.repeat_every_days_help'))

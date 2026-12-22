@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property TaskSource $source
  * @property string|null $fertilization_plan_line_id
  * @property string|null $equipment_id
+ * @property string|null $lab_test_id
  * @property string|null $source_key
  * @property Carbon|null $completed_at
  * @property string|null $created_by
@@ -46,7 +47,7 @@ class Task extends Model
 
     protected $fillable = [
         'organization_id', 'farm_id', 'land_unit_id', 'kind', 'title', 'description', 'due_on', 'repeat_every_days', 'status', 'source',
-        'fertilization_plan_line_id', 'equipment_id', 'health_case_id', 'source_key', 'completed_at', 'created_by',
+        'fertilization_plan_line_id', 'equipment_id', 'health_case_id', 'lab_test_id', 'source_key', 'completed_at', 'created_by',
     ];
 
     protected $attributes = ['kind' => 'general', 'status' => 'open', 'source' => 'manual'];

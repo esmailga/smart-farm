@@ -296,7 +296,7 @@ export interface MapTask {
     id: string;
     title: string;
     description: string | null;
-    kind: 'general' | 'fertilizer' | 'maintenance' | 'treatment' | 'follow_up' | 'irrigation';
+    kind: 'general' | 'fertilizer' | 'maintenance' | 'treatment' | 'follow_up' | 'irrigation' | 'sampling';
     kind_label: string;
     status: 'open' | 'done' | 'cancelled';
     due_on: string | null;

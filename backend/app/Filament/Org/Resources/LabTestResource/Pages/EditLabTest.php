@@ -38,7 +38,7 @@ class EditLabTest extends EditRecord
         /** @var LabTest $record */
 
         return $this->saveOrFail(function () use ($record, $data): LabTest {
-            return app(LabTests::class)->update($record, $data, $data['results'][$record->kind->value] ?? null);
+            return app(LabTests::class)->update($record, $data, $data['results'][$record->kind->value] ?? null, auth()->user());
         });
     }
 

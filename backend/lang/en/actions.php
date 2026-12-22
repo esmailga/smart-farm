@@ -57,4 +57,8 @@ return [
     'write_advice' => 'Review and write advice',
     'change_advice' => 'Change the advice',
     'enter_results' => 'Enter or change results',
+    'request_test' => 'Request a test',
+    'record_sample' => 'Record the sample',
+    'sampling_points' => 'See sampling spots',
+    'cancel_request' => 'Cancel the request',
 ];

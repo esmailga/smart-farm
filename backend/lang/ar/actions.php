@@ -57,4 +57,8 @@ return [
     'write_advice' => 'مراجعة وكتابة التوصية',
     'change_advice' => 'تعديل التوصية',
     'enter_results' => 'إدخال النتائج أو تعديلها',
+    'request_test' => 'طلب تحليل',
+    'record_sample' => 'تسجيل العينة',
+    'sampling_points' => 'عرض مواضع العينة',
+    'cancel_request' => 'إلغاء الطلب',
 ];

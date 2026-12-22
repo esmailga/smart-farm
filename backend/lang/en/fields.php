@@ -449,4 +449,11 @@ return [
     'no_advice' => 'No advice written yet',
     'reviewed_by_on' => ':name on :date',
     'reviewed_by' => 'Reviewed by',
+    'latest_test' => 'Latest test here',
+    'no_test_yet' => 'No test of this kind recorded here yet.',
+    'request_note' => 'What to find out',
+    'sample_takers' => 'Who takes the sample',
+    'sample_takers_help' => 'Leave empty and the people who assign tasks on the farm are told to choose someone.',
+    'requested_by' => 'Requested by',
+    'not_sampled_yet' => 'Not taken yet',
 ];

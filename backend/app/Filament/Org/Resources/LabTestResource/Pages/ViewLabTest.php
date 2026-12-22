@@ -7,6 +7,7 @@ use App\Domains\Analysis\Services\LabTests;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\LabTestResource;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -24,7 +25,7 @@ class ViewLabTest extends ViewRecord
         $test = $this->getRecord();
 
         // The marks around the place keep an Arabic name from reordering the date in English, and the reverse.
-        return $test->kind->getLabel()." · \u{2068}".$test->place()."\u{2069} · ".$test->sampled_on->translatedFormat('j F Y');
+        return $test->kind->getLabel()." · \u{2068}".$test->place()."\u{2069} · ".($test->sampled_on?->translatedFormat('j F Y') ?? __('enums.lab_test_state.requested'));
     }
 
     protected function getHeaderActions(): array
@@ -41,7 +42,12 @@ class ViewLabTest extends ViewRecord
                     Notification::make()->success()->title(__('messages.saved'))->send();
                     $this->redirect(LabTestResource::getUrl('view', ['record' => $record]));
                 }),
+            Action::make('sampling_page')->label(fn (LabTest $record) => $record->sampled_on === null ? __('actions.record_sample') : __('actions.sampling_points'))
+                ->icon(Heroicon::OutlinedMapPin)->color('gray')
+                ->visible(fn (LabTest $record) => $record->sampled_on === null ? Gate::allows('collect', $record) : filled($record->points))
+                ->url(fn (LabTest $record) => route('farms.samples.show', [$record->farm_id, $record->id])),
             EditAction::make()->label(__('actions.enter_results')),
+            DeleteAction::make()->label(__('actions.cancel_request'))->visible(fn (LabTest $record) => $record->sampled_on === null && Gate::allows('delete', $record)),
         ];
     }
 }

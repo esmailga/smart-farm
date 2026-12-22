@@ -4,6 +4,7 @@ return [
     'title' => 'Field history',
     'description' => 'The last :months months on the case\'s trees and their area, including areas above and inside it.',
     'categories' => [
+        'tests' => 'Soil, water and leaf tests',
         'fertilizer' => 'Fertilizer',
         'irrigation' => 'Irrigation',
         'treatments' => 'Treatments',
@@ -14,6 +15,7 @@ return [
         'notes' => 'Notes',
     ],
     'empty' => [
+        'tests' => 'No soil, water or leaf tests here.',
         'fertilizer' => 'No fertilizer was recorded here.',
         'irrigation' => 'No irrigation was recorded here.',
         'treatments' => 'No earlier cases on these trees or this area.',
@@ -24,6 +26,7 @@ return [
         'notes' => 'No notes on these trees.',
     ],
     'more' => 'Showing the latest :shown of :count.',
+    'test_of' => ':kind test',
     'whole_farm' => 'Whole farm',
     'plan' => 'Plan: :name',
     'on_time' => 'On time',

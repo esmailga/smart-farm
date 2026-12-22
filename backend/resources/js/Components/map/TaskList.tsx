@@ -69,10 +69,10 @@ export default function TaskList({ tasks, busyId, onAdd, onComplete, onDelete, o
                                 <div className="mt-2 flex items-center gap-3">
                                     {task.action_url && task.status === 'open' && (
                                         <a href={task.action_url} className="rounded bg-green-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-green-800">
-                                            {task.kind === 'treatment' ? t('tasks.record_treatment') : t('tasks.open_case')}
+                                            {task.kind === 'treatment' ? t('tasks.record_treatment') : task.kind === 'sampling' ? t('tasks.record_sample') : t('tasks.open_case')}
                                         </a>
                                     )}
-                                    {task.can_complete && task.my_part !== 'done' && task.kind !== 'treatment' && (
+                                    {task.can_complete && task.my_part !== 'done' && task.kind !== 'treatment' && !(task.kind === 'sampling' && task.action_url) && (
                                         <button
                                             type="button"
                                             disabled={busyId === task.id}
