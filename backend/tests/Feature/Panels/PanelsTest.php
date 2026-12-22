@@ -62,7 +62,8 @@ class PanelsTest extends TestCase
         $organization = Organization::factory()->create();
         $farm = $this->farmFor($organization);
         $subscription = $this->subscribe($farm);
-        $activity = Activity::query()->firstOrFail();
+        // The farm's own entry: some seeded entries hold codes like "reports.standard" that look like translation keys.
+        $activity = Activity::query()->where('subject_type', $farm->getMorphClass())->where('subject_id', $farm->id)->oldest('id')->firstOrFail();
         $blueprints = collect(['fertilization_plan' => 'soil', 'irrigation_plan' => 'drip'])->map(function (string $method, string $kind): PlanBlueprint {
             $blueprint = PlanBlueprint::query()->create([
                 'kind' => $kind, 'crop_id' => Crop::query()->where('code', 'mango')->value('id'), 'name' => ['ar' => 'نموذج', 'en' => 'Blueprint'],
