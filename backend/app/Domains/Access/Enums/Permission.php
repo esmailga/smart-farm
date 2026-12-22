@@ -63,6 +63,9 @@ enum Permission: string implements HasLabel
     case SalesViewPrices = 'sales.view_prices';
     case StockAdjust = 'stock.adjust';
 
+    // Asking the platform for a vetted doctor or engineer.
+    case RequestDoctor = 'professionals.request_doctor';
+    case RequestEngineer = 'professionals.request_engineer';
     // Soil, water and leaf tests.
     case LabTestsView = 'lab_tests.view';
     case LabTestsCollect = 'lab_tests.collect';
@@ -117,6 +120,7 @@ enum Permission: string implements HasLabel
             'environment' => [self::WeatherView, self::ImageryView],
             'stock' => [self::InventoryView, self::InventoryManage, self::PurchasesRecord, self::SalesRecord, self::SalesViewPrices, self::StockAdjust, self::CatalogueView, self::CatalogueManage],
             'equipment' => [self::EquipmentView, self::EquipmentManage, self::EquipmentLog],
+            'professionals' => [self::RequestDoctor, self::RequestEngineer],
             'reports' => [self::ReportsView, self::ReportsExport, self::ActivityView, self::MembersView],
         ];
     }

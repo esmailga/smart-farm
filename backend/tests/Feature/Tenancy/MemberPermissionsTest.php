@@ -52,9 +52,9 @@ class MemberPermissionsTest extends TestCase
     }
 
     /** A member of the given role who works on Farm A only. */
-    private function onFarmA(Role $role, array $attributes = []): User
+    private function onFarmA(Role $role, array $attributes = [], array $membership = []): User
     {
-        $user = $this->memberOf($this->organization, $role, $attributes);
+        $user = $this->memberOf($this->organization, $role, $attributes, $membership);
         $this->farmA->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
 
         return $user;
@@ -204,7 +204,8 @@ class MemberPermissionsTest extends TestCase
             $this->assertTrue(app(AccessManager::class)->can($this->owner, $this->organization, Permission::FarmsView));
         }
 
-        $doctor = $this->onFarmA(Role::AgriDoctor);
+        // A staff doctor; the role of one the platform provided is fixed.
+        $doctor = $this->onFarmA(Role::AgriDoctor, [], ['provided' => false]);
         $this->save($doctor, [Permission::PrescriptionsSign->value => ['allowed' => false]]);
         app(Members::class)->update($this->membership($doctor), ['role' => Role::AgriEngineer->value, 'farm_ids' => [$this->farmA->id]]);
         $this->assertSame([], app(Members::class)->permissionChanges($this->membership($doctor)));

@@ -61,4 +61,18 @@ return [
         'assign' => 'Farm: :farm. Nobody is assigned to take the sample yet.',
         'open' => 'Open test',
     ],
+    'professionals' => [
+        'open' => 'Open',
+        'submitted' => ':organization asked for an :type',
+        'replacement_requested' => ':organization asked to replace their :type, :name',
+        'release_requested' => ':organization asked to release their :type, :name',
+        'assigned' => ':name is now your :type on :farms',
+        'assigned_to_you' => 'You were provided to :organization as :type on :farms',
+        'declined' => 'The platform answered your request for an :type',
+        'released' => ':name no longer works for you as :type',
+        'released_you' => 'You no longer work for :organization on :farms',
+        'withdrawn' => 'The platform withdrew :name (:type). They no longer have access to :organization.',
+        'needs_add_on_doctor' => ':member wants to request an agricultural doctor, but no farm has a package or add-on that includes one',
+        'needs_add_on_engineer' => ':member wants to request an agricultural engineer, but no farm has a package or add-on that includes one',
+    ],
 ];

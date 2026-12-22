@@ -57,7 +57,8 @@ class EditMembership extends EditRecord
             }
             $change = $changes[$permission->value] ?? null;
             $state[MembershipResource::permissionKey($permission)] = [
-                'allowed' => $change ? $change->effect === PermissionEffect::Added : $members->roleHas($membership, $permission),
+                'allowed' => $members->platformAllows($membership, $permission)
+                    && ($change ? $change->effect === PermissionEffect::Added : $members->roleHas($membership, $permission)),
                 'scope' => ($change?->scope ?? PermissionScope::AssignedFarms)->value,
             ];
         }

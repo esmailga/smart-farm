@@ -183,6 +183,7 @@ class EngineerPanelTest extends TestCase
         foreach ([[$second, Role::AgriEngineer], [$asViewer, Role::Viewer]] as [$organization, $role]) {
             $this->engineer->organizations()->attach($organization->id, ['id' => (string) Str::uuid7(), 'membership_type' => 'consultant', 'status' => 'active']);
             app(AccessManager::class)->assignRole($this->engineer, $organization, $role);
+            $this->provide($this->engineer, $organization);
             $farm = $this->farmFor($organization);
             $farm->users()->attach($this->engineer->id, ['id' => (string) Str::uuid7()]);
             $this->subscribe($farm, 'basic', ['agri_engineer']);

@@ -7,11 +7,13 @@ use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\BillingCycle;
 use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Models\Package;
+use App\Domains\Billing\Models\Plan;
 use App\Domains\Billing\Services\BillingSettings;
 use App\Domains\Billing\Services\FarmBillingStatus;
 use App\Domains\Billing\Services\SubscriptionBilling;
 use App\Domains\Billing\Services\Trials;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Professionals\Enums\ProfessionalType;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\InvoiceResource;
@@ -31,6 +33,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\Url;
 
 /**
  * The owner's billing page: each farm's package, add-ons, status and end date, with
@@ -45,6 +48,10 @@ class Billing extends Page implements HasTable
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
     protected static ?int $navigationSort = 1;
+
+    /** Set when someone arrived from "Request a doctor/engineer" without the add-on: agri_doctor | agri_engineer. */
+    #[Url]
+    public ?string $need = null;
 
     public static function getNavigationGroup(): ?string
     {
@@ -68,6 +75,44 @@ class Billing extends Page implements HasTable
 
         return $organization instanceof Organization && $user !== null
             && app(AccessManager::class)->can($user, $organization, Permission::BillingManage);
+    }
+
+    /**
+     * Every package and add-on on sale, with whether it includes an agricultural doctor or
+     * engineer. Those matching what the person came for are marked.
+     *
+     * @return list<array{kind: string, name: string, description: string|null, price: string, includes: list<string>, highlight: bool}>
+     */
+    public function getPlans(): array
+    {
+        $need = ProfessionalType::tryFrom((string) $this->need);
+        $plans = [];
+        foreach ([Package::class => 'package', Addon::class => 'addon'] as $model => $kind) {
+            /** @var class-string<Plan> $model */
+            foreach ($model::query()->where('is_active', true)->with('features')->orderBy('sort')->get() as $plan) {
+                $includes = [];
+                foreach (ProfessionalType::cases() as $type) {
+                    if ($plan->features->contains(fn ($f) => $f->code === $type->addOn()->value && $f->pivot->enabled)) {
+                        $includes[] = $type->value;
+                    }
+                }
+                $plans[] = [
+                    'kind' => __('resources.'.$kind.'.singular'),
+                    'name' => $plan->name,
+                    'description' => $plan->description,
+                    'price' => Money::format(SubscriptionBilling::price($plan, BillingCycle::Monthly)).' / '.BillingCycle::Monthly->getLabel(),
+                    'includes' => array_map(fn (string $t) => ProfessionalType::from($t)->getLabel(), $includes),
+                    'highlight' => $need !== null && in_array($need->value, $includes, true),
+                ];
+            }
+        }
+
+        return $plans;
+    }
+
+    public function getNeedLabel(): ?string
+    {
+        return ProfessionalType::tryFrom((string) $this->need)?->getLabel();
     }
 
     public function getPaymentInstructions(): string

@@ -61,4 +61,18 @@ return [
         'assign' => 'المزرعة: :farm. لم يُكلَّف أحد بأخذ العينة بعد.',
         'open' => 'فتح التحليل',
     ],
+    'professionals' => [
+        'open' => 'فتح',
+        'submitted' => ':organization طلبت :type',
+        'replacement_requested' => ':organization طلبت استبدال :type لديها، :name',
+        'release_requested' => ':organization طلبت إنهاء عمل :type لديها، :name',
+        'assigned' => ':name أصبح :type لديكم في :farms',
+        'assigned_to_you' => 'تم تقديمك إلى :organization بصفة :type في :farms',
+        'declined' => 'ردّت المنصة على طلبكم لـ :type',
+        'released' => ':name لم يعد يعمل لديكم بصفة :type',
+        'released_you' => 'لم تعد تعمل لدى :organization في :farms',
+        'withdrawn' => 'سحبت المنصة :name (:type). لم يعد لديه وصول إلى :organization.',
+        'needs_add_on_doctor' => ':member يريد طلب طبيب زراعي، لكن لا توجد مزرعة لديها باقة أو إضافة تشمله',
+        'needs_add_on_engineer' => ':member يريد طلب مهندس زراعي، لكن لا توجد مزرعة لديها باقة أو إضافة تشمله',
+    ],
 ];

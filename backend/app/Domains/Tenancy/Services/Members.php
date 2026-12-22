@@ -11,6 +11,7 @@ use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Professionals\Models\VettedProfessional;
 use App\Domains\Tenancy\Enums\MembershipStatus;
 use App\Domains\Tenancy\Enums\MembershipType;
 use App\Domains\Tenancy\Models\Membership;
@@ -21,8 +22,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Members and consultants of an organization: their role, the farms they work on
- * (owners and farm managers see every farm) and when a consultant's access ends.
+ * Members of an organization: their role, the farms they work on (owners and farm managers
+ * see every farm) and when their access ends. Owners add staff only; outside doctors and
+ * engineers are provided by the platform (see Professionals), with their role fixed and
+ * their permissions capped by the platform's limit.
  */
 class Members
 {
@@ -43,11 +46,14 @@ class Members
      * Adds someone by email. A new account gets a temporary password, returned so the
      * owner can pass it on (it is not stored anywhere readable).
      *
-     * @param  array{email: string, name?: string|null, role: string, membership_type: string, farm_ids?: list<string>, expires_at?: string|null}  $data
+     * @param  array{email: string, name?: string|null, role: string, membership_type?: string, farm_ids?: list<string>, expires_at?: string|null}  $data
      * @return array{membership: Membership, password: string|null}
      */
     public function add(Organization $organization, array $data, User $by): array
     {
+        if (MembershipType::tryFrom($data['membership_type'] ?? MembershipType::Member->value) !== MembershipType::Member) {
+            throw ValidationException::withMessages(['membership_type' => __('messages.consultants_from_platform')]);
+        }
         $email = mb_strtolower(trim($data['email']));
         $user = User::query()->whereRaw('lower(email) = ?', [$email])->first();
         if ($user && $user->organizations()->whereKey($organization->id)->exists()) {
@@ -69,7 +75,7 @@ class Members
             }
             $user->organizations()->attach($organization->id, [
                 'id' => (string) Str::uuid7(),
-                'membership_type' => MembershipType::from($data['membership_type'])->value,
+                'membership_type' => MembershipType::Member->value,
                 'status' => MembershipStatus::Active->value,
                 'invited_by_id' => $by->id,
                 'expires_at' => $data['expires_at'] ?? null,
@@ -97,6 +103,10 @@ class Members
         $role = isset($data['role']) ? Role::from($data['role']) : $current;
         if ($role === Role::OrgOwner) {
             throw ValidationException::withMessages(['role' => __('messages.member_role_not_allowed')]);
+        }
+        $professional = $this->providedAs($membership);
+        if ($professional !== null && $role !== $professional->type->role()) {
+            throw ValidationException::withMessages(['role' => __('messages.provided_role_fixed')]);
         }
         if ($role !== null && $role !== $current) {
             $this->access->inOrganization($organization, fn () => $user->syncRoles([$role->value]), $user);
@@ -136,6 +146,20 @@ class Members
         }
     }
 
+    /** The platform profile this member was provided under; null for staff the owner added. */
+    public function providedAs(Membership $membership): ?VettedProfessional
+    {
+        return $membership->vetted_professional_id ? VettedProfessional::query()->find($membership->vetted_professional_id) : null;
+    }
+
+    /** Whether the platform lets this member hold the permission (always, for staff). */
+    public function platformAllows(Membership $membership, Permission $permission): bool
+    {
+        $professional = $this->providedAs($membership);
+
+        return $professional === null || $professional->allows($permission);
+    }
+
     /**
      * The owner's changes to this member's permissions.
      *
@@ -172,8 +196,9 @@ class Members
         $organization = Organization::query()->findOrFail($membership->organization_id);
         $user = User::query()->findOrFail($membership->user_id);
         $seesEveryFarm = self::seesEveryFarm($this->role($membership));
+        $professional = $this->providedAs($membership);
 
-        DB::transaction(function () use ($membership, $permissions, $by, $organization, $user, $seesEveryFarm): void {
+        DB::transaction(function () use ($membership, $permissions, $by, $organization, $user, $seesEveryFarm, $professional): void {
             $existing = $this->permissionChanges($membership);
             foreach ($permissions as $value => $choice) {
                 $permission = Permission::tryFrom($value);
@@ -181,6 +206,9 @@ class Members
                     continue;
                 }
                 $allowed = (bool) $choice['allowed'];
+                if ($allowed && $professional !== null && ! $professional->allows($permission)) {
+                    throw ValidationException::withMessages(['permissions' => __('messages.permission_beyond_platform_limit', ['permission' => $permission->getLabel()])]);
+                }
                 $chosen = $choice['scope'] ?? null;
                 $scope = $permission->isFarmScoped() && ! $seesEveryFarm
                     ? (($chosen instanceof PermissionScope ? $chosen : PermissionScope::tryFrom((string) $chosen)) ?? PermissionScope::AssignedFarms) : null;
