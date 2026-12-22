@@ -70,7 +70,9 @@ class PaymentSubmissionResource extends Resource
                 TextColumn::make('paid_on')->label(__('fields.paid_on'))->date(),
                 TextColumn::make('receipt')->label(__('fields.receipt'))
                     ->state(fn (PaymentSubmission $record) => $record->receipt_path ? __('billing.view_receipt') : '—')
-                    ->url(fn (PaymentSubmission $record) => $record->receipt_path ? route('billing.payments.receipt', $record) : null, true),
+                    ->url(fn (PaymentSubmission $record) => $record->receipt_path ? route('billing.payments.receipt', $record) : null, true)
+                    ->description(fn (PaymentSubmission $record) => $record->receipt_duplicate ? __('billing.receipt_duplicate') : null)
+                    ->color(fn (PaymentSubmission $record) => $record->receipt_duplicate ? 'danger' : null),
                 TextColumn::make('submittedBy.name')->label(__('fields.submitted_by'))->placeholder('—'),
                 TextColumn::make('status')->label(__('fields.status'))->badge()
                     ->color(fn (PaymentStatus $state) => match ($state) {

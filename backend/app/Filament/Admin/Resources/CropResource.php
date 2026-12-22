@@ -41,6 +41,7 @@ class CropResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components(CatalogueSchema::cropFields(
+            withPicture: true,
             codeRule: fn (?Crop $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
                 $taken = Crop::query()->withoutGlobalScopes()->whereNull('organization_id')->whereNull('deleted_at')
                     ->where('code', $value)->when($record, fn ($q) => $q->whereKeyNot($record->getKey()))->exists();

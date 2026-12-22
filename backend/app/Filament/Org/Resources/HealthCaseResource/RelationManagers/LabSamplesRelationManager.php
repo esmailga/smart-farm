@@ -11,7 +11,6 @@ use App\Filament\Org\Resources\HealthCaseResource;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -81,12 +80,9 @@ class LabSamplesRelationManager extends RelationManager
                     ->schema([
                         DatePicker::make('result_on')->label(__('fields.result_on'))->maxDate(now())->required(),
                         Textarea::make('result')->label(__('fields.result'))->rows(4)->maxLength(5000)->required(),
-                        FileUpload::make('file')->label(__('fields.result_file'))->storeFiles(false)
-                            ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])->maxSize(HealthCases::MAX_PHOTO_KB),
                     ])
                     ->action(function (LabSample $record, array $data): void {
-                        $file = $data['file'] ?? null;
-                        ViewHealthCase::guard(fn () => app(HealthCases::class)->recordLabResult($record, $data, is_array($file) ? (array_values($file)[0] ?? null) : $file));
+                        ViewHealthCase::guard(fn () => app(HealthCases::class)->recordLabResult($record, $data));
                     }),
                 Action::make('download')
                     ->label(__('actions.download'))

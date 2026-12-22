@@ -20,11 +20,12 @@ use App\Domains\Health\Services\HealthReports;
 use App\Filament\Org\Resources\HealthCaseResource;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\CasePresenter;
+use App\Support\Uploads\ImageUploads;
+use App\Support\Uploads\ImageUse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -105,7 +106,7 @@ class HealthCaseController extends Controller
             'crop' => $crop ? ['name' => $crop['name']] : null,
             'symptom_groups' => $this->presenter->symptomGroups($farm->organization_id, $cropId),
             'severities' => collect(CaseSeverity::cases())->map(fn (CaseSeverity $s) => ['value' => $s->value, 'label' => $s->getLabel()])->all(),
-            'limits' => ['photos' => HealthCases::MAX_PHOTOS, 'photo_mb' => intdiv(HealthCases::MAX_PHOTO_KB, 1024)],
+            'limits' => ['photos' => HealthCases::MAX_PHOTOS, 'photo_mb' => intdiv(HealthCases::MAX_SENT_KB, 1024), 'photo_side' => ImageUse::CasePhoto->maxSide()],
             'urls' => ['store' => route('farms.cases.store', $farm), 'back' => $plants->count() === 1
                 ? route('farms.plants.show', ['farm' => $farm, 'plant' => $plants->first()->id])
                 : route('farms.map', $farm)],
@@ -128,7 +129,7 @@ class HealthCaseController extends Controller
             'urgent' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:5000'],
             'photos' => ['nullable', 'array', 'max:'.HealthCases::MAX_PHOTOS],
-            'photos.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:'.HealthCases::MAX_PHOTO_KB],
+            'photos.*' => ImageUploads::rules(HealthCases::MAX_SENT_KB),
         ]);
         if (empty($data['symptom_ids']) && empty($data['photos']) && blank($data['description'] ?? null)) {
             return back()->withErrors(['symptom_ids' => __('messages.case_empty')]);
@@ -157,16 +158,13 @@ class HealthCaseController extends Controller
         ]);
     }
 
-    public function photo(Farm $farm, HealthCasePhoto $photo): StreamedResponse
+    public function photo(Farm $farm, HealthCasePhoto $photo, ImageUploads $images): StreamedResponse
     {
         $case = HealthCase::query()->findOrFail($photo->health_case_id);
         abort_unless($case->farm_id === $farm->id, 404);
         Gate::authorize('view', $case);
 
-        return Storage::disk($photo->disk)->response($photo->path, null, [
-            'Content-Type' => $photo->mime,
-            'Cache-Control' => 'private, max-age=86400',
-        ]);
+        return $images->response($photo->disk, $photo->path);
     }
 
     /**

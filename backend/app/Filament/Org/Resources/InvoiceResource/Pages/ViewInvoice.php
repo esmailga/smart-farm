@@ -10,6 +10,7 @@ use App\Domains\Billing\Services\SubscriptionBilling;
 use App\Filament\Org\Pages\Billing;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\InvoiceResource;
+use App\Support\Uploads\ImageUse;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -56,7 +57,7 @@ class ViewInvoice extends ViewRecord
                     TextInput::make('reference')->label(__('fields.payment_reference'))->maxLength(255)
                         ->helperText(__('billing.reference_help')),
                     DatePicker::make('paid_on')->label(__('fields.paid_on'))->required()->maxDate(now()),
-                    FileUpload::make('receipt')->label(__('fields.receipt'))->image()->maxSize(8192)->storeFiles(false)
+                    ImageUse::Receipt->prepare(FileUpload::make('receipt'))->label(__('fields.receipt'))->maxSize(8192)->storeFiles(false)
                         ->required(fn (Get $get) => $get('method') !== PaymentMethod::Cash->value)
                         ->helperText(__('billing.receipt_help')),
                     Textarea::make('notes')->label(__('fields.notes'))->rows(2),

@@ -309,7 +309,6 @@ return [
     'reported_by' => 'Reported by',
     'reported_symptoms' => 'Reported symptoms',
     'result' => 'Result',
-    'result_file' => 'Lab report file',
     'result_on' => 'Result date',
     'sample_type' => 'Sample',
     'sent_on' => 'Sent on',

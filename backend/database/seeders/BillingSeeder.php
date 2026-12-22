@@ -30,6 +30,7 @@ class BillingSeeder extends Seeder
         'limits.max_crops' => ['Crops', 'المحاصيل'],
         'limits.max_plants' => ['Plants', 'النباتات'],
         'limits.max_users' => ['Users', 'المستخدمون'],
+        'limits.max_photo_storage_mb' => ['Photo storage (MB)', 'مساحة الصور (ميجابايت)'],
         'modules.agri_doctor' => ['Agricultural doctor', 'الطبيب الزراعي'],
         'modules.agri_engineer' => ['Agricultural engineer', 'المهندس الزراعي'],
         'modules.fruit_tracking' => ['Fruit tracking', 'تتبع الثمار'],
@@ -55,6 +56,7 @@ class BillingSeeder extends Seeder
         // Listed so the platform admin can set them on the package; empty = unlimited.
         'limits.max_plants' => [true, null],
         'limits.max_users' => [true, null],
+        'limits.max_photo_storage_mb' => [true, null],
     ];
 
     /** @var array<string, array{0: bool, 1: int|null}> */
@@ -105,8 +107,8 @@ class BillingSeeder extends Seeder
         if ($basic->wasRecentlyCreated) {
             $this->attach($basic, self::BASIC);
         } else {
-            // Packages created before the plant and user limits were listed get them (unlimited).
-            $this->attachMissing($basic, ['limits.max_plants' => [true, null], 'limits.max_users' => [true, null]]);
+            // Packages created before the plant, user and photo limits were listed get them (unlimited).
+            $this->attachMissing($basic, ['limits.max_plants' => [true, null], 'limits.max_users' => [true, null], 'limits.max_photo_storage_mb' => [true, null]]);
         }
 
         $addon = Addon::query()->firstOrCreate(['code' => 'advanced_analytics'], [

@@ -22,6 +22,8 @@ enum FeatureCode: string
     case MaxCrops = 'limits.max_crops';
     case MaxPlants = 'limits.max_plants';
     case MaxUsers = 'limits.max_users';
+    /** Megabytes of photos kept for one farm. */
+    case MaxPhotoStorage = 'limits.max_photo_storage_mb';
 
     // Modules
     case AgriDoctor = 'modules.agri_doctor';
@@ -39,7 +41,8 @@ enum FeatureCode: string
             self::DiseaseSpreadMaxDiseases,
             self::MaxCrops,
             self::MaxPlants,
-            self::MaxUsers => FeatureType::Limit,
+            self::MaxUsers,
+            self::MaxPhotoStorage => FeatureType::Limit,
             default => FeatureType::Boolean,
         };
     }
