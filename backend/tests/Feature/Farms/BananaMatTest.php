@@ -411,4 +411,25 @@ class BananaMatTest extends TestCase
         $this->postJson($this->url("plants/{$mat}/stems"), [])->assertCreated();
         $this->postJson($this->url("plants/{$mat}/stems"), [])->assertUnprocessable()->assertJsonValidationErrors('stem');
     }
+
+    #[Test]
+    public function plants_already_on_the_map_get_a_stem_when_their_crop_starts_to_grow_in_mats(): void
+    {
+        $mango = $this->crop('mango');
+        $plant = $this->actingAs($this->owner)->postJson($this->url('plants'), ['longitude' => 44.3, 'latitude' => 15.3, 'crop_id' => $mango->id])->json('plant.id');
+        $other = $this->farmFor(Organization::factory()->create());
+        $elsewhere = Plant::query()->create(['organization_id' => $other->organization_id, 'farm_id' => $other->id, 'crop_id' => $mango->id]);
+
+        // An organization's own copy changes only its own plants.
+        $copy = $mango->customizeFor($this->organization->id);
+        $copy->update(['max_stems' => 3]);
+        $this->assertSame(StemRole::Mother, $this->standing($plant)->sole()->role);
+        $this->assertCount(0, $this->standing($elsewhere->id));
+        $this->assertSame(1, $this->getJson($this->url("plants/{$plant}/panel"))->json('plant.stems.standing'));
+
+        // The platform's change reaches the others, and never adds a second stem.
+        $mango->update(['max_stems' => 2]);
+        $this->assertCount(1, $this->standing($elsewhere->id));
+        $this->assertCount(1, $this->standing($plant));
+    }
 }

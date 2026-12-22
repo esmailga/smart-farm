@@ -125,7 +125,7 @@ class HealthCaseResource extends Resource
                 TextEntry::make('plants')->label(__('fields.plants'))->badge()->color('gray')->limitList(20)->placeholder('—')
                     ->state(fn (HealthCase $record) => $record->plants()->orderBy('tag_code')->limit(21)->pluck('tag_code')->all())
                     ->extraAttributes(['dir' => 'ltr']),
-                // Banana mats: the stems the problem was seen on.
+                // Crops that grow in mats: the stems the problem was seen on.
                 TextEntry::make('stems')->label(__('fields.affected_stems'))->badge()->color('warning')
                     ->state(fn (HealthCase $record) => $record->stems()->with('plant:id,tag_code')->get()
                         ->map(fn (PlantStem $s) => $s->plant->tag_code.' · '.$s->label())->all())
@@ -138,6 +138,8 @@ class HealthCaseResource extends Resource
                 ->columnSpanFull()->collapsible()->schema([
                     Tabs::make('field_history')->contained(false)->tabs(array_map(
                         fn (string $category) => Tab::make(__("history.categories.{$category}"))
+                            ->visible(fn (?HealthCase $record) => $record !== null
+                                && in_array($category, app(FieldHistory::class)->categoriesFor($record, static::history($record)), true))
                             ->badge(fn (?HealthCase $record) => $record ? (static::history($record)[$category]['count'] ?: null) : null)
                             ->schema([
                                 ViewEntry::make("history_{$category}")->hiddenLabel()

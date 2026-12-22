@@ -8,6 +8,7 @@ use App\Filament\Concerns\CatalogueSchema;
 use App\Filament\Concerns\SharedCatalogueActions;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\CropResource\Pages;
+use App\Filament\Org\Resources\CropResource\RelationManagers;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -68,6 +69,11 @@ class CropResource extends Resource
             ->filters([SelectFilter::make('category')->label(__('fields.crop_category'))->options(CropCategory::class)])
             ->recordActions(SharedCatalogueActions::make(static::class, 'crop_id'))
             ->defaultSort('sort');
+    }
+
+    public static function getRelations(): array
+    {
+        return [RelationManagers\GrowthStagesRelationManager::class];
     }
 
     public static function getPages(): array
