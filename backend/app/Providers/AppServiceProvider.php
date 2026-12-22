@@ -9,6 +9,11 @@ use App\Domains\Billing\Services\BillingSettings;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Billing\Services\FarmBillingStatus;
 use App\Domains\Billing\Support\ReadOnlyFarms;
+use App\Domains\Blueprints\Enums\BlueprintKind;
+use App\Domains\Blueprints\Models\BlueprintLink;
+use App\Domains\Blueprints\Models\PlanBlueprint;
+use App\Domains\Blueprints\Policies\BlueprintLinkPolicy;
+use App\Domains\Blueprints\Services\BlueprintUpdates;
 use App\Domains\Calendar\Models\CropCalendar;
 use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Calendar\Policies\CropCalendarPolicy;
@@ -158,6 +163,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Symptom::class, KnowledgeItemPolicy::class);
         Gate::policy(HealthCondition::class, KnowledgeItemPolicy::class);
         Gate::policy(HealthCase::class, HealthCasePolicy::class);
+        Gate::policy(BlueprintLink::class, BlueprintLinkPolicy::class);
 
         // UUID route parameters: a malformed id is a 404, not a database error.
         foreach (['farm', 'plant', 'landUnit', 'case', 'photo', 'prescription', 'application'] as $parameter) {
@@ -166,6 +172,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->definePackageFeatures();
         ReadOnlyFarms::register();
+        $this->followBlueprints();
         $this->addActivityContext();
         $this->logAuthenticationEvents();
     }
@@ -186,6 +193,26 @@ class AppServiceProvider extends ServiceProvider
                     && app(Entitlements::class)->enabled($scope, $code);
             });
         }
+    }
+
+    /** Clients' copies of platform records are linked to them, so later changes can be offered. */
+    private function followBlueprints(): void
+    {
+        foreach (BlueprintKind::cases() as $kind) {
+            $model = $kind->model();
+            $model::created(fn (Model $record) => app(BlueprintUpdates::class)->linkRecord($record));
+            $model::deleted(fn (Model $record) => app(BlueprintUpdates::class)->unlink($record));
+            if (in_array($kind, [BlueprintKind::Calendar, BlueprintKind::Fertilization, BlueprintKind::Irrigation], true)) {
+                $model::updated(function (Model $record): void {
+                    if ($record->wasChanged(['crop_id', 'crop_variety_id'])) {
+                        app(BlueprintUpdates::class)->unlink($record);
+                        app(BlueprintUpdates::class)->linkRecord($record);
+                    }
+                });
+            }
+        }
+        PlanBlueprint::deleted(fn (PlanBlueprint $blueprint) => BlueprintLink::query()->withoutGlobalScopes()
+            ->where('kind', $blueprint->kind)->where('source_id', $blueprint->id)->update(['pending_count' => 0]));
     }
 
     /** Adds organization, farm and request details to every activity log entry. */

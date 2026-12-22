@@ -120,4 +120,8 @@ return [
 
     'invoice' => ['singular' => 'Invoice', 'plural' => 'Invoices'],
     'payment' => ['singular' => 'Payment', 'plural' => 'Payments'],
+    'fertilization_blueprint' => ['singular' => 'Fertilization blueprint', 'plural' => 'Fertilization blueprints'],
+    'irrigation_blueprint' => ['singular' => 'Irrigation blueprint', 'plural' => 'Irrigation blueprints'],
+    'client_record' => ['singular' => 'Client plan', 'plural' => 'Client plans and changes'],
+    'blueprint_update' => ['singular' => 'Blueprint change', 'plural' => 'Blueprint changes'],
 ];

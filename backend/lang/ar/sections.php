@@ -16,4 +16,6 @@ return [
     'likely_causes' => 'الأسباب المحتملة',
     'applications' => 'التطبيقات',
     'prescription_plan' => 'الوصفة',
+    'blueprint_comparison' => 'مقارنة بالنموذج',
+    'blueprint_history' => 'آخر التعديلات',
 ];
