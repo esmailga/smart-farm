@@ -19,6 +19,7 @@ use App\Http\Controllers\Farms\PlantController;
 use App\Http\Controllers\Farms\PlantNoteController;
 use App\Http\Controllers\Farms\PlantPlacementController;
 use App\Http\Controllers\Farms\PlantStemController;
+use App\Http\Controllers\Farms\SampleController;
 use App\Http\Controllers\Farms\StageObservationController;
 use App\Http\Controllers\Farms\TagController;
 use App\Http\Controllers\Farms\TaskController;
@@ -114,6 +115,8 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/cases', [HealthCaseController::class, 'store'])->name('cases.store');
             Route::get('/cases/{case}', [HealthCaseController::class, 'show'])->name('cases.show')->withoutScopedBindings();
             Route::get('/case-photos/{photo}', [HealthCaseController::class, 'photo'])->name('case-photos.show')->withoutScopedBindings();
+            Route::get('/samples/{test}', [SampleController::class, 'show'])->name('samples.show')->whereUuid('test')->withoutScopedBindings();
+            Route::post('/samples/{test}', [SampleController::class, 'store'])->name('samples.store')->whereUuid('test')->withoutScopedBindings();
             Route::get('/prescriptions/{prescription}/pdf', [TreatmentController::class, 'pdf'])->name('prescriptions.pdf')->withoutScopedBindings();
             Route::get('/treatments/{application}', [TreatmentController::class, 'show'])->name('treatments.show')->withoutScopedBindings();
             Route::post('/treatments/{application}', [TreatmentController::class, 'store'])->name('treatments.store')->withoutScopedBindings();

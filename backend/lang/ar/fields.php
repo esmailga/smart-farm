@@ -483,4 +483,11 @@ return [
     'no_advice' => 'لم تُكتب توصية بعد',
     'reviewed_by_on' => ':name بتاريخ :date',
     'reviewed_by' => 'المراجع',
+    'latest_test' => 'آخر تحليل هنا',
+    'no_test_yet' => 'لا يوجد تحليل مسجل من هذا النوع هنا بعد.',
+    'request_note' => 'المطلوب معرفته',
+    'sample_takers' => 'من يأخذ العينة',
+    'sample_takers_help' => 'إذا تركته فارغًا يصل تنبيه إلى من يوزعون المهام في المزرعة لاختيار شخص.',
+    'requested_by' => 'طلبه',
+    'not_sampled_yet' => 'لم تؤخذ بعد',
 ];

@@ -7,6 +7,7 @@ use App\Domains\Analysis\Enums\AnalysisKind;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Models\MeasurementRange;
 use App\Domains\Analysis\Services\LabTests;
+use App\Domains\Analysis\Services\SampleRequests;
 use App\Domains\Billing\Models\Package;
 use App\Domains\Blueprints\Enums\BlueprintKind;
 use App\Domains\Blueprints\Models\BlueprintLink;
@@ -147,6 +148,7 @@ class PanelsTest extends TestCase
         app(BlueprintUpdates::class)->announce(BlueprintKind::Crop, $mango->id);
         $link = BlueprintLink::query()->where('subject_id', $ownMango->id)->firstOrFail();
         $tests = array_map(fn (AnalysisKind $kind) => $this->labTest($farm, $owner, $kind), AnalysisKind::cases());
+        $tests[] = app(SampleRequests::class)->request($farm, $owner, AnalysisKind::Soil, ['due_on' => today()->addDay()->toDateString(), 'depth_to_cm' => 30], [], $case);
         tenancy()->end();
 
         $urls = [

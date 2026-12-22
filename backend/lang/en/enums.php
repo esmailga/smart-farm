@@ -273,6 +273,7 @@ return [
         'not_approved' => 'Not approved',
     ],
     'task_kind' => [
+        'sampling' => 'Take a sample',
         'desuckering' => 'Desuckering',
         'irrigation' => 'Watering',
         'general' => 'General',
@@ -288,6 +289,7 @@ return [
         'cancelled' => 'Cancelled',
     ],
     'task_source' => [
+        'lab_test' => 'Requested test',
         'irrigation_plan' => 'Irrigation plan',
         'manual' => 'Assigned',
         'worker' => 'Created by the worker',
@@ -511,6 +513,7 @@ return [
     'analysis_kind' => ['soil' => 'Soil', 'water' => 'Irrigation water', 'leaf' => 'Leaf'],
     'test_level' => ['low' => 'Low', 'suitable' => 'Suitable', 'high' => 'High'],
     'lab_test_state' => [
+        'requested' => 'Requested, not sampled yet',
         'awaiting_results' => 'Waiting for results',
         'to_review' => 'To review',
         'reviewed' => 'Reviewed',

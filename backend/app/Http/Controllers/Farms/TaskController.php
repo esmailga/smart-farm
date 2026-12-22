@@ -57,6 +57,10 @@ class TaskController extends Controller
         if ($task->kind === TaskKind::Treatment) {
             throw ValidationException::withMessages(['task' => __('messages.treatment_needs_record')]);
         }
+        // A sample is finished by recording when and where it was taken.
+        if ($task->kind === TaskKind::Sampling && $task->lab_test_id !== null) {
+            throw ValidationException::withMessages(['task' => __('messages.sample_needs_record')]);
+        }
         $data = $request->validate(['fertilizer_application_id' => ['nullable', 'uuid']]);
         $application = ! empty($data['fertilizer_application_id'])
             ? FertilizerApplication::query()->where('farm_id', $farm->id)->where('created_by', $request->user()->id)->find($data['fertilizer_application_id'])
@@ -120,6 +124,7 @@ class TaskController extends Controller
                 'action_url' => match (true) {
                     $applications->has($task->id) => route('farms.treatments.show', [$farm, $applications[$task->id]]),
                     $task->kind === TaskKind::FollowUp && $task->health_case_id !== null => route('farms.cases.show', [$farm, $task->health_case_id]),
+                    $task->kind === TaskKind::Sampling && $task->lab_test_id !== null => route('farms.samples.show', [$farm, $task->lab_test_id]),
                     default => null,
                 },
                 'no_entry' => $task->status === TaskStatus::Open && $task->land_unit_id ? ($noEntry[$task->land_unit_id] ?? null) : null,

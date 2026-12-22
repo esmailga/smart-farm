@@ -273,6 +273,7 @@ return [
         'not_approved' => 'غير معتمدة',
     ],
     'task_kind' => [
+        'sampling' => 'أخذ عينة',
         'desuckering' => 'خف الخلفات',
         'irrigation' => 'ري',
         'general' => 'عام',
@@ -288,6 +289,7 @@ return [
         'cancelled' => 'ملغاة',
     ],
     'task_source' => [
+        'lab_test' => 'تحليل مطلوب',
         'irrigation_plan' => 'خطة الري',
         'manual' => 'مُسندة',
         'worker' => 'أنشأها العامل',
@@ -511,6 +513,7 @@ return [
     'analysis_kind' => ['soil' => 'تربة', 'water' => 'مياه الري', 'leaf' => 'أوراق'],
     'test_level' => ['low' => 'منخفض', 'suitable' => 'مناسب', 'high' => 'مرتفع'],
     'lab_test_state' => [
+        'requested' => 'مطلوب، لم تؤخذ العينة بعد',
         'awaiting_results' => 'بانتظار النتائج',
         'to_review' => 'بانتظار المراجعة',
         'reviewed' => 'تمت المراجعة',

@@ -20,8 +20,11 @@ use Illuminate\Validation\ValidationException;
 /** Records soil, water and leaf tests, their results and review. */
 class LabTests
 {
+    /** Spots kept on the map for one sample. */
+    public const MAX_POINTS = 60;
+
     /** What describes the sample. Everything else is results or the review. */
-    private const SAMPLE = ['land_unit_id', 'irrigation_asset_id', 'crop_id', 'sampled_on', 'depth_from_cm', 'depth_to_cm', 'spots', 'lab_name', 'texture', 'field_check', 'notes'];
+    private const SAMPLE = ['land_unit_id', 'irrigation_asset_id', 'crop_id', 'sampled_on', 'depth_from_cm', 'depth_to_cm', 'spots', 'lab_name', 'texture', 'field_check', 'notes', 'points'];
 
     public function __construct(private readonly MeasurementRanges $ranges) {}
 
@@ -35,8 +38,8 @@ class LabTests
             $test = new LabTest(['organization_id' => $farm->organization_id, 'farm_id' => $farm->id, 'kind' => $kind,
                 'sampled_by' => $user->id, 'created_by' => $user->id]);
             $test->fill($this->sample($farm, $kind, $data))->save();
-            if ($results !== null) {
-                $this->saveResults($test, $results);
+            if ($results !== null && $this->saveResults($test, $results)) {
+                app(SampleRequests::class)->resultsArrived($test, $user);
             }
 
             return $test;
@@ -47,11 +50,17 @@ class LabTests
      * @param  array<string, mixed>  $data
      * @param  array<string, array{value?: mixed, method?: mixed}>|null  $results
      */
-    public function update(LabTest $test, array $data, ?array $results = null): LabTest
+    public function update(LabTest $test, array $data, ?array $results = null, ?User $user = null): LabTest
     {
-        return DB::transaction(function () use ($test, $data, $results): LabTest {
+        return DB::transaction(function () use ($test, $data, $results, $user): LabTest {
             $farm = Farm::query()->withoutGlobalScopes()->findOrFail($test->farm_id);
+            $waiting = $test->sampled_on === null;
+            $hadResults = $test->results()->exists();
             $test->fill($this->sample($farm, $test->kind, $data));
+            $taken = $waiting && $test->sampled_on !== null;
+            if ($taken) {
+                $test->sampled_by = $user?->id;
+            }
             // The advice was written for this sample and these numbers: say so when they change.
             $changed = $test->isDirty(['land_unit_id', 'irrigation_asset_id', 'crop_id', 'depth_from_cm', 'depth_to_cm', 'texture', 'field_check']);
             if ($results !== null) {
@@ -61,6 +70,14 @@ class LabTests
                 $test->changed_after_review_at = now();
             }
             $test->save();
+            $arrived = ! $hadResults && $test->results()->exists();
+            if ($taken) {
+                // With the numbers already in, one message about the results is enough.
+                app(SampleRequests::class)->taken($test, $user, tell: ! $arrived);
+            }
+            if ($arrived) {
+                app(SampleRequests::class)->resultsArrived($test, $user);
+            }
 
             return $test;
         });
@@ -72,6 +89,7 @@ class LabTests
             throw ValidationException::withMessages(['advice' => __('messages.lab_test_no_results')]);
         }
         $test->update(['advice' => $advice, 'reviewed_by' => $user->id, 'reviewed_at' => now(), 'changed_after_review_at' => null]);
+        app(SampleRequests::class)->reviewed($test, $user);
     }
 
     /**
@@ -115,6 +133,9 @@ class LabTests
      */
     private function earlier(LabTest $test): array
     {
+        if ($test->sampled_on === null) {
+            return [];
+        }
         $latest = [];
         LabTest::query()->withoutGlobalScopes()->whereNull('deleted_at')
             ->where('farm_id', $test->farm_id)->where('kind', $test->kind)->whereKeyNot($test->id)
@@ -154,6 +175,10 @@ class LabTests
             $sample['field_check'] = $this->fieldCheck((array) $sample['field_check']);
         }
 
+        if (array_key_exists('points', $sample)) {
+            $sample['points'] = $this->points((array) $sample['points']);
+        }
+
         $errors = [];
         if (isset($sample['land_unit_id']) && ! LandUnit::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('farm_id', $farm->id)->whereKey($sample['land_unit_id'])->exists()) {
             $errors['land_unit_id'] = __('messages.lab_test_place_not_on_farm');
@@ -172,6 +197,22 @@ class LabTests
         }
 
         return $sample;
+    }
+
+    /**
+     * @param  array<int, mixed>  $points
+     * @return list<array{lng: float, lat: float}>|null
+     */
+    private function points(array $points): ?array
+    {
+        $kept = [];
+        foreach (array_slice($points, 0, self::MAX_POINTS) as $point) {
+            if (is_array($point) && is_numeric($point['lng'] ?? null) && is_numeric($point['lat'] ?? null)) {
+                $kept[] = ['lng' => round((float) $point['lng'], 7), 'lat' => round((float) $point['lat'], 7)];
+            }
+        }
+
+        return $kept === [] ? null : $kept;
     }
 
     /**

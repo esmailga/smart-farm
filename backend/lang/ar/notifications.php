@@ -52,6 +52,15 @@ return [
         'body' => ':place. بنود تنتظر قرارك: :count. تبقى نسختك كما هي حتى تأخذ كل بند أو تتركه.',
         'open' => 'مراجعة التعديلات',
     ],
+    'lab_test' => [
+        'requested' => 'طلب تحليل (:kind): :place',
+        'sampled' => 'أُخذت العينة (:kind): :place',
+        'results' => 'وصلت نتائج التحليل (:kind): :place',
+        'advice' => 'توصية التحليل جاهزة (:kind): :place',
+        'farm' => 'المزرعة: :farm',
+        'assign' => 'المزرعة: :farm. لم يُكلَّف أحد بأخذ العينة بعد.',
+        'open' => 'فتح التحليل',
+    ],
     'professionals' => [
         'open' => 'فتح',
         'submitted' => ':organization طلبت :type',

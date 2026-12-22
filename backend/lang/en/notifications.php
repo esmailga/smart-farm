@@ -52,6 +52,15 @@ return [
         'body' => ':place. Lines to decide: :count. Your version stays as it is until you take or leave each line.',
         'open' => 'Review changes',
     ],
+    'lab_test' => [
+        'requested' => 'Test requested (:kind): :place',
+        'sampled' => 'Sample taken (:kind): :place',
+        'results' => 'Test results are in (:kind): :place',
+        'advice' => 'Test advice is ready (:kind): :place',
+        'farm' => 'Farm: :farm',
+        'assign' => 'Farm: :farm. Nobody is assigned to take the sample yet.',
+        'open' => 'Open test',
+    ],
     'professionals' => [
         'open' => 'Open',
         'submitted' => ':organization asked for an :type',

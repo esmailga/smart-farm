@@ -115,6 +115,7 @@ class TaskBoard
                 'fertilization_plan_line_id' => $data['fertilization_plan_line_id'] ?? null,
                 'equipment_id' => $data['equipment_id'] ?? null,
                 'health_case_id' => $data['health_case_id'] ?? null,
+                'lab_test_id' => $data['lab_test_id'] ?? null,
                 'source_key' => $sourceKey,
                 'created_by' => $creator?->id,
             ]);

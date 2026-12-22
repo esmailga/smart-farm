@@ -52,6 +52,9 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - Low, suitable and high come from `measurement_ranges`, which only the platform's admins fill in (`/admin/measurement-ranges`) for every organization. Nothing is seeded: a number without a range shows no label. A range for the same lab method wins over one for any method, then one for the crop over one for all crops, and a range for one method never labels a number from another or an unknown method.
 - The earlier number shown beside a result comes from the same place, depth and method (and crop, for leaves).
 - Permissions: `lab_tests.view`, `.collect` (record a sample), `.manage` (enter and change results) and `.review` (write the advice; engineers, doctors and the owner). Changing the sample or a number after the review marks the advice as outdated until it is reviewed again. Tests are in every package, in the org, engineer and doctor panels.
+- A test can be asked for before its sample exists (`SampleRequests`), from the tests page or a health case: it has no `sampled_on` yet and a `sampling` task for the chosen people. The task is finished on `/farms/{farm}/samples/{test}` by recording the date, depth and up to 60 spots on the map; a worker opens only the samples they were given and never the results. Cancelling the request cancels the task.
+- `LabTestUpdated` tells whoever asked and the case's doctor when the sample is taken, the first results arrive and the advice is written; people with `lab_tests.review` on the farm hear about results (the owner only when nobody else reviews). A request with nobody assigned goes to those who assign tasks.
+- The field history of a case has a tests category: tests of the area, the areas above and inside it and the whole farm, with numbers out of range first, for people with `lab_tests.view`.
 
 ## Plant health (Phase 3)
 

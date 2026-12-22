@@ -17,6 +17,7 @@ enum TaskSource: string implements HasLabel
     case Prescription = 'prescription';
     case HarvestPlan = 'harvest_plan';
     case IrrigationPlan = 'irrigation_plan';
+    case LabTest = 'lab_test';
 
     public static function translationKey(): string
     {

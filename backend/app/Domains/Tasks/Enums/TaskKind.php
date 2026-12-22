@@ -18,6 +18,13 @@ enum TaskKind: string implements HasLabel
     case Harvest = 'harvest';
     case Irrigation = 'irrigation';
     case Desuckering = 'desuckering';
+    case Sampling = 'sampling';
+
+    /** Created by the system and finished on their own page, never picked by hand. */
+    public function isManaged(): bool
+    {
+        return in_array($this, [self::Treatment, self::FollowUp, self::Sampling], true);
+    }
 
     public static function translationKey(): string
     {

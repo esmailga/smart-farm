@@ -143,7 +143,7 @@ class LabTestResource extends Resource
                     ->color(fn (LabTest $record) => static::stateColor($record)),
                 TextEntry::make('farm.name')->label(__('fields.farm')),
                 TextEntry::make('place')->label(__('fields.place'))->state(fn (LabTest $record) => $record->place()),
-                TextEntry::make('sampled_on')->label(__('fields.sampled_on'))->date(),
+                TextEntry::make('sampled_on')->label(__('fields.sampled_on'))->date()->placeholder(__('fields.not_sampled_yet')),
                 TextEntry::make('sampler.name')->label(__('fields.sampled_by'))->placeholder('—'),
                 TextEntry::make('crop_id')->label(__('fields.crop'))->placeholder('—')->hidden(fn (LabTest $record) => $record->kind === AnalysisKind::Water)
                     ->formatStateUsing(fn (?string $state) => $crops[$state] ?? '—'),
@@ -152,6 +152,13 @@ class LabTestResource extends Resource
                     ->state(fn (LabTest $record) => $record->depth_to_cm === null ? null : __('fields.depth_range', ['from' => $record->depth_from_cm ?? 0, 'to' => $record->depth_to_cm])),
                 TextEntry::make('spots')->label(__('fields.spots'))->placeholder('—')->hidden(fn (LabTest $record) => $record->kind === AnalysisKind::Water),
                 TextEntry::make('texture')->label(__('fields.soil_texture'))->placeholder('—')->visible(fn (LabTest $record) => $record->kind === AnalysisKind::Soil),
+                TextEntry::make('requester.name')->label(__('fields.requested_by'))->visible(fn (LabTest $record) => $record->requested_at !== null)->placeholder('—'),
+                TextEntry::make('due_on')->label(__('fields.due_on'))->date()->visible(fn (LabTest $record) => $record->sampled_on === null && $record->due_on !== null),
+                TextEntry::make('health_case')->label(__('resources.health_case.singular'))->color('primary')
+                    ->visible(fn (LabTest $record) => $record->healthCase !== null && Gate::allows('view', $record->healthCase))
+                    ->state(fn (LabTest $record) => $record->healthCase?->reference())
+                    ->url(fn (LabTest $record) => HealthCaseResource::getUrl('view', ['record' => $record->health_case_id])),
+                TextEntry::make('request_note')->label(__('fields.request_note'))->columnSpanFull()->visible(fn (LabTest $record) => filled($record->request_note)),
                 TextEntry::make('notes')->label(__('fields.notes'))->columnSpanFull()->visible(fn (LabTest $record) => filled($record->notes)),
             ]),
             Section::make(__('sections.test_results'))->schema([
@@ -183,7 +190,7 @@ class LabTestResource extends Resource
 
         return $table
             ->columns([
-                TextColumn::make('sampled_on')->label(__('fields.sampled_on'))->date()->sortable(),
+                TextColumn::make('sampled_on')->label(__('fields.sampled_on'))->date()->sortable()->placeholder(fn (LabTest $record) => $record->due_on ? __('fields.due_on').' '.$record->due_on->translatedFormat('j F Y') : __('fields.not_sampled_yet')),
                 TextColumn::make('kind')->label(__('fields.test_kind'))->badge(),
                 TextColumn::make('place')->label(__('fields.place'))->state(fn (LabTest $record) => $record->place())
                     ->description(fn (LabTest $record) => $record->farm?->name),
@@ -195,6 +202,15 @@ class LabTestResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('kind')->label(__('fields.test_kind'))->options(AnalysisKind::class),
+                SelectFilter::make('state')->label(__('fields.status'))
+                    ->options(collect(['requested', 'awaiting_results', 'to_review', 'reviewed'])->mapWithKeys(fn (string $s) => [$s => __("enums.lab_test_state.{$s}")])->all())
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        'requested' => $query->whereNull('sampled_on'),
+                        'awaiting_results' => $query->whereNotNull('sampled_on')->whereDoesntHave('results'),
+                        'to_review' => $query->whereNotNull('sampled_on')->whereHas('results')->where(fn (Builder $q) => $q->whereNull('reviewed_at')->orWhereNotNull('changed_after_review_at')),
+                        'reviewed' => $query->whereHas('results')->whereNotNull('reviewed_at')->whereNull('changed_after_review_at'),
+                        default => $query,
+                    }),
                 SelectFilter::make('farm_id')->label(__('fields.farm'))->options(fn () => static::farms('viewFarm')),
                 SelectFilter::make('land_unit_id')->label(__('fields.section'))->searchable()
                     ->options(fn () => collect(static::farms('viewFarm'))->mapWithKeys(fn (string $name, string $id) => [$name => FertilizationPlanResource::sections($id)])->filter()->all()),
@@ -219,7 +235,7 @@ class LabTestResource extends Resource
         return match ($test->state()) {
             'reviewed' => 'success',
             'to_review' => 'info',
-            'changed_since_review' => 'warning',
+            'changed_since_review', 'requested' => 'warning',
             default => 'gray',
         };
     }

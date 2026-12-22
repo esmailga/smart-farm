@@ -230,4 +230,20 @@ return [
     'measurement_range_order' => 'The high limit must not be less than the low limit.',
     'measurement_range_one_limit' => 'Fill in at least one limit.',
     'measurement_ranges_intro' => 'These ranges label every client\'s soil, water and leaf results as low, suitable or high. A measurement without a range shows its number with no label.',
+    'lab_test_requested' => 'The test was requested.',
+    'lab_test_case_not_on_farm' => 'This health case is not on this farm.',
+    'lab_test_sampler_not_allowed' => 'One of the people chosen cannot take samples on this farm.',
+    'lab_test_already_sampled' => 'This sample was already recorded.',
+    'sample_needs_record' => 'Open the task and record the sample to finish it.',
+    'task_sample_title' => [
+        'soil' => 'Take a soil sample: :place',
+        'water' => 'Take a water sample: :place',
+        'leaf' => 'Take a leaf sample: :place',
+    ],
+    'sample_steps' => [
+        'soil_trees' => "1. Pick 15 to 20 trees across the area. Skip odd spots such as edges, manure piles and ditches.\n2. At each tree, dig halfway between the trunk and the edge of the canopy, where the water reaches.\n3. Take the same amount of soil from the same depth each time and mix it all in a clean bucket.\n4. Put about half a kilo in a clean bag and write the area, depth and date on it.",
+        'soil' => "1. Walk across the area in a zigzag and stop at about 20 places. Skip odd spots such as edges, manure piles and ditches.\n2. Take the same amount of soil from the same depth each time and mix it all in a clean bucket.\n3. Put about half a kilo in a clean bag and write the area, depth and date on it.",
+        'water' => "1. Let the water run for a few minutes.\n2. Rinse a clean bottle three times with the same water.\n3. Fill it to the top and close it tightly.\n4. Write the source and date on it, keep it cool and send it soon.",
+        'leaf' => "1. Pick healthy, fully grown young leaves from many plants across the area.\n2. Skip leaves that are dusty, damaged or recently sprayed.\n3. Put them in a paper bag, not plastic.\n4. Write the crop, area and date on it, keep it cool and send it soon.",
+    ],
 ];

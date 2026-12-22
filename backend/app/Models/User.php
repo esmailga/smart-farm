@@ -137,7 +137,9 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
         if (! $tenant instanceof Organization) {
             return false;
         }
-        $organizations = $this->roleOrganizations(filament()->getCurrentPanel());
+        // A panel made for one role limits only the person using it. When it asks about somebody
+        // else (such as who can be given a task), their own access to the organization counts.
+        $organizations = auth()->id() === $this->getKey() ? $this->roleOrganizations(filament()->getCurrentPanel()) : null;
         if ($organizations !== null) {
             return $organizations->contains('id', $tenant->getKey());
         }

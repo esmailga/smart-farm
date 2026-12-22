@@ -3,6 +3,7 @@
 namespace App\Filament\Org\Resources\LabTestResource\Pages;
 
 use App\Filament\Org\Resources\LabTestResource;
+use App\Filament\Org\Resources\LabTestResource\RequestTestAction;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
@@ -12,6 +13,6 @@ class ListLabTests extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [RequestTestAction::make(), CreateAction::make()];
     }
 }
