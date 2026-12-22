@@ -28,6 +28,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $every_days
  * @property string|null $litres_per_tree
  * @property string|null $hours
+ * @property string|null $litres_per_m2
+ * @property int|null $age_from first year of the trees' life the line is for
+ * @property int|null $age_to last year, included
  */
 class PlanBlueprintLine extends Model
 {
@@ -39,12 +42,12 @@ class PlanBlueprintLine extends Model
     protected $fillable = [
         'plan_blueprint_id', 'growth_stage_id', 'method', 'notes', 'notes_translations', 'sort',
         'product', 'product_translations', 'quantity', 'unit', 'basis', 'timing', 'timing_translations',
-        'every_days', 'litres_per_tree', 'hours',
+        'every_days', 'litres_per_tree', 'litres_per_m2', 'hours', 'age_from', 'age_to',
     ];
 
     protected function casts(): array
     {
-        return ['basis' => DoseBasis::class, 'sort' => 'integer', 'every_days' => 'integer'];
+        return ['basis' => DoseBasis::class, 'sort' => 'integer', 'every_days' => 'integer', 'age_from' => 'integer', 'age_to' => 'integer'];
     }
 
     /** @return BelongsTo<PlanBlueprint, $this> */

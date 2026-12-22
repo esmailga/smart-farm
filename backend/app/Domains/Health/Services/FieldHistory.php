@@ -7,6 +7,7 @@ use App\Domains\Analysis\Enums\Level;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Calendar\Models\StageObservation;
+use App\Domains\Calendar\Services\CropCycles;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Plant;
@@ -53,7 +54,7 @@ class FieldHistory
     public const MONTHS = 12;
 
     public function __construct(private readonly KnowledgeBase $knowledge, private readonly IrrigationSchedule $schedule,
-        private readonly PlantStems $stems, private readonly LabTests $labTests) {}
+        private readonly PlantStems $stems, private readonly LabTests $labTests, private readonly CropCycles $cycles) {}
 
     /**
      * @return array<string, array{count: int, entries: list<array<string, mixed>>}>
@@ -206,8 +207,7 @@ class FieldHistory
                                 $line->item?->name,
                                 $line->method->getLabel(),
                                 $line->amounts->filter($covers)->map(fn (FertilizationPlanAmount $a) => $this->number((float) $a->quantity).' '.$a->unit)->implode(' + '),
-                                $line->stage?->name,
-                                $line->timing,
+                                $line->schedule(),
                             ])))->values()->all(),
                     ],
                     'area' => $amounts->contains(fn (FertilizationPlanAmount $a) => $a->land_unit_id === null) ? __('history.whole_farm')
@@ -257,8 +257,8 @@ class FieldHistory
             $plan = $this->schedule->planFor($s['farm'], $cropId, $s['varietyId'], $s['path'], $s['today']);
             if ($plan) {
                 $planted = $s['treeIds'] === [] ? collect() : DB::table('plants')->whereIn('id', $s['treeIds'])->whereNotNull('planted_at')->pluck('planted_at');
-                $line = $this->schedule->lineFor($plan, $s['farm'], $planted, $s['today']);
-                $last = $this->schedule->lastWatering($s['farm'], $s['units'], $s['treeIds'], $s['today']);
+                $line = $this->schedule->lineFor($plan, $s['farm'], $planted->isEmpty() ? $this->cycles->plantedDates($s['farm'], $cropId, $s['varietyId'], $s['units']) : $planted, $s['today'], $s['path'], $s['treeIds']);
+                $last = $this->schedule->lastWatering($s['farm'], $s['units'], $s['treeIds'], $s['today'], $line);
                 $due = $line ? $this->schedule->due($line, $last, $s['today']) : null;
                 $entries->push([
                     'date' => '9999-12-31',

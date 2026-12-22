@@ -253,6 +253,7 @@ return [
     'calendar_reference' => [
         'planting' => 'تاريخ الزراعة',
         'season' => 'بداية الموسم',
+        'cut' => 'آخر قطفة',
     ],
     'application_method' => [
         'soil' => 'أرضي',

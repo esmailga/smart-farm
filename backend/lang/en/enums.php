@@ -253,6 +253,7 @@ return [
     'calendar_reference' => [
         'planting' => 'Planting date',
         'season' => 'Season start',
+        'cut' => 'Last cut',
     ],
     'application_method' => [
         'soil' => 'Soil',

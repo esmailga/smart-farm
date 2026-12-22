@@ -5,15 +5,17 @@ namespace App\Domains\Tasks\Services;
 use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Calendar\Services\CropCalendars;
+use App\Domains\Calendar\Services\CropCycle;
+use App\Domains\Calendar\Services\CropCycles;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
-use App\Domains\Farms\Models\Plant;
 use App\Domains\Farms\Models\Season;
 use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Fertilization\Models\FertilizationPlanLine;
 use App\Domains\Fertilization\Models\FertilizerApplication;
 use App\Domains\Irrigation\Models\IrrigationPlan;
+use App\Domains\Irrigation\Models\IrrigationPlanLine;
 use App\Domains\Irrigation\Services\IrrigationSchedule;
 use App\Domains\Tasks\Enums\TaskKind;
 use App\Domains\Tasks\Enums\TaskSource;
@@ -24,6 +26,7 @@ use App\Domains\Tasks\Notifications\TaskAssigned;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -42,6 +45,7 @@ class TaskBoard
     public function __construct(
         private readonly AccessManager $access,
         private readonly CropCalendars $calendars,
+        private readonly CropCycles $cycles,
     ) {}
 
     /** People who can be given tasks on a farm: members with tasks.execute and access to it. */
@@ -207,21 +211,29 @@ class TaskBoard
     }
 
     /**
-     * Creates a task for a plan line (once per line and season, or year without a season).
-     * Returns the existing task when there is one.
+     * Creates a task for a plan line (once per line and season, or year without a season; for
+     * fertilizer given again every few days, once per time). Returns the existing task when
+     * there is one.
      *
      * @param  list<string>  $assigneeIds
+     * @param  CropCycle|null  $cycle  the section the task is for, when its calendar counts from its own day
      */
-    public function forPlanLine(FertilizationPlanLine $line, ?User $creator, array $assigneeIds = [], ?string $dueOn = null): Task
+    public function forPlanLine(FertilizationPlanLine $line, ?User $creator, array $assigneeIds = [], ?string $dueOn = null, ?CropCycle $cycle = null): Task
     {
         /** @var FertilizationPlan $plan */
         $plan = FertilizationPlan::query()->withoutGlobalScopes()->findOrFail($line->fertilization_plan_id);
         $farm = Farm::query()->withoutGlobalScopes()->findOrFail($plan->farm_id);
         $today = CarbonImmutable::today();
-        $period = $plan->season_id ?? Season::forFarmOn($farm, $today)?->id ?? (string) $today->year;
-        $key = "fertilization:{$line->id}:{$period}";
+        $section = $cycle?->section;
+        $period = match (true) {
+            (bool) $line->every_days => $today->toDateString(),
+            $section !== null => (string) $cycle->reference?->toDateString(),
+            default => $plan->season_id ?? Season::forFarmOn($farm, $today)?->id ?? (string) $today->year,
+        };
+        $key = "fertilization:{$line->id}:".($section !== null ? "{$section}:" : '').$period;
 
-        $existing = Task::query()->withoutGlobalScopes()->where('organization_id', $plan->organization_id)->where('source_key', $key)->first();
+        $existing = Task::query()->withoutGlobalScopes()->where('organization_id', $plan->organization_id)->where('source_key', $key)->first()
+            ?? ($line->every_days ? $this->rounds($line, $section)->where('status', TaskStatus::Open)->first() : null);
         if ($existing) {
             if ($assigneeIds !== []) {
                 $this->syncAssignees($existing, [...$existing->assignees()->pluck('user_id')->all(), ...$assigneeIds], $creator);
@@ -230,39 +242,39 @@ class TaskBoard
             return $existing;
         }
         $line->loadMissing(['item', 'stage']);
+        $area = $section !== null ? LandUnit::query()->withoutGlobalScopes()->find($section)?->name : null;
 
         // Written in the organization's language, since the task is shared by its members.
         return $this->withLocale($this->locale($plan->organization_id), fn () => $this->create($farm, $plan->organization_id, [
-            'title' => __('messages.task_fertilizer_title', ['item' => $line->item?->name, 'plan' => $plan->name]),
-            'description' => collect([$line->stage?->name, $line->timing, $line->method->getLabel(), $line->notes])->filter()->implode(' · '),
+            'title' => $area !== null
+                ? __('messages.task_fertilizer_area_title', ['item' => $line->item?->name, 'plan' => $plan->name, 'area' => $area])
+                : __('messages.task_fertilizer_title', ['item' => $line->item?->name, 'plan' => $plan->name]),
+            'description' => collect([$line->schedule(), $line->method->getLabel(), $line->notes])->filter()->implode(' · '),
             'kind' => TaskKind::Fertilizer,
             'due_on' => $dueOn ?? $today->toDateString(),
             'fertilization_plan_line_id' => $line->id,
+            'land_unit_id' => $section,
         ], $assigneeIds, $creator, TaskSource::FertilizationPlan, $key));
     }
 
-    /** Daily: tasks for active plans whose line stage the crop calendar expects today. Returns how many were created. */
+    /**
+     * Daily: tasks for active plans whose line the crop calendar expects today, and for
+     * fertilizer whose next time has come. Returns how many were created.
+     */
     public function createDueFertilizationTasks(): int
     {
         $created = 0;
         $today = CarbonImmutable::today();
         FertilizationPlan::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('is_active', true)->where('auto_tasks', true)
-            ->with('lines')->chunkById(100, function ($plans) use (&$created, $today): void {
+            ->with(['lines.amounts'])->chunkById(100, function ($plans) use (&$created, $today): void {
                 foreach ($plans as $plan) {
                     $farm = Farm::query()->withoutGlobalScopes()->find($plan->farm_id);
-                    $calendar = $farm ? $this->calendars->for($farm, $plan->crop_id, $plan->crop_variety_id) : null;
-                    if (! $farm || ! $calendar) {
+                    if (! $farm) {
                         continue;
                     }
-                    $planted = Plant::query()->withoutGlobalScopes()->where('farm_id', $farm->id)->where('crop_id', $plan->crop_id)
-                        ->whereNotNull('planted_at')->whereNull('deleted_at')->limit(5000)->pluck('planted_at');
-                    $reference = $this->calendars->referenceDate($calendar, $farm, $today, $planted);
-                    $due = $this->calendars->expectedOn($calendar, $today, $reference)->pluck('growth_stage_id')->all();
-                    foreach ($plan->lines as $line) {
-                        if ($line->growth_stage_id && in_array($line->growth_stage_id, $due, true)) {
-                            $task = $this->forPlanLine($line, null);
-                            $created += $task->wasRecentlyCreated ? 1 : 0;
-                        }
+                    foreach ($this->dueLines($plan, $farm, $today) as [$line, $cycle]) {
+                        $task = $this->forPlanLine($line, null, [], null, $cycle);
+                        $created += $task->wasRecentlyCreated ? 1 : 0;
                     }
                 }
             });
@@ -271,9 +283,84 @@ class TaskBoard
     }
 
     /**
+     * The lines of a fertilization plan to apply today, with the section when it follows its
+     * own planting date or cut. A line without a stage is due only when it is given again
+     * every few days.
+     *
+     * @return list<array{0: FertilizationPlanLine, 1: CropCycle}>
+     */
+    public function dueLines(FertilizationPlan $plan, Farm $farm, CarbonImmutable $today): array
+    {
+        $calendar = $this->calendars->for($farm, $plan->crop_id, $plan->crop_variety_id);
+        $cycles = $calendar ? $this->cycles->on($farm, $calendar, $plan->crop_id, $plan->crop_variety_id, $today)
+            : [new CropCycle(null, null, $this->cycles->plantedDates($farm, $plan->crop_id, $plan->crop_variety_id))];
+        $due = [];
+        foreach ($cycles as $cycle) {
+            $stages = $calendar ? $this->cycles->expected($calendar, $cycle, $today)->pluck('growth_stage_id')->all() : [];
+            foreach ($plan->lines as $line) {
+                $now = $line->growth_stage_id ? in_array($line->growth_stage_id, $stages, true) : (bool) $line->every_days;
+                if ($now && $this->covers($line, $cycle, $today) && $this->roundIsDue($line, $cycle->section, $today)) {
+                    $due[] = [$line, $cycle];
+                }
+            }
+        }
+
+        return $due;
+    }
+
+    /** Whether the line is for trees of these ages, and has an amount for the section (or none yet). */
+    private function covers(FertilizationPlanLine $line, CropCycle $cycle, CarbonImmutable $today): bool
+    {
+        if (! $line->age()->isAny() && ! $cycle->plantedDates->contains(fn (mixed $d) => $line->age()->includes((string) $d, $today))) {
+            return false;
+        }
+        $areas = $line->amounts->pluck('land_unit_id');
+        if ($areas->isEmpty() || $areas->contains(null)) {
+            return true;
+        }
+        if ($cycle->section !== null) {
+            return $areas->intersect($this->cycles->withAncestors($cycle->section))->isNotEmpty();
+        }
+
+        // Everything else on the farm: nothing is left when each section of the line has its own task.
+        return $areas->diff($cycle->ownSections)->isNotEmpty();
+    }
+
+    /** Fertilizer given again every few days waits that long after the last time, and for an open task to be done. */
+    private function roundIsDue(FertilizationPlanLine $line, ?string $section, CarbonImmutable $today): bool
+    {
+        if (! $line->every_days) {
+            return true;
+        }
+        $task = $this->rounds($line, $section)->orderByDesc('due_on')->first();
+        if ($task && $this->rounds($line, $section)->where('status', TaskStatus::Open)->exists()) {
+            return false;
+        }
+        $given = FertilizerApplication::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('fertilization_plan_line_id', $line->id)
+            ->when($section, fn ($q, $id) => $q->whereHas('areas', fn ($q) => $q->whereNull('land_unit_id')->orWhereIn('land_unit_id', $this->cycles->withAncestors($id))))
+            ->max('applied_on');
+        $last = max(array_filter([
+            $given ? substr((string) $given, 0, 10) : null,
+            // Done without recording an application, or cancelled: that time has passed.
+            $task && ! $given ? ($task->completed_at ?? $task->due_on)?->toDateString() : null,
+            $task?->status === TaskStatus::Cancelled ? $task->due_on?->toDateString() : null,
+        ]) ?: [null]);
+
+        return $last === null || CarbonImmutable::parse($last)->addDays($line->every_days)->lte($today);
+    }
+
+    /** @return Builder<Task> the tasks made for a line, for one section or for the plan as a whole */
+    private function rounds(FertilizationPlanLine $line, ?string $section): Builder
+    {
+        return Task::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('source', TaskSource::FertilizationPlan)
+            ->where('fertilization_plan_line_id', $line->id)
+            ->when($section, fn ($q, $id) => $q->where('land_unit_id', $id), fn ($q) => $q->whereNull('land_unit_id'));
+    }
+
+    /**
      * Daily: a watering task for each active irrigation plan whose watering is due, on farms
-     * that keep automatic watering tasks on. One task per plan line and due day. Returns how
-     * many were created.
+     * that keep automatic watering tasks on. One task per plan line and due day, for each
+     * section when it follows its own planting date or cut. Returns how many were created.
      */
     public function createDueIrrigationTasks(?CarbonImmutable $today = null): int
     {
@@ -288,36 +375,62 @@ class TaskBoard
                         continue;
                     }
                     $on = $today ?? CarbonImmutable::now($farm->timezone)->startOfDay();
-                    $units = $plan->land_unit_id ? $schedule->below([$plan->land_unit_id]) : [];
-                    $planted = Plant::query()->withoutGlobalScopes()->where('farm_id', $farm->id)->where('crop_id', $plan->crop_id)
-                        ->when($units !== [], fn ($q) => $q->whereIn('land_unit_id', $units))
-                        ->whereNotNull('planted_at')->whereNull('deleted_at')->limit(5000)->pluck('planted_at');
-                    $line = $schedule->lineFor($plan, $farm, $planted, $on);
-                    if (! $line) {
-                        continue;
+                    $units = $plan->land_unit_id ? $schedule->below([$plan->land_unit_id]) : null;
+                    $calendar = $this->calendars->for($farm, $plan->crop_id, $plan->crop_variety_id);
+                    $cycles = $calendar ? $this->cycles->on($farm, $calendar, $plan->crop_id, $plan->crop_variety_id, $on, $units)
+                        : [new CropCycle(null, null, $this->cycles->plantedDates($farm, $plan->crop_id, $plan->crop_variety_id, $units))];
+                    foreach ($cycles as $cycle) {
+                        $stages = $calendar ? $this->cycles->expected($calendar, $cycle, $on)->pluck('growth_stage_id')->all() : [];
+                        foreach ($schedule->linesFor($plan, $stages, $cycle->plantedDates, $on) as $line) {
+                            $created += $this->wateringTask($schedule, $plan, $line, $farm, $cycle->section, $units ?? [], $on) ? 1 : 0;
+                        }
                     }
-                    $path = $plan->land_unit_id ? $schedule->path([$plan->land_unit_id]) : [];
-                    $due = $schedule->due($line, $schedule->lastWatering($farm, array_values(array_unique([...$path, ...$units])), [], $on), $on);
-                    if (! $due || $due['due']->greaterThan($on)) {
-                        continue;
-                    }
-                    $key = "irrigation:{$line->id}:{$due['due']->toDateString()}";
-                    if (Task::query()->withoutGlobalScopes()->where('organization_id', $plan->organization_id)->where('source_key', $key)->exists()) {
-                        continue;
-                    }
-                    $area = $plan->landUnit?->name;
-                    $this->withLocale($this->locale($plan->organization_id), fn () => $this->create($farm, $plan->organization_id, [
-                        'title' => $area ? __('messages.task_watering_title', ['area' => $area]) : __('messages.task_watering_farm_title', ['plan' => $plan->name]),
-                        'description' => collect([$plan->name, $line->stage?->name, $line->summary(), $line->notes])->filter()->implode(' · '),
-                        'kind' => TaskKind::Irrigation,
-                        'due_on' => $due['due']->toDateString(),
-                        'land_unit_id' => $plan->land_unit_id,
-                    ], [], null, TaskSource::IrrigationPlan, $key));
-                    $created++;
                 }
             });
 
         return $created;
+    }
+
+    /** @param list<string> $units  areas inside the plan's area */
+    private function wateringTask(IrrigationSchedule $schedule, IrrigationPlan $plan, IrrigationPlanLine $line, Farm $farm, ?string $section, array $units, CarbonImmutable $on): bool
+    {
+        $areaId = $section ?? $plan->land_unit_id;
+        $covered = match (true) {
+            $section !== null => [...$schedule->path([$section]), ...$schedule->below([$section])],
+            $areaId !== null => [...$schedule->path([$areaId]), ...$units],
+            default => [],
+        };
+        $due = $schedule->due($line, $schedule->lastWatering($farm, array_values(array_unique($covered)), [], $on, $line), $on);
+        if (! $due || $due['due']->greaterThan($on)) {
+            return false;
+        }
+        $key = "irrigation:{$line->id}:".($section !== null ? "{$section}:" : '').$due['due']->toDateString();
+        $tasks = fn () => Task::query()->withoutGlobalScopes()->where('organization_id', $plan->organization_id);
+        // Never watered yet: the first watering stays due, so its open task is enough.
+        if ($tasks()->where('source_key', $key)->exists() || ($due['last'] === null && $tasks()->whereNull('deleted_at')->where('status', TaskStatus::Open)
+            ->where('source_key', 'like', "irrigation:{$line->id}:".($section !== null ? "{$section}:" : '').'%')->exists())) {
+            return false;
+        }
+        $area = $section !== null ? LandUnit::query()->withoutGlobalScopes()->find($section) : $plan->landUnit;
+        $this->withLocale($this->locale($plan->organization_id), fn () => $this->create($farm, $plan->organization_id, [
+            'title' => $area ? __('messages.task_watering_title', ['area' => $area->name]) : __('messages.task_watering_farm_title', ['plan' => $plan->name]),
+            'description' => collect([$plan->name, $line->stage?->name, $line->summary(), $this->waterTotal($line, $area), $line->notes])->filter()->implode(' · '),
+            'kind' => TaskKind::Irrigation,
+            'due_on' => $due['due']->toDateString(),
+            'land_unit_id' => $areaId,
+        ], [], null, TaskSource::IrrigationPlan, $key));
+
+        return true;
+    }
+
+    /** What the area gets in all, for a line given per square metre and trees of any age. */
+    private function waterTotal(IrrigationPlanLine $line, ?LandUnit $area): ?string
+    {
+        if ($line->litres_per_m2 === null || ! $area?->area_m2 || ! $line->age()->isAny()) {
+            return null;
+        }
+
+        return __('history.water_total', ['total' => rtrim(rtrim(number_format((float) $line->litres_per_m2 * (float) $area->area_m2 / 1000, 1, '.', ''), '0'), '.')]);
     }
 
     /** A maintenance task when an equipment's service comes due (once per service point). */

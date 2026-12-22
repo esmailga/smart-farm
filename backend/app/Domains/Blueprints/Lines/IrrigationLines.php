@@ -43,8 +43,10 @@ class IrrigationLines extends PlanLines
             $this->stage($value['growth_stage_id'] ?? null) ?? $this->noStage(),
             isset($value['every_days']) ? __('history.every_days', ['days' => $value['every_days']]) : null,
             isset($value['litres_per_tree']) ? __('history.litres_per_tree', ['litres' => $value['litres_per_tree']]) : null,
+            isset($value['litres_per_m2']) ? __('history.litres_per_m2', ['litres' => $value['litres_per_m2']]) : null,
             isset($value['hours']) ? __('history.hours', ['hours' => $value['hours']]) : null,
             $value['source'] ?? null,
+            self::age($value)->label(),
             self::translated($value['notes'] ?? null),
         ]);
     }
@@ -66,6 +68,7 @@ class IrrigationLines extends PlanLines
         $line->fill([
             'growth_stage_id' => $value['growth_stage_id'] ?? null, 'method' => $value['method'], 'every_days' => $value['every_days'] ?? null,
             'litres_per_tree' => $value['litres_per_tree'] ?? null, 'hours' => $value['hours'] ?? null,
+            'litres_per_m2' => $value['litres_per_m2'] ?? null, 'age_from' => $value['age_from'] ?? null, 'age_to' => $value['age_to'] ?? null,
             'notes' => self::translated($value['notes'] ?? null, $this->locale($plan)),
         ])->save();
     }
@@ -88,7 +91,10 @@ class IrrigationLines extends PlanLines
             'method' => $line->method instanceof IrrigationMethod ? $line->method->value : $line->method,
             'every_days' => $line->every_days,
             'litres_per_tree' => self::number($line->litres_per_tree),
+            'litres_per_m2' => self::number($line->litres_per_m2),
             'hours' => self::number($line->hours),
+            'age_from' => $line->age_from,
+            'age_to' => $line->age_to,
         ];
     }
 }

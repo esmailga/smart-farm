@@ -183,6 +183,7 @@ return [
         'row_no' => 'رقم الصف',
         'position_no' => 'الموقع في الصف',
         'planted_at' => 'تاريخ الزراعة',
+        'planted_on' => 'تاريخ الزراعة',
         'source' => 'المصدر',
         'status' => 'الحالة',
         'health_score' => 'درجة الصحة',

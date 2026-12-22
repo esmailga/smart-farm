@@ -2,6 +2,9 @@
 
 namespace App\Filament\Org\Resources;
 
+use App\Domains\Blueprints\Enums\BlueprintKind;
+use App\Domains\Blueprints\Lines\FertilizationLines;
+use App\Domains\Blueprints\Models\BlueprintLink;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Season;
@@ -12,6 +15,7 @@ use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Services\TaskBoard;
+use App\Filament\Concerns\BlueprintSchema;
 use App\Filament\Concerns\CalendarSchema;
 use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
@@ -40,6 +44,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -99,7 +104,10 @@ class FertilizationPlanResource extends Resource
                     Select::make('growth_stage_id')->label(__('fields.growth_stage'))->placeholder(__('fields.no_stage'))
                         ->options(fn (Get $get) => CalendarSchema::stages($get('../../crop_id'))),
                     TextInput::make('timing')->label(__('fields.timing'))->maxLength(255)->placeholder(__('fields.timing_hint')),
-                    Repeater::make('amounts')->relationship()->label(__('fields.plan_amounts'))->columnSpanFull()
+                    TextInput::make('every_days')->label(__('fields.repeat_every'))->helperText(__('fields.repeat_every_help'))->placeholder(__('fields.repeat_once'))
+                        ->integer()->minValue(1)->maxValue(365),
+                    ...BlueprintSchema::ages(),
+                    Repeater::make('amounts')->relationship()->label(__('fields.plan_amounts'))->helperText(__('fields.plan_amounts_help'))->columnSpanFull()
                         ->defaultItems(1)->addActionLabel(__('actions.add_section_amount'))->columns(3)
                         ->schema([
                             Select::make('land_unit_id')->label(__('fields.section'))
@@ -158,6 +166,25 @@ class FertilizationPlanResource extends Resource
             });
     }
 
+    /** Works the amounts out again from the trees and areas there are now, for lines nobody changed by hand. */
+    public static function recalculateAction(): Action
+    {
+        return Action::make('recalculate')->label(__('actions.recalculate_amounts'))->icon(Heroicon::OutlinedCalculator)->color('gray')
+            ->visible(fn (FertilizationPlan $record) => Gate::allows('update', $record) && static::blueprintLink($record) !== null)
+            ->requiresConfirmation()->modalDescription(__('messages.recalculate_amounts_help'))
+            ->action(function (FertilizationPlan $record, $livewire): void {
+                $result = DB::transaction(fn () => app(FertilizationLines::class)->recalculate($record, static::blueprintLink($record)));
+                BlueprintSchema::amountsNotice(Notification::make()->title(__('messages.amounts_recalculated')), $record,
+                    __('messages.amounts_recalculated_counts', ['updated' => $result['updated'], 'left' => $result['left']]))->send();
+                $livewire->redirect(static::getUrl('edit', ['record' => $record]));
+            });
+    }
+
+    private static function blueprintLink(FertilizationPlan $plan): ?BlueprintLink
+    {
+        return BlueprintLink::query()->where('kind', BlueprintKind::Fertilization)->where('subject_id', $plan->id)->first();
+    }
+
     /** Creates a task for one line of the plan now (the same task as the automatic one, if it exists). */
     public static function taskAction(): Action
     {
@@ -165,8 +192,8 @@ class FertilizationPlanResource extends Resource
             ->visible(fn (FertilizationPlan $record) => Gate::allows('manageFarm', [Task::class, $record->farm]))
             ->schema(fn (FertilizationPlan $record) => [
                 Select::make('line_id')->label(__('fields.plan_line'))->required()
-                    ->options($record->lines()->with('item')->get()->mapWithKeys(fn (FertilizationPlanLine $line) => [
-                        $line->id => trim($line->item?->name.' · '.$line->method->getLabel().($line->timing ? ' · '.$line->timing : '')),
+                    ->options($record->lines()->with(['item', 'stage'])->get()->mapWithKeys(fn (FertilizationPlanLine $line) => [
+                        $line->id => trim($line->item?->name.' · '.$line->method->getLabel().($line->schedule() !== '' ? ' · '.$line->schedule() : '')),
                     ])->all()),
                 DatePicker::make('due_on')->label(__('fields.due_on'))->native(false)->default(today()),
                 CheckboxList::make('assignees')->label(__('fields.assignees'))->columns(2)

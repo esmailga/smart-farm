@@ -4,6 +4,7 @@ namespace App\Http\Presenters;
 
 use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Calendar\Services\CropCalendars;
+use App\Domains\Calendar\Services\CropCycles;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\LandUnitType;
 use App\Domains\Farms\Enums\PlantStatus;
@@ -27,6 +28,7 @@ class MapPresenter
         private readonly GeojsonGenerator $geojson,
         private readonly CropCatalogue $catalogue,
         private readonly CropCalendars $calendars,
+        private readonly CropCycles $cycles,
     ) {}
 
     /** @return array<string, mixed> */
@@ -77,6 +79,10 @@ class MapPresenter
             'notes' => $unit->notes,
             'has_geometry' => $unit->geometry !== null,
             'plants' => $plants,
+            // The crop sown on the whole area, when its plants are not on the map one by one.
+            'crop_id' => $unit->crop_id,
+            'crop_variety_id' => $unit->crop_variety_id,
+            'planted_on' => $unit->planted_on?->toDateString(),
         ];
     }
 
@@ -285,7 +291,8 @@ class MapPresenter
             return $result;
         }
         $today = CarbonImmutable::today();
-        $reference = $this->calendars->referenceDate($calendar, $farm, $today, collect([$plant->planted_at]));
+        $reference = $this->cycles->reference($calendar, $farm, $today, collect([$plant->planted_at]),
+            $plant->land_unit_id ? $this->cycles->withAncestors($plant->land_unit_id) : [], [$plant->id]);
         $result['calendar'] = $calendar->mode->getLabel();
         $result['expected'] = $this->calendars->expectedOn($calendar, $today, $reference)
             ->map(fn ($s) => (string) $s->stage->name)->values()->all();

@@ -140,7 +140,7 @@ export default function FertilizerDialog({ landUnitId, units, options, warehouse
                 <option value="">{t('fertilizer.no_plan')}</option>
                 {lines.map((line) => (
                     <option key={line.id} value={line.id}>
-                        {[line.plan.name, line.item, line.stage ?? line.timing].filter(Boolean).join(' · ')}
+                        {[line.plan.name, line.item, line.schedule].filter(Boolean).join(' · ')}
                         {line.due_now ? ` (${t('fertilizer.due_now')})` : ''}
                     </option>
                 ))}

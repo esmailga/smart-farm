@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Calendar\Services\CropCalendars;
+use App\Domains\Calendar\Services\CropCycle;
+use App\Domains\Calendar\Services\CropCycles;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
-use App\Domains\Farms\Models\Plant;
 use App\Domains\Irrigation\Enums\IrrigationMethod;
 use App\Domains\Irrigation\Models\IrrigationAsset;
 use App\Domains\Irrigation\Models\IrrigationPlan;
@@ -13,6 +15,7 @@ use App\Domains\Irrigation\Models\Watering;
 use App\Domains\Irrigation\Services\IrrigationSchedule;
 use App\Domains\Irrigation\Services\WateringRecorder;
 use App\Http\Controllers\Controller;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -48,12 +51,21 @@ class WateringController extends Controller
     {
         $crops = app(CropCatalogue::class)->byId($farm->organization_id);
         $schedule = app(IrrigationSchedule::class);
+        $calendars = app(CropCalendars::class);
+        $cycles = app(CropCycles::class);
+        $today = CarbonImmutable::now($farm->timezone ?: config('app.timezone'))->startOfDay();
 
         $plans = IrrigationPlan::query()->where('farm_id', $farm->id)->where('is_active', true)
             ->with(['lines.stage', 'lines.source', 'landUnit'])->orderBy('name')->get()
-            ->map(function (IrrigationPlan $plan) use ($farm, $crops, $schedule) {
-                $planted = Plant::query()->where('farm_id', $farm->id)->where('crop_id', $plan->crop_id)->whereNotNull('planted_at')->limit(5000)->pluck('planted_at');
-                $current = $schedule->lineFor($plan, $farm, $planted);
+            ->map(function (IrrigationPlan $plan) use ($farm, $crops, $schedule, $calendars, $cycles, $today) {
+                $units = $plan->land_unit_id ? $schedule->below([$plan->land_unit_id]) : null;
+                $calendar = $calendars->for($farm, $plan->crop_id, $plan->crop_variety_id);
+                $current = [];
+                foreach ($calendar ? $cycles->on($farm, $calendar, $plan->crop_id, $plan->crop_variety_id, $today, $units)
+                    : [new CropCycle(null, null, $cycles->plantedDates($farm, $plan->crop_id, $plan->crop_variety_id, $units))] as $cycle) {
+                    $stages = $calendar ? $cycles->expected($calendar, $cycle, $today)->pluck('growth_stage_id')->all() : [];
+                    $current = [...$current, ...$schedule->linesFor($plan, $stages, $cycle->plantedDates, $today)->pluck('id')];
+                }
 
                 return [
                     'id' => $plan->id,
@@ -67,7 +79,7 @@ class WateringController extends Controller
                         'summary' => $line->summary(),
                         'irrigation_asset_id' => $line->irrigation_asset_id,
                         'hours' => $line->hours !== null ? (float) $line->hours : null,
-                        'due_now' => $current?->id === $line->id,
+                        'due_now' => in_array($line->id, $current, true),
                     ])->values()->all(),
                 ];
             })->values()->all();
