@@ -31,7 +31,7 @@ export default function Login() {
                             autoComplete="username"
                             value={form.data.email}
                             onChange={(e) => form.setData('email', e.target.value)}
-                            className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-start"
+                            className="mt-1 w-full rounded-md border border-stone-300 sf-tap px-3 py-2 text-start"
                         />
                         {form.errors.email && <p className="mt-1 text-sm text-red-600">{form.errors.email}</p>}
                     </div>
@@ -46,7 +46,7 @@ export default function Login() {
                             autoComplete="current-password"
                             value={form.data.password}
                             onChange={(e) => form.setData('password', e.target.value)}
-                            className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-start"
+                            className="mt-1 w-full rounded-md border border-stone-300 sf-tap px-3 py-2 text-start"
                         />
                         {form.errors.password && <p className="mt-1 text-sm text-red-600">{form.errors.password}</p>}
                     </div>
@@ -54,7 +54,7 @@ export default function Login() {
                         <input type="checkbox" checked={form.data.remember} onChange={(e) => form.setData('remember', e.target.checked)} />
                         {t('auth.remember')}
                     </label>
-                    <button type="submit" disabled={form.processing} className="w-full rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-50">
+                    <button type="submit" disabled={form.processing} className="w-full rounded-md bg-green-700 sf-tap px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-50">
                         {t('auth.submit')}
                     </button>
                 </form>

@@ -164,7 +164,7 @@ export default function LandUnitForm({ open, unit, geometry, defaultParentId, un
                             className="h-8 w-12 cursor-pointer rounded border border-stone-300"
                         />
                         {data.color && (
-                            <button type="button" className="text-xs text-green-700 hover:underline" onClick={() => setData({ ...data, color: '' })}>
+                            <button type="button" className="sf-link" onClick={() => setData({ ...data, color: '' })}>
                                 {t('land_unit.default_color')}
                             </button>
                         )}

@@ -16,10 +16,11 @@ use App\Domains\Tasks\Enums\TaskSource;
 use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Services\TaskBoard;
-use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use App\Support\Localization\Locales;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -91,24 +92,18 @@ class HarvestPlanner
             return $task;
         }
         $farm = Farm::query()->withoutGlobalScopes()->findOrFail($plan->farm_id);
-        $locale = Organization::query()->whereKey($plan->organization_id)->value('default_locale') ?: 'ar';
-        $previous = app()->getLocale();
-        app()->setLocale($locale);
-        try {
-            $crop = $this->catalogue->byId($plan->organization_id)->get($plan->crop_id);
-            $task = $this->tasks->create($farm, $plan->organization_id, [
-                'title' => __('messages.task_harvest_title', ['crop' => $crop['name'] ?? '', 'area' => $plan->landUnit?->name ?? '']),
+        $task = $this->tasks->create($farm, $plan->organization_id, [
+            'text' => fn (): array => [
+                'title' => __('messages.task_harvest_title', ['crop' => $this->catalogue->byId($plan->organization_id)->get($plan->crop_id)['name'] ?? '', 'area' => $plan->landUnit?->name ?? '']),
                 'description' => collect([
-                    $plan->expected_kg !== null ? __('messages.task_harvest_expected', ['kg' => rtrim(rtrim((string) $plan->expected_kg, '0'), '.')]) : null,
+                    $plan->expected_kg !== null ? __('messages.task_harvest_expected', ['kg' => Number::format((float) $plan->expected_kg, maxPrecision: 1, locale: Locales::numbers())]) : null,
                     $plan->notes,
                 ])->filter()->implode(' · '),
-                'kind' => TaskKind::Harvest,
-                'land_unit_id' => $plan->land_unit_id,
-                'due_on' => $plan->planned_on->toDateString(),
-            ], $crew, $by, TaskSource::HarvestPlan, "harvest_plan:{$plan->id}");
-        } finally {
-            app()->setLocale($previous);
-        }
+            ],
+            'kind' => TaskKind::Harvest,
+            'land_unit_id' => $plan->land_unit_id,
+            'due_on' => $plan->planned_on->toDateString(),
+        ], $crew, $by, TaskSource::HarvestPlan, "harvest_plan:{$plan->id}");
         $plan->update(['task_id' => $task->id]);
 
         return $task;

@@ -31,4 +31,12 @@ return [
         'no_plans' => 'Every plan is approved',
         'no_cases' => 'No new health cases',
     ],
+    'home' => [
+        'farms' => 'Farms',
+        'payments' => 'Payments to review',
+        'subscriptions' => 'Subscriptions to approve',
+        'requests' => 'Doctor and engineer requests',
+        'organizations' => 'Organizations',
+        'welcome' => 'Welcome, :name',
+    ],
 ];

@@ -13,12 +13,12 @@ export default function LanguageSwitcher() {
     };
 
     return (
-        <nav aria-label={t('language')} className="flex items-center gap-3 text-sm">
+        <nav aria-label={t('language')} className="flex items-center text-sm">
             {locales
                 .filter((option) => option.code !== locale)
                 .map((option) => (
                     // Full page load so the server re-renders <html dir> and all translations.
-                    <a key={option.code} href={urlFor(option.code)} lang={option.code} dir={option.dir} className="text-green-700 hover:underline">
+                    <a key={option.code} href={urlFor(option.code)} lang={option.code} dir={option.dir} className="flex min-h-11 items-center rounded-md px-2 font-medium text-green-800 hover:bg-stone-100">
                         {option.name}
                     </a>
                 ))}

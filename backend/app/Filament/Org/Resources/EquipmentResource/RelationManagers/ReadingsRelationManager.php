@@ -3,6 +3,7 @@
 namespace App\Filament\Org\Resources\EquipmentResource\RelationManagers;
 
 use App\Domains\Equipment\Models\Equipment;
+use App\Support\Localization\Locales;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -36,7 +37,7 @@ class ReadingsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('read_at')->label(__('fields.read_at'))->dateTime()->sortable(),
                 TextColumn::make('hours')->label(__('fields.hour_meter'))
-                    ->formatStateUsing(fn ($state) => Number::format((float) $state, maxPrecision: 1, locale: app()->getLocale())),
+                    ->formatStateUsing(fn ($state) => Number::format((float) $state, maxPrecision: 1, locale: Locales::numbers())),
                 TextColumn::make('creator.name')->label(__('fields.recorded_by')),
                 TextColumn::make('notes')->label(__('fields.notes'))->limit(60),
             ])

@@ -11,8 +11,8 @@ use App\Domains\Tasks\Enums\TaskKind;
 use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Filament\Org\Resources\HealthCaseResource;
+use App\Support\Filament\Tile;
 use Filament\Widgets\StatsOverviewWidget;
-use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /** Counts the doctor acts on: new cases, own cases, follow-ups due and overdue treatments. */
 class WorkSummary extends StatsOverviewWidget
@@ -29,14 +29,13 @@ class WorkSummary extends StatsOverviewWidget
         $prescriptions = Prescription::query()->whereIn('farm_id', $farms)->where('status', 'signed')->pluck('id');
 
         return [
-            Stat::make(__('app.doctor_stats.new_cases'), $cases()->where('status', CaseStatus::Open->value)->whereNull('assigned_to')->count())
-                ->color('danger')->url(HealthCaseResource::getUrl('index')),
-            Stat::make(__('app.doctor_stats.my_cases'), $cases()->where('assigned_to', $userId)->count())->color('primary'),
-            Stat::make(__('app.doctor_stats.follow_ups_due'), Task::query()->whereIn('farm_id', $farms)->where('kind', TaskKind::FollowUp->value)
+            Tile::make(__('app.doctor_stats.new_cases'), $cases()->where('status', CaseStatus::Open->value)->whereNull('assigned_to')->count(), 'danger', HealthCaseResource::getUrl('index')),
+            Tile::make(__('app.doctor_stats.my_cases'), $cases()->where('assigned_to', $userId)->count(), 'primary'),
+            Tile::make(__('app.doctor_stats.follow_ups_due'), Task::query()->whereIn('farm_id', $farms)->where('kind', TaskKind::FollowUp->value)
                 ->where('status', TaskStatus::Open->value)->where('due_on', '<=', now()->addDays(7)->toDateString())
-                ->whereHas('assignees', fn ($q) => $q->where('user_id', $userId))->count())->color('warning'),
-            Stat::make(__('app.doctor_stats.late_treatments'), PrescriptionApplication::query()->whereIn('prescription_id', $prescriptions)
-                ->where('status', ApplicationStatus::Pending->value)->where('due_on', '<', now()->toDateString())->count())->color('danger'),
+                ->whereHas('assignees', fn ($q) => $q->where('user_id', $userId))->count(), 'warning'),
+            Tile::make(__('app.doctor_stats.late_treatments'), PrescriptionApplication::query()->whereIn('prescription_id', $prescriptions)
+                ->where('status', ApplicationStatus::Pending->value)->where('due_on', '<', now()->toDateString())->count(), 'danger'),
         ];
     }
 }

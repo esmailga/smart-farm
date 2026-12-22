@@ -17,13 +17,13 @@ export default function FruitLabels({ farm, labels }: Props) {
             <style>{'@page { size: A4; margin: 8mm; }'}</style>
             <div className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-4 print:hidden">
                 <div>
-                    <Link href={farm.fruit_url} className="text-sm text-green-700 hover:underline">
+                    <Link href={farm.fruit_url} className="sf-link">
                         {t('fruit.back_to_fruit')}
                     </Link>
                     <h1 className="text-lg font-semibold">{t('fruit.labels_title', { farm: farm.name })}</h1>
                     <p className="text-sm text-stone-600">{t('labels.count', { count: formatNumber(labels.length, locale) })}</p>
                 </div>
-                <button type="button" onClick={() => window.print()} disabled={labels.length === 0} className="rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50">
+                <button type="button" onClick={() => window.print()} disabled={labels.length === 0} className="rounded-md bg-green-700 sf-tap px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50">
                     {t('labels.print')}
                 </button>
             </div>

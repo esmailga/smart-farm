@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, SelectField, TextArea } from '../../Components/ui';
+import { Alert, Button, SelectField, TextArea, FileField } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatNumber } from '../../lib/format';
 import { shrinkImage } from '../../lib/shrinkImage';
@@ -76,7 +76,7 @@ export default function CaseReport({ farm, plants, stems = [], land_unit_id, uni
 
     return (
         <AppLayout title={t('cases.report_title')}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
@@ -141,9 +141,7 @@ export default function CaseReport({ farm, plants, stems = [], land_unit_id, uni
                 </section>
 
                 <section className="rounded-xl border border-stone-200 bg-white p-4">
-                    <h2 className="text-sm font-semibold text-stone-700">{t('cases.photos')}</h2>
-                    <p className="mt-1 text-xs text-stone-500">{t('cases.photos_hint', { count: limits.photos })}</p>
-                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => void pickPhotos(e.target.files)} className="mt-2 block w-full text-sm" aria-label={t('cases.photos')} />
+                    <FileField label={t('cases.photos')} hint={t('cases.photos_hint', { count: limits.photos })} accept="image/jpeg,image/png,image/webp" multiple onPick={(files) => void pickPhotos(files)} />
                     {form.data.photos.length > 0 && <p className="mt-1 text-xs text-stone-600">{t('cases.photos_chosen', { count: form.data.photos.length })}</p>}
                     {(photoError || photoErrors.length > 0) && <p className="mt-1 text-sm text-red-600">{photoError ?? photoErrors[0]}</p>}
                 </section>
@@ -152,7 +150,7 @@ export default function CaseReport({ farm, plants, stems = [], land_unit_id, uni
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-sm font-semibold text-stone-700">{t('cases.what_you_see')}</h2>
                         {hasHidden && (
-                            <button type="button" onClick={() => setShowAll(!showAll)} className="text-xs font-medium text-green-700 hover:underline">
+                            <button type="button" onClick={() => setShowAll(!showAll)} className="sf-link">
                                 {showAll ? t('cases.show_likely') : t('cases.show_all')}
                             </button>
                         )}

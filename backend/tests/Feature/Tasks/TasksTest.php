@@ -165,4 +165,28 @@ class TasksTest extends TestCase
         $this->assertSame(TaskStatus::Done, $task->refresh()->status);
         $this->assertSame($application, $task->assignees()->value('fertilizer_application_id'));
     }
+
+    #[Test]
+    public function a_task_the_system_wrote_reads_in_each_language_until_someone_rewrites_it(): void
+    {
+        tenancy()->initialize($this->organization);
+        $task = app(TaskBoard::class)->create($this->farm, $this->organization->id, [
+            'text' => fn (): array => ['title' => __('messages.task_watering_title', ['area' => 'A1']), 'description' => __('fields.whole_farm')],
+        ], [], null);
+
+        $title = fn (string $locale) => $this->app->setLocale($locale) ?? $task->fresh()->title;
+        $this->assertSame('ري A1', $title('ar'));
+        $this->assertSame('Water A1', $title('en'));
+        $this->assertSame('ري A1', $task->getRawOriginal('title'));
+
+        // Saving the form without changing the words keeps both languages.
+        $task->fresh()->update(['title' => 'Water A1', 'due_on' => '2026-09-01']);
+        $this->assertSame('ري A1', $title('ar'));
+
+        $this->app->setLocale('en');
+        $task->fresh()->update(['title' => 'Water A1 twice']);
+        $this->assertSame('Water A1 twice', $title('ar'));
+        $this->assertSame('Water A1 twice', $title('en'));
+        $this->assertSame(__('fields.whole_farm', locale: 'ar'), $this->app->setLocale('ar') ?? $task->fresh()->description);
+    }
 }

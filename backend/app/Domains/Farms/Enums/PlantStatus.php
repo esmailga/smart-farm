@@ -3,9 +3,10 @@
 namespace App\Domains\Farms\Enums;
 
 use App\Support\Concerns\TranslatableEnum;
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum PlantStatus: string implements HasLabel
+enum PlantStatus: string implements HasColor, HasLabel
 {
     use TranslatableEnum;
 
@@ -28,6 +29,17 @@ enum PlantStatus: string implements HasLabel
             self::Dead => '#dc2626',
             self::Removed => '#78716c',
             self::Replanted => '#2563eb',
+        };
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Healthy => 'success',
+            self::UnderTreatment => 'warning',
+            self::Dead => 'danger',
+            self::Removed => 'gray',
+            self::Replanted => 'info',
         };
     }
 }

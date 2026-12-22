@@ -3,9 +3,10 @@
 namespace App\Domains\Billing\Enums;
 
 use App\Support\Concerns\TranslatableEnum;
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum SubscriptionStatus: string implements HasLabel
+enum SubscriptionStatus: string implements HasColor, HasLabel
 {
     use TranslatableEnum;
 
@@ -25,5 +26,16 @@ enum SubscriptionStatus: string implements HasLabel
     public function grantsAccess(): bool
     {
         return in_array($this, [self::Trial, self::Active, self::Grace], true);
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Pending, self::Grace => 'warning',
+            self::Trial => 'info',
+            self::Active => 'success',
+            self::Expired => 'danger',
+            self::Cancelled => 'gray',
+        };
     }
 }

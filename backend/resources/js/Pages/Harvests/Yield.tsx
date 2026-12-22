@@ -1,7 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { CropIcon } from '../../Components/CropIcon';
-import { Button, SelectField, TextField } from '../../Components/ui';
+import { Button, SelectField, TextField, DataTable } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
@@ -50,7 +50,7 @@ export default function YieldPage({ farm, filters, seasons, report }: Props) {
 
     return (
         <AppLayout title={t('yield.title', { farm: farm.name })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
@@ -97,8 +97,7 @@ export default function YieldPage({ farm, filters, seasons, report }: Props) {
                             </li>
                         ))}
                     </ul>
-                    <div className="mt-6 overflow-x-auto rounded-lg border border-stone-200 bg-white">
-                        <table className="w-full text-sm">
+                    <DataTable className="mt-6">
                             <thead className="bg-stone-50 text-stone-500">
                                 <tr>
                                     <th className="px-3 py-2 text-start font-medium">{t('plant.land_unit')}</th>
@@ -136,8 +135,7 @@ export default function YieldPage({ farm, filters, seasons, report }: Props) {
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
-                    </div>
+                        </DataTable>
                     {!report.per_area && <p className="mt-2 text-xs text-stone-500">{t('yield.addon')}</p>}
                 </>
             )}

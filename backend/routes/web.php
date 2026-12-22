@@ -155,3 +155,6 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/fruit-photos/{measurement}', [FruitController::class, 'photo'])->name('fruit-photos.show')->middleware(RequireFarmPermission::for(Permission::FruitView))->withoutScopedBindings();
         });
 });
+
+// Unknown addresses go through the web middleware too, so "page not found" is in the person's language.
+Route::fallback(fn () => abort(404));

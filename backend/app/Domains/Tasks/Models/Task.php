@@ -13,6 +13,7 @@ use App\Domains\Tenancy\Concerns\BelongsToOrganization;
 use App\Models\User;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $source_key
  * @property Carbon|null $completed_at
  * @property string|null $created_by
+ * @property array<string, array{title: string, description: string|null}>|null $texts written by the system, by language
  */
 class Task extends Model
 {
@@ -47,7 +49,7 @@ class Task extends Model
 
     protected $fillable = [
         'organization_id', 'farm_id', 'land_unit_id', 'kind', 'title', 'description', 'due_on', 'repeat_every_days', 'status', 'source',
-        'fertilization_plan_line_id', 'equipment_id', 'health_case_id', 'lab_test_id', 'source_key', 'completed_at', 'created_by',
+        'fertilization_plan_line_id', 'equipment_id', 'health_case_id', 'lab_test_id', 'source_key', 'completed_at', 'created_by', 'texts',
     ];
 
     protected $attributes = ['kind' => 'general', 'status' => 'open', 'source' => 'manual'];
@@ -56,8 +58,50 @@ class Task extends Model
     {
         return [
             'kind' => TaskKind::class, 'status' => TaskStatus::class, 'source' => TaskSource::class,
-            'due_on' => 'date', 'completed_at' => 'datetime', 'repeat_every_days' => 'integer',
+            'due_on' => 'date', 'completed_at' => 'datetime', 'repeat_every_days' => 'integer', 'texts' => 'array',
         ];
+    }
+
+    /** @return Attribute<string, string> */
+    protected function title(): Attribute
+    {
+        return $this->inInterfaceLanguage('title');
+    }
+
+    /** @return Attribute<string|null, string|null> */
+    protected function description(): Attribute
+    {
+        return $this->inInterfaceLanguage('description');
+    }
+
+    /**
+     * A task the system wrote reads in the reader's language. Once someone rewrites the title or
+     * the details, their words are shown to everyone; saving them unchanged keeps both languages.
+     *
+     * @return Attribute<mixed, mixed>
+     */
+    private function inInterfaceLanguage(string $field): Attribute
+    {
+        $read = function (mixed $value, array $attributes) use ($field): mixed {
+            $texts = json_decode((string) ($attributes['texts'] ?? ''), true);
+
+            return $texts[app()->getLocale()][$field] ?? $value;
+        };
+
+        return Attribute::make(
+            get: $read,
+            set: function (mixed $value, array $attributes) use ($field, $read): array {
+                if (($attributes['texts'] ?? null) === null) {
+                    return [$field => $value];
+                }
+                if ($read($attributes[$field] ?? null, $attributes) === $value) {
+                    return [$field => $attributes[$field] ?? null];
+                }
+                $texts = array_map(fn (array $text) => array_diff_key($text, [$field => true]), json_decode($attributes['texts'], true));
+
+                return [$field => $value, 'texts' => json_encode($texts, JSON_UNESCAPED_UNICODE)];
+            },
+        )->withoutObjectCaching();
     }
 
     /** @return HasMany<TaskAssignee, $this> */

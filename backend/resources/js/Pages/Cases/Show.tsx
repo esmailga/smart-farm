@@ -53,7 +53,7 @@ export default function CaseShow({ farm, case: c, history, panel_url, list_url, 
 
     return (
         <AppLayout title={t('cases.case_title', { reference: c.reference })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
@@ -77,7 +77,7 @@ export default function CaseShow({ farm, case: c, history, panel_url, list_url, 
                 <SeverityBadge severity={c.severity} />
                 {c.urgent && <UrgentBadge />}
                 {panel_url && (
-                    <a href={panel_url} className="ms-auto rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
+                    <a href={panel_url} className="ms-auto rounded-md bg-green-700 sf-tap px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
                         {t('cases.open_in_panel')}
                     </a>
                 )}

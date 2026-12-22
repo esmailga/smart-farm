@@ -66,7 +66,7 @@ export default function ImageryShow({ farm, enabled, has_areas, checked_at, inde
 
     return (
         <AppLayout title={t('imagery.title', { farm: farm.name })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
@@ -107,7 +107,7 @@ export default function ImageryShow({ farm, enabled, has_areas, checked_at, inde
                                             {t('imagery.alert_line', { index: a.index.toUpperCase(), value: num(a.value), baseline: num(a.baseline), drop: num(a.drop, 0), date: formatDate(a.date, locale) })}
                                         </span>
                                         {a.case_url && (
-                                            <Link href={a.case_url} className="rounded-md border border-red-300 bg-white px-3 py-1.5 font-medium text-red-700 hover:bg-red-50">
+                                            <Link href={a.case_url} className="rounded-md border border-red-300 bg-white sf-tap px-3 py-1.5 font-medium text-red-700 hover:bg-red-50">
                                                 {t('imagery.open_case')}
                                             </Link>
                                         )}

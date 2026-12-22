@@ -1,8 +1,9 @@
-import { Link } from '@inertiajs/react';
+import FarmLinks from '../../Components/FarmLinks';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
 import { formatArea } from '../../lib/measure';
+import type { FarmPageLink } from '../../types';
 
 interface FarmRow {
     id: string;
@@ -11,8 +12,7 @@ interface FarmRow {
     area_m2: number | null;
     plants: number;
     land_units: number;
-    map_url: string | null;
-    links: { key: 'harvests' | 'weather' | 'imagery' | 'cases'; url: string }[];
+    links: FarmPageLink[];
 }
 
 interface OrganizationRow {
@@ -37,24 +37,13 @@ export default function FarmsIndex({ organizations }: { organizations: Organizat
                     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {organization.farms.map((farm) => (
                             <li key={farm.id}>
-                                {farm.map_url ? (
-                                    <Link href={farm.map_url} className="block h-full rounded-lg border border-stone-200 bg-white p-4 hover:border-green-600">
-                                        <FarmSummary farm={farm} />
-                                        <span className="mt-3 block text-sm text-green-700">{t('farms.open_map')}</span>
-                                    </Link>
-                                ) : (
-                                    <div className="h-full rounded-lg border border-stone-200 bg-white p-4">
-                                        <FarmSummary farm={farm} />
-                                        <p className="mt-3 text-sm text-stone-500">{t('farms.no_map')}</p>
-                                        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                                            {farm.links.map((link) => (
-                                                <Link key={link.key} href={link.url} className="text-green-700 hover:underline">
-                                                    {t(`farms.link_${link.key}`)}
-                                                </Link>
-                                            ))}
-                                        </div>
+                                <div className="flex h-full flex-col gap-4 rounded-lg border border-stone-200 bg-white p-4">
+                                    <FarmSummary farm={farm} />
+                                    <div className="mt-auto">
+                                        {!farm.links.some((link) => link.key === 'map') && <p className="mb-2 text-sm text-stone-500">{t('farms.no_map')}</p>}
+                                        <FarmLinks links={farm.links} />
                                     </div>
-                                )}
+                                </div>
                             </li>
                         ))}
                     </ul>
@@ -68,7 +57,7 @@ function FarmSummary({ farm }: { farm: FarmRow }) {
     const { t, locale } = useTranslation();
 
     return (
-        <>
+        <div>
             <div className="flex items-baseline justify-between gap-2">
                 <span className="font-medium">{farm.name}</span>
                 {farm.code && (
@@ -93,6 +82,6 @@ function FarmSummary({ farm }: { farm: FarmRow }) {
                     </div>
                 )}
             </dl>
-        </>
+        </div>
     );
 }

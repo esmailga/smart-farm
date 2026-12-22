@@ -6,6 +6,7 @@ use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Reference\Enums\Dimension;
 use App\Domains\Reference\Models\Unit;
+use App\Support\Localization\Locales;
 use Illuminate\Support\Number;
 
 /** Option lists and number formatting shared by the inventory screens. */
@@ -59,7 +60,7 @@ final class InventorySchema
             return '';
         }
 
-        return Number::format((float) $value, maxPrecision: 3, locale: app()->getLocale()).' '.self::symbol($unitCode);
+        return Number::format((float) $value, maxPrecision: 3, locale: Locales::numbers()).' '.self::symbol($unitCode);
     }
 
     public static function money(string|float|null $value, ?string $currency = null): string
@@ -69,6 +70,6 @@ final class InventorySchema
         }
         $currency ??= tenancy()->initialized ? (tenant()->currency ?? 'YER') : 'YER';
 
-        return Number::format((float) $value, maxPrecision: 2, locale: app()->getLocale()).' '.$currency;
+        return Number::format((float) $value, maxPrecision: 2, locale: Locales::numbers()).' '.__('billing.currencies.'.$currency);
     }
 }

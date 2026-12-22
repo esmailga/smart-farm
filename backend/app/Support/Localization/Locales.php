@@ -25,6 +25,18 @@ final class Locales
         return self::SUPPORTED[$locale ?? app()->getLocale()]['dir'] ?? 'ltr';
     }
 
+    /** Locale for number formatting: Western digits in both languages, like the web app. */
+    public static function numbers(): string
+    {
+        return app()->getLocale().'@numbers=latn';
+    }
+
+    /** What goes between the items of a list in the interface language. */
+    public static function listSeparator(): string
+    {
+        return app()->getLocale() === 'ar' ? '، ' : ', ';
+    }
+
     /** @return list<string> */
     public static function codes(): array
     {

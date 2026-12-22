@@ -21,12 +21,10 @@ use App\Domains\Tasks\Enums\TaskSource;
 use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Services\TaskBoard;
-use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Weather\Services\WeatherSnapshot;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -36,8 +34,6 @@ use Illuminate\Validation\ValidationException;
  */
 class Prescriptions
 {
-    use Localizable;
-
     public const MAX_APPLICATIONS = 12;
 
     public function __construct(
@@ -151,24 +147,23 @@ class Prescriptions
                 $this->cancelPending($old);
             }
 
-            $this->withLocale($this->locale($case->organization_id), function () use ($prescription, $case, $farm, $by, $assigneeIds, $lines): void {
-                $summary = $lines->map(fn (PrescriptionLine $l) => trim($l->name.' '.($l->doseLabel() ?? '')))->implode(' · ');
-                $dates = $prescription->schedule();
-                foreach ($dates as $i => $date) {
-                    $task = $this->tasks->create($farm, $case->organization_id, [
+            $dates = $prescription->schedule();
+            foreach ($dates as $i => $date) {
+                $task = $this->tasks->create($farm, $case->organization_id, [
+                    'text' => fn (): array => [
                         'title' => __('messages.task_treatment_title', ['case' => $case->reference(), 'n' => $i + 1, 'of' => count($dates)]),
-                        'description' => $summary,
-                        'kind' => TaskKind::Treatment,
-                        'land_unit_id' => $case->land_unit_id,
-                        'due_on' => $date->toDateString(),
-                        'health_case_id' => $case->id,
-                    ], $assigneeIds, $by, TaskSource::Prescription, "prescription:{$prescription->id}:".($i + 1));
-                    $prescription->applicationRuns()->create([
-                        'sequence' => $i + 1, 'due_on' => $date->toDateString(), 'status' => ApplicationStatus::Pending, 'task_id' => $task->id,
-                    ]);
-                }
-                $this->followUp($prescription, $case, $farm, end($dates)->copy()->addDays($prescription->follow_up_days)->toDateString());
-            });
+                        'description' => $lines->map(fn (PrescriptionLine $l) => trim($l->name.' '.($l->doseLabel() ?? '')))->implode(' · '),
+                    ],
+                    'kind' => TaskKind::Treatment,
+                    'land_unit_id' => $case->land_unit_id,
+                    'due_on' => $date->toDateString(),
+                    'health_case_id' => $case->id,
+                ], $assigneeIds, $by, TaskSource::Prescription, "prescription:{$prescription->id}:".($i + 1));
+                $prescription->applicationRuns()->create([
+                    'sequence' => $i + 1, 'due_on' => $date->toDateString(), 'status' => ApplicationStatus::Pending, 'task_id' => $task->id,
+                ]);
+            }
+            $this->followUp($prescription, $case, $farm, end($dates)->copy()->addDays($prescription->follow_up_days)->toDateString());
 
             $this->cases->advance($case, CaseStatus::Treating);
             $case->save();
@@ -282,7 +277,7 @@ class Prescriptions
             $task->assignees()->update(['completed_at' => null]);
         } else {
             $task = $this->tasks->create($farm, $case->organization_id, [
-                'title' => __('messages.task_follow_up_title', ['case' => $case->reference()]),
+                'text' => fn (): array => ['title' => __('messages.task_follow_up_title', ['case' => $case->reference()]), 'description' => null],
                 'kind' => TaskKind::FollowUp,
                 'land_unit_id' => $case->land_unit_id,
                 'due_on' => $dueOn,
@@ -329,10 +324,5 @@ class Prescriptions
         $max = max((int) $a, (int) $b);
 
         return $max > 0 ? $max : null;
-    }
-
-    private function locale(string $organizationId): string
-    {
-        return (string) (Organization::query()->find($organizationId)?->default_locale ?: config('app.locale'));
     }
 }

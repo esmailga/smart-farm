@@ -81,7 +81,7 @@ export default function ImageryLayerPanel({ layer, loading, index, sceneId, page
                 )}
 
                 {legend && <Legend legend={legend} />}
-                <Link href={`${pageUrl}?index=${index}`} className="block text-xs font-medium text-green-700 hover:underline">
+                <Link href={`${pageUrl}?index=${index}`} className="block sf-link">
                     {t('imagery.open_page')}
                 </Link>
             </div>

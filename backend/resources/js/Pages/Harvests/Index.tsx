@@ -2,7 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { CropIcon } from '../../Components/CropIcon';
 import HarvestPlanForm, { type PlanFormOptions } from '../../Components/harvest/HarvestPlanForm';
-import { Alert, Button, Modal, TextArea, TextField } from '../../Components/ui';
+import { Alert, Button, Modal, TextArea, TextField, DataTable } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
@@ -64,7 +64,7 @@ interface Props {
     plans: PlanRow[];
     planForm: PlanFormOptions | null;
     can: { correct: boolean; plan: boolean };
-    urls: { plans: string; yield: string; fruit: string | null };
+    urls: { plans: string; yield: string };
 }
 
 /** The farm's harvests: plans to come, totals per crop and grade, then each harvest and its lots. */
@@ -109,7 +109,7 @@ export default function HarvestsIndex({ farm, period, summary, harvests, plans, 
 
     return (
         <AppLayout title={t('harvest.list_title', { farm: farm.name })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href="/farms" className="hover:underline">
                     {t('nav.farms')}
                 </Link>
@@ -121,14 +121,9 @@ export default function HarvestsIndex({ farm, period, summary, harvests, plans, 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <h1 className="text-2xl font-semibold">{t('harvest.list_heading')}</h1>
                 <div className="flex flex-wrap gap-2 text-sm">
-                    <Link href={urls.yield} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 font-medium hover:bg-stone-50">
+                    <Link href={urls.yield} className="rounded-md border border-stone-300 bg-white sf-tap px-3 py-1.5 font-medium hover:bg-stone-50">
                         {t('yield.link')}
                     </Link>
-                    {urls.fruit && (
-                        <Link href={urls.fruit} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 font-medium hover:bg-stone-50">
-                            {t('fruit.page_link')}
-                        </Link>
-                    )}
                 </div>
             </div>
             {notice && <Alert tone="success">{notice}</Alert>}
@@ -254,8 +249,7 @@ export default function HarvestsIndex({ farm, period, summary, harvests, plans, 
             {harvests.length > 0 && (
                 <section className="mt-8">
                     <h2 className="text-lg font-medium">{t('harvest.records')}</h2>
-                    <div className="mt-3 overflow-x-auto rounded-lg border border-stone-200 bg-white">
-                        <table className="w-full text-sm">
+                    <DataTable className="mt-3">
                             <thead className="bg-stone-50 text-start text-stone-500">
                                 <tr>
                                     <th className="px-3 py-2 text-start font-medium">{t('harvest.date')}</th>
@@ -294,7 +288,7 @@ export default function HarvestsIndex({ farm, period, summary, harvests, plans, 
                                             <ul className="space-y-0.5">
                                                 {h.lots.map((lot) => (
                                                     <li key={lot.code}>
-                                                        <Link href={lot.url} className="font-mono text-xs text-green-800 hover:underline" dir="ltr">
+                                                        <Link href={lot.url} className="sf-link font-mono" dir="ltr">
                                                             {lot.code}
                                                         </Link>{' '}
                                                         · {lot.grade ?? t('harvest.no_grade')} · {formatNumber(lot.quantity, locale, 2)} {lot.unit} · <bdi>{lot.warehouse}</bdi>
@@ -314,8 +308,7 @@ export default function HarvestsIndex({ farm, period, summary, harvests, plans, 
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
-                    </div>
+                        </DataTable>
                 </section>
             )}
 

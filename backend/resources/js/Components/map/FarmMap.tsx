@@ -7,6 +7,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import { TerraDraw, TerraDrawFreehandMode, TerraDrawLineStringMode, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
+import { useTranslation } from '../../lib/i18n';
+import { mapLocale } from '../../lib/mapLocale';
 import type { Bounds, Geometry, MapConfig, MapFeatures, PlantFeatureProperties } from '../../types/farm';
 
 /**
@@ -70,6 +72,7 @@ const DRAW_COLOR = '#facc15';
 const LABEL_MIN_ZOOM = 15;
 
 export default function FarmMap(props: Props) {
+    const { t } = useTranslation();
     const container = useRef<HTMLDivElement>(null);
     const mapRef = useRef<MapLibreMap | null>(null);
     const drawRef = useRef<TerraDraw | null>(null);
@@ -101,6 +104,7 @@ export default function FarmMap(props: Props) {
             zoom: config.default_zoom,
             maxZoom: 22,
             attributionControl: { compact: true },
+            locale: mapLocale(t),
         });
         mapRef.current = map;
 
@@ -113,6 +117,11 @@ export default function FarmMap(props: Props) {
         }
 
         map.on('load', () => {
+            // Phones: the image credits start folded behind their button, off the farm.
+            if (window.matchMedia('(max-width: 767px)').matches) {
+                container.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+            }
+
             map.addSource('outline', { type: 'geojson', data: EMPTY });
             map.addSource('units', { type: 'geojson', data: EMPTY, promoteId: 'id' });
             map.addSource('plants', { type: 'geojson', data: EMPTY });

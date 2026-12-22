@@ -220,7 +220,7 @@ export default function PlantTimeline({ entries, canNote, notesUrl, onChange }: 
                     {t('history.title')}
                 </h2>
                 {canNote && !open && (
-                    <button type="button" onClick={() => setOpen(true)} className="rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
+                    <button type="button" onClick={() => setOpen(true)} className="rounded-md bg-green-700 sf-tap px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
                         {t('history.add_note')}
                     </button>
                 )}
@@ -245,10 +245,10 @@ export default function PlantTimeline({ entries, canNote, notesUrl, onChange }: 
                         {errors.observed_on && <span className="mt-1 block text-red-700">{errors.observed_on}</span>}
                     </label>
                     <div className="flex gap-2">
-                        <button type="submit" disabled={saving} className="rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-60">
+                        <button type="submit" disabled={saving} className="rounded-md bg-green-700 sf-tap px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-60">
                             {saving ? t('common.saving') : t('common.save')}
                         </button>
-                        <button type="button" onClick={() => setOpen(false)} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm">
+                        <button type="button" onClick={() => setOpen(false)} className="rounded-md border border-stone-300 bg-white sf-tap px-3 py-1.5 text-sm">
                             {t('common.cancel')}
                         </button>
                     </div>

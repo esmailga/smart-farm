@@ -86,7 +86,7 @@ export default function SampleShow({ farm, sample, area, checks, map, today, max
 
     return (
         <AppLayout title={t('samples.title', { kind: sample.kind_label })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
@@ -96,7 +96,7 @@ export default function SampleShow({ farm, sample, area, checks, map, today, max
                     {t('samples.title', { kind: sample.kind_label })} · <bdi>{sample.place}</bdi>
                 </h1>
                 {urls.test && (
-                    <a href={urls.test} className="ms-auto text-sm font-medium text-green-700 hover:underline">
+                    <a href={urls.test} className="ms-auto sf-link">
                         {t('samples.open_test')}
                     </a>
                 )}

@@ -15,6 +15,7 @@ use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\EquipmentResource\Pages;
 use App\Filament\Org\Resources\EquipmentResource\RelationManagers;
 use App\Support\Filament\PanelFarms;
+use App\Support\Localization\Locales;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -86,7 +87,7 @@ class EquipmentResource extends Resource
                 TextInput::make('year')->label(__('fields.year'))->integer()->minValue(1950)->maxValue((int) date('Y') + 1),
                 DatePicker::make('purchased_on')->label(__('fields.purchased_on'))->maxDate(now()),
                 TextInput::make('purchase_cost')->label(__('fields.purchase_cost'))->numeric()->minValue(0)
-                    ->suffix(fn () => tenant()?->currency ?? 'YER'),
+                    ->suffix(fn () => __('billing.currencies.'.(tenant()?->currency ?? 'YER'))),
             ]),
             Section::make(__('sections.engine_hours'))->columns(2)->schema([
                 Toggle::make('tracks_hours')->label(__('fields.tracks_hours'))->live()->columnSpanFull(),
@@ -192,7 +193,7 @@ class EquipmentResource extends Resource
 
     public static function hours(mixed $value): string
     {
-        return Number::format((float) $value, maxPrecision: 1, locale: app()->getLocale()).' '.__('fields.hours_short');
+        return Number::format((float) $value, maxPrecision: 1, locale: Locales::numbers()).' '.__('fields.hours_short');
     }
 
     /** @return array{label: string, color: string} */
@@ -202,9 +203,9 @@ class EquipmentResource extends Resource
 
         return match (true) {
             $left === null => ['label' => '—', 'color' => 'gray'],
-            $left <= 0 => ['label' => __('fields.service_overdue', ['hours' => Number::format(abs($left), maxPrecision: 1, locale: app()->getLocale())]), 'color' => 'danger'],
-            $left <= (float) $record->remind_before_hours => ['label' => __('fields.service_due_in', ['hours' => Number::format($left, maxPrecision: 1, locale: app()->getLocale())]), 'color' => 'warning'],
-            default => ['label' => __('fields.service_in', ['hours' => Number::format($left, maxPrecision: 1, locale: app()->getLocale())]), 'color' => 'success'],
+            $left <= 0 => ['label' => __('fields.service_overdue', ['hours' => Number::format(abs($left), maxPrecision: 1, locale: Locales::numbers())]), 'color' => 'danger'],
+            $left <= (float) $record->remind_before_hours => ['label' => __('fields.service_due_in', ['hours' => Number::format($left, maxPrecision: 1, locale: Locales::numbers())]), 'color' => 'warning'],
+            default => ['label' => __('fields.service_in', ['hours' => Number::format($left, maxPrecision: 1, locale: Locales::numbers())]), 'color' => 'success'],
         };
     }
 
@@ -245,7 +246,7 @@ class EquipmentResource extends Resource
                         ->default(true)->visible($record->tracks_hours)->columnSpanFull(),
                     TextInput::make('performed_by')->label(__('fields.performed_by'))->maxLength(255),
                     TextInput::make('labor_cost')->label(__('fields.labor_cost'))->numeric()->minValue(0)->default(0)
-                        ->suffix(fn () => tenant()?->currency ?? 'YER'),
+                        ->suffix(fn () => __('billing.currencies.'.(tenant()?->currency ?? 'YER'))),
                     Textarea::make('description')->label(__('fields.description'))->maxLength(2000)->columnSpanFull(),
                 ]),
                 Repeater::make('parts')->label(__('fields.parts_used'))->helperText(__('fields.parts_used_help'))

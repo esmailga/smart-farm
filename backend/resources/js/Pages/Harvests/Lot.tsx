@@ -59,7 +59,7 @@ export default function LotShow({ farm, lot, harvest, plants, movements, options
 
     return (
         <AppLayout title={t('lot.title', { code: lot.code })}>
-            <nav className="text-sm text-stone-500">
+            <nav className="sf-crumbs text-sm text-stone-500">
                 <Link href={farm.map_url} className="hover:underline">
                     <bdi>{farm.name}</bdi>
                 </Link>
