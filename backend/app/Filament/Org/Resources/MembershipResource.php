@@ -35,8 +35,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 /**
- * Members and consultants of the organization. Inviting new people arrives with
- * the invitation flow; here owners manage type, status and expiry.
+ * Members of the organization. Owners add staff here; doctors and engineers from outside
+ * are provided by the platform, which fixes their role and caps their permissions.
  */
 class MembershipResource extends Resource
 {
@@ -57,9 +57,11 @@ class MembershipResource extends Resource
         return $schema->columns(2)->components([
             TextEntry::make('person')->label(__('fields.name'))->columnSpanFull()
                 ->state(fn (?Membership $record) => $record?->user ? $record->user->name.' · '.$record->user->email : null),
+            Text::make(__('fields.provided_by_platform_help'))->color('info')->columnSpanFull()
+                ->visible(fn (?Membership $record) => $record?->isProvided() ?? false),
             ...static::accessFields(),
-            Select::make('membership_type')->label(__('fields.membership_type'))
-                ->options(MembershipType::class)->required(),
+            TextEntry::make('membership_source')->label(__('fields.membership_type'))
+                ->state(fn (?Membership $record) => static::sourceLabel($record)),
             Select::make('status')->label(__('fields.status'))
                 ->options(MembershipStatus::class)->required(),
             DateTimePicker::make('expires_at')->label(__('fields.expires_at'))
@@ -93,9 +95,13 @@ class MembershipResource extends Resource
                 }
                 $key = static::permissionKey($permission);
                 $rows[] = Checkbox::make("permissions.{$key}.allowed")->label($permission->getLabel())->live()
+                    ->disabled(fn (?Membership $record) => $record !== null && ! $members->platformAllows($record, $permission))
                     ->helperText(function (Get $get, ?Membership $record) use ($members, $permission, $key): ?string {
                         if ($record === null) {
                             return null;
+                        }
+                        if (! $members->platformAllows($record, $permission)) {
+                            return __('fields.permission_beyond_platform');
                         }
                         $fromRole = $members->roleHas($record, $permission);
                         $allowed = (bool) $get("permissions.{$key}.allowed");
@@ -141,7 +147,8 @@ class MembershipResource extends Resource
                 ->options(fn (?Membership $record) => $record && app(Members::class)->role($record) === Role::OrgOwner
                     ? [Role::OrgOwner->value => Role::OrgOwner->getLabel()]
                     : collect(Members::assignableRoles())->mapWithKeys(fn (Role $r) => [$r->value => $r->getLabel()])->all())
-                ->disabled(fn (?Membership $record) => $record && app(Members::class)->role($record) === Role::OrgOwner),
+                ->disabled(fn (?Membership $record) => $record && ($record->isProvided() || app(Members::class)->role($record) === Role::OrgOwner))
+                ->helperText(fn (?Membership $record) => $record?->isProvided() ? __('fields.provided_role_help') : null),
             CheckboxList::make('farm_ids')->label(__('fields.farms'))->columns(2)
                 ->options(fn () => Farm::query()->orderBy('name')->pluck('name', 'id')->all())
                 ->helperText(__('fields.member_farms_help'))
@@ -172,7 +179,9 @@ class MembershipResource extends Resource
 
                         return $changes->isEmpty() ? null : trim(($added ? "+{$added} " : '').($removed ? "−{$removed}" : ''));
                     })->placeholder('—'),
-                TextColumn::make('membership_type')->label(__('fields.membership_type'))->badge(),
+                TextColumn::make('membership_type')->label(__('fields.membership_type'))->badge()
+                    ->state(fn (Membership $record) => static::sourceLabel($record))
+                    ->color(fn (Membership $record) => $record->isProvided() ? 'info' : 'gray'),
                 TextColumn::make('status')->label(__('fields.status'))->badge(),
                 TextColumn::make('expires_at')->label(__('fields.expires_at'))->dateTime()
                     ->placeholder(__('fields.never')),
@@ -182,6 +191,16 @@ class MembershipResource extends Resource
                 SelectFilter::make('status')->label(__('fields.status'))->options(MembershipStatus::class),
             ])
             ->recordActions([EditAction::make()]);
+    }
+
+    /** "Staff member", or "Provided by the platform" for vetted doctors and engineers. */
+    public static function sourceLabel(?Membership $record): ?string
+    {
+        return match (true) {
+            $record === null => null,
+            $record->isProvided() => __('fields.provided_by_platform'),
+            default => $record->membership_type->getLabel(),
+        };
     }
 
     public static function canCreate(): bool

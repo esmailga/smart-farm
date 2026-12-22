@@ -8,8 +8,10 @@ use App\Domains\Access\Enums\PermissionScope;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Models\MembershipPermission;
 use App\Domains\Farms\Models\Farm;
+use App\Domains\Professionals\Models\VettedProfessional;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role as RoleModel;
 use Spatie\Permission\PermissionRegistrar;
@@ -17,12 +19,16 @@ use Spatie\Permission\PermissionRegistrar;
 /**
  * Central place for role/permission questions, always evaluated inside one organization.
  * A member's permissions are their role's, plus the ones the owner added to them and minus
- * the ones the owner removed (membership_permissions).
+ * the ones the owner removed (membership_permissions). For a doctor or engineer the platform
+ * provided, the result is then capped by the platform's limit for that person.
  */
 class AccessManager
 {
     /** @var array<string, array<string, MembershipPermission>> "user|organization" => permission => change */
     private array $changes = [];
+
+    /** @var array<string, VettedProfessional|false> "user|organization" => the profile the membership came from */
+    private array $professionals = [];
 
     public function __construct(private readonly PermissionRegistrar $registrar) {}
 
@@ -60,12 +66,32 @@ class AccessManager
             return false;
         }
 
+        $professional = $this->providedAs($user, $organization);
+        if ($professional !== null && ! $professional->allows($permission)) {
+            return false; // beyond the platform's limit, whatever the role or the owner says
+        }
+
         $change = $this->changes($user, $organization)[$permission->value] ?? null;
         if ($change !== null) {
             return $change->effect === PermissionEffect::Added;
         }
 
         return $this->roleCan($user, $organization, $permission);
+    }
+
+    /**
+     * The vetted profile this member was provided under, or null for members the owner added.
+     * Loaded once per request.
+     */
+    public function providedAs(User $user, Organization $organization): ?VettedProfessional
+    {
+        $key = $user->getKey().'|'.$organization->getKey();
+        $this->professionals[$key] ??= VettedProfessional::query()
+            ->whereIn('id', DB::table('organization_user')->select('vetted_professional_id')
+                ->where('organization_id', $organization->getKey())->where('user_id', $user->getKey()))
+            ->first() ?? false;
+
+        return $this->professionals[$key] ?: null;
     }
 
     /** What the member's role alone gives, before the owner's changes. */
@@ -133,6 +159,7 @@ class AccessManager
     public function flushChanges(): void
     {
         $this->changes = [];
+        $this->professionals = [];
     }
 
     /**
