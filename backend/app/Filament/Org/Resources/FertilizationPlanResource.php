@@ -2,6 +2,9 @@
 
 namespace App\Filament\Org\Resources;
 
+use App\Domains\Analysis\Models\LabTest;
+use App\Domains\Analysis\Services\AmountSuggestions;
+use App\Domains\Analysis\Services\NutrientOverlap;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Models\Season;
@@ -17,6 +20,7 @@ use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\FertilizationPlanResource\Pages;
 use App\Models\User;
+use App\Support\Filament\Lines;
 use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -31,6 +35,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -71,6 +76,8 @@ class FertilizationPlanResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
+            static::waitingSuggestions(),
+            static::overlapWarning(),
             Section::make(__('sections.plan'))->columns(2)->columnSpanFull()->schema([
                 TextInput::make('name')->label(__('fields.name'))->required()->maxLength(255),
                 Select::make('farm_id')->label(__('fields.farm'))->options(fn () => static::manageableFarms())->required()->live()
@@ -116,6 +123,29 @@ class FertilizationPlanResource extends Resource
         ]);
     }
 
+    /** Links to the tests whose suggested amounts for this plan wait for a decision. */
+    public static function waitingSuggestions(): Callout
+    {
+        $tests = fn (?FertilizationPlan $record): array => $record?->farm !== null && Gate::allows('viewFarm', [LabTest::class, $record->farm])
+            && app(AmountSuggestions::class)->available($record->farm) ? app(AmountSuggestions::class)->waitingFor($record)->all() : [];
+
+        return Callout::make(__('sections.suggestions_waiting'))->info()->columnSpanFull()->key('suggestions_waiting')
+            ->visible(fn (?FertilizationPlan $record) => $tests($record) !== [])
+            ->footer(fn (?FertilizationPlan $record) => array_map(fn (LabTest $test) => Action::make('open_test_'.str_replace('-', '', $test->id))->link()
+                ->label($test->kind->getLabel()." · \u{2068}{$test->place()}\u{2069} · ".$test->sampled_on?->translatedFormat('j F Y'))
+                ->url(LabTestResource::getUrl('view', ['record' => $test])), $tests($record)));
+    }
+
+    /** The same nutrient is also being given by a doctor's prescription (from the saved plan). */
+    public static function overlapWarning(): Callout
+    {
+        $found = fn (?FertilizationPlan $record): array => $record ? app(NutrientOverlap::class)->forPlan($record) : [];
+
+        return Callout::make(__('sections.same_nutrient_twice'))->warning()->columnSpanFull()->key('nutrient_overlap')
+            ->visible(fn (?FertilizationPlan $record) => $found($record) !== [])
+            ->description(fn (?FertilizationPlan $record) => Lines::html($found($record)));
+    }
+
     public static function table(Table $table): Table
     {
         $crops = CalendarSchema::crops();
@@ -149,7 +179,7 @@ class FertilizationPlanResource extends Resource
             ->icon(Heroicon::OutlinedCheckBadge)
             ->color('success')
             ->visible(fn (FertilizationPlan $record) => $record->approvalState() !== 'approved' && Gate::allows('approve', $record))
-            ->schema([Textarea::make('approval_note')->label(__('fields.approval_note'))->maxLength(2000)])
+            ->schema([static::overlapWarning(), Textarea::make('approval_note')->label(__('fields.approval_note'))->maxLength(2000)])
             ->action(function (FertilizationPlan $record, array $data): void {
                 /** @var User $user */
                 $user = auth()->user();

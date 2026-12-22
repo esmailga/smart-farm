@@ -2,7 +2,9 @@
 
 namespace App\Filament\Org\Resources;
 
+use App\Domains\Analysis\Services\NutrientOverlap;
 use App\Domains\Health\Enums\DoseUnit;
+use App\Domains\Health\Enums\PrescriptionStatus;
 use App\Domains\Health\Enums\TreatmentMethod;
 use App\Domains\Health\Models\Diagnosis;
 use App\Domains\Health\Models\HealthCase;
@@ -14,6 +16,7 @@ use App\Domains\Inventory\Enums\ItemType;
 use App\Domains\Inventory\Models\InventoryItem;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\PrescriptionResource\Pages;
+use App\Support\Filament\Lines;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -22,6 +25,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -72,6 +76,7 @@ class PrescriptionResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
+            static::overlapWarning(),
             Section::make(__('sections.prescription_plan'))->columnSpanFull()->columns(4)->schema([
                 Select::make('diagnosis_id')->label(__('fields.diagnosis'))->columnSpan(2)
                     ->options(fn (Prescription $record) => static::diagnosisOptions($record)),
@@ -119,6 +124,16 @@ class PrescriptionResource extends Resource
             Textarea::make('safety_notes')->label(__('fields.safety_notes'))->rows(3)->maxLength(5000)
                 ->helperText(__('fields.safety_notes_help')),
         ]);
+    }
+
+    /** The same nutrient already comes from a fertilization plan (from the saved draft). */
+    public static function overlapWarning(): Callout
+    {
+        $found = fn (?Prescription $record): array => $record?->status === PrescriptionStatus::Draft ? app(NutrientOverlap::class)->forPrescription($record) : [];
+
+        return Callout::make(__('sections.same_nutrient_twice'))->warning()->columnSpanFull()->key('nutrient_overlap')
+            ->visible(fn (?Prescription $record) => $found($record) !== [])
+            ->description(fn (?Prescription $record) => Lines::html($found($record)));
     }
 
     public static function infolist(Schema $schema): Schema

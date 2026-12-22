@@ -80,9 +80,6 @@ class InventoryItemResource extends Resource
                     TextInput::make('manufacturer')->label(__('fields.manufacturer'))->maxLength(255),
                     TextInput::make('active_ingredient')->label(__('fields.active_ingredient'))->maxLength(255)
                         ->visible($is(ItemType::Fertilizer, ItemType::Pesticide)),
-                    TextInput::make('n_pct')->label(__('fields.n_pct'))->numeric()->minValue(0)->maxValue(100)->visible($is(ItemType::Fertilizer)),
-                    TextInput::make('p_pct')->label(__('fields.p_pct'))->numeric()->minValue(0)->maxValue(100)->visible($is(ItemType::Fertilizer)),
-                    TextInput::make('k_pct')->label(__('fields.k_pct'))->numeric()->minValue(0)->maxValue(100)->visible($is(ItemType::Fertilizer)),
                     TextInput::make('phi_days')->label(__('fields.phi_days'))->integer()->minValue(0)->maxValue(365)
                         ->helperText(__('fields.phi_days_help'))->visible($is(ItemType::Pesticide)),
                     TextInput::make('rei_hours')->label(__('fields.rei_hours'))->integer()->minValue(0)->maxValue(2000)
@@ -94,6 +91,11 @@ class InventoryItemResource extends Resource
                     Select::make('toxicity_class')->label(__('fields.toxicity_class'))->options(ToxicityClass::class)
                         ->visible($is(ItemType::Pesticide)),
                 ]),
+
+            Section::make(__('sections.fertilizer_contents'))->description(__('fields.fertilizer_contents_help'))->columns(4)->columnSpanFull()
+                ->visible($is(ItemType::Fertilizer))
+                ->schema(array_map(fn (string $column) => TextInput::make($column)->label(__("fields.{$column}"))
+                    ->numeric()->minValue(0)->maxValue(100)->step('any'), array_keys(InventoryItem::NUTRIENTS))),
 
             Section::make(__('sections.harvested_crop'))->columns(3)->columnSpanFull()
                 ->visible($is(ItemType::HarvestedCrop))

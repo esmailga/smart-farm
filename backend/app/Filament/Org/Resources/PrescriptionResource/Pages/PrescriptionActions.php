@@ -14,6 +14,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
 
@@ -37,7 +38,14 @@ class PrescriptionActions
             ->visible(fn (Prescription $record) => $record->status === PrescriptionStatus::Draft && static::canPrescribe($record))
             ->modalHeading(__('actions.sign_prescription'))
             ->modalSubmitActionLabel(__('actions.sign'))
+            ->mountUsing(function (Prescription $record, ?Schema $schema) use ($before): void {
+                if ($before) {
+                    $before(); // so the warning is about what is on the screen
+                }
+                $schema?->fill();
+            })
             ->schema(fn (Prescription $record) => [
+                PrescriptionResource::overlapWarning(),
                 Text::make(__('fields.signing_as', ['name' => auth()->user()->name, 'time' => now()->timezone(PrescriptionResource::timezone($record))->translatedFormat('j M Y H:i')])),
                 Text::make(__('fields.sign_creates_tasks', ['schedule' => PrescriptionResource::scheduleText($record)])),
                 Select::make('assignees')->label(__('fields.who_applies'))->multiple()
