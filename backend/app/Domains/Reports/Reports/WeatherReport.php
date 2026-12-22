@@ -4,6 +4,7 @@ namespace App\Domains\Reports\Reports;
 
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Calendar\Services\CropCalendars;
+use App\Domains\Calendar\Services\CropCycles;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Reports\Contracts\Report;
 use App\Domains\Reports\Services\ReportContext;
@@ -13,7 +14,6 @@ use App\Domains\Weather\Support\Agro;
 use App\Domains\Weather\Support\CropWeatherDefaults;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Weather over a period or season, by month: rain, temperatures and reference
@@ -105,13 +105,10 @@ class WeatherReport extends Report
     private static function areas(Farm $farm, Collection $byMonth, Collection $settings): array
     {
         $calendars = app(CropCalendars::class);
-        $units = DB::table('plants as p')->join('land_units as u', 'u.id', '=', 'p.land_unit_id')
-            ->where('p.farm_id', $farm->id)->whereNull('p.deleted_at')->whereNull('u.deleted_at')->whereNotNull('p.crop_id')
-            ->groupBy('u.id', 'u.name', 'u.area_m2', 'p.crop_id')
-            ->selectRaw('u.id, u.name, u.area_m2, p.crop_id, COUNT(*) AS plants, percentile_disc(0.5) WITHIN GROUP (ORDER BY p.planted_at) AS planted_at')
-            ->get()->groupBy('id');
+        $cycles = app(CropCycles::class);
+        $units = $cycles->cropAreas($farm)->groupBy('id');
 
-        return $units->map(function (Collection $rows) use ($farm, $byMonth, $settings, $calendars) {
+        return $units->map(function (Collection $rows) use ($farm, $byMonth, $settings, $calendars, $cycles) {
             $main = $rows->sortByDesc('plants')->first();
             $values = $settings->get($main->crop_id)['values'] ?? CropWeatherDefaults::for(null);
             $calendar = $calendars->for($farm, $main->crop_id, null);
@@ -120,7 +117,7 @@ class WeatherReport extends Report
                 $mid = CarbonImmutable::parse($month.'-15');
                 $code = null;
                 if ($calendar) {
-                    $reference = $calendars->referenceDate($calendar, $farm, $mid, collect([$main->planted_at]));
+                    $reference = $cycles->areaReference($calendar, $farm, $mid, $main->planted_at, $main->id);
                     $code = $calendars->expectedOn($calendar, $mid, $reference)->sortByDesc('sort')->first()?->stage->bbch_code;
                 }
                 $mm += (float) $days->sum('et0_mm') * $values[CropWeatherDefaults::kcKey($code)];

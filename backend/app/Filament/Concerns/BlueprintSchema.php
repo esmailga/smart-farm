@@ -8,6 +8,7 @@ use App\Domains\Blueprints\Services\DoseCalculator;
 use App\Domains\Blueprints\Services\PlanStarter;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Fertilization\Models\FertilizationPlan;
+use App\Domains\Irrigation\Models\IrrigationPlan;
 use App\Filament\Org\Resources\FertilizationPlanResource;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -15,6 +16,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
@@ -47,6 +49,55 @@ final class BlueprintSchema
             Repeater::make('lines')->relationship()->label(__('fields.plan_lines'))->columnSpanFull()
                 ->orderColumn('sort')->defaultItems(1)->addActionLabel(__('actions.add_plan_line'))->columns(3)->schema($line),
         ]);
+    }
+
+    /**
+     * Years of the trees' life a line is for, on blueprints and on clients' plans.
+     *
+     * @return array{0: TextInput, 1: TextInput}
+     */
+    public static function ages(): array
+    {
+        return [
+            TextInput::make('age_from')->label(__('fields.tree_age_from'))->helperText(__('fields.tree_age_help'))->placeholder(__('fields.tree_age_any'))
+                ->integer()->minValue(1)->maxValue(200),
+            TextInput::make('age_to')->label(__('fields.tree_age_to'))->placeholder(__('fields.tree_age_any'))->integer()->minValue(1)->maxValue(200)
+                ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                    if (is_numeric($get('age_from')) && (int) $value < (int) $get('age_from')) {
+                        $fail(__('validation.gte.numeric', ['attribute' => __('fields.tree_age_to'), 'value' => $get('age_from')]));
+                    }
+                }),
+        ];
+    }
+
+    /**
+     * A growth stage (or "all year") may repeat among watering lines only for trees of other
+     * ages. It goes on a field that is always filled, since an empty stage is not validated.
+     */
+    public static function oneLinePerStage(): \Closure
+    {
+        return fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+            $key = fn (array $line): array => [($line['growth_stage_id'] ?? null) ?: null, (int) ($line['age_from'] ?? 0), (int) ($line['age_to'] ?? 0)];
+            $own = $key(['growth_stage_id' => $get('growth_stage_id'), 'age_from' => $get('age_from'), 'age_to' => $get('age_to')]);
+            if ($own !== [null, 0, 0] && collect((array) $get('../../lines'))->filter(fn (array $line) => $key($line) === $own)->count() > 1) {
+                $fail(__('messages.watering_line_twice'));
+            }
+        };
+    }
+
+    /** Warns after a plan is worked out: lines without an amount, and trees no age line can count. */
+    public static function amountsNotice(Notification $notice, FertilizationPlan|IrrigationPlan $plan, ?string $body = null): Notification
+    {
+        $missing = $plan instanceof FertilizationPlan ? $plan->lines()->doesntHave('amounts')->whereNull('age_from')->whereNull('age_to')->count() : 0;
+        $aged = $plan->lines()->where(fn (Builder $q) => $q->whereNotNull('age_from')->orWhereNotNull('age_to'))->exists();
+        $undated = $aged ? app(DoseCalculator::class)->withoutPlantingDate($plan) : 0;
+        $warnings = array_filter([
+            $missing > 0 ? __('messages.plan_amounts_missing', ['count' => $missing]) : null,
+            $undated > 0 ? __('messages.plan_trees_without_date', ['count' => $undated]) : null,
+        ]);
+        $notice->body(implode(' ', array_filter([$body, ...$warnings])) ?: null);
+
+        return $warnings !== [] ? $notice->warning()->persistent() : $notice->success();
     }
 
     public static function table(Table $table): Table
@@ -110,10 +161,7 @@ final class BlueprintSchema
                     Farm::query()->findOrFail($data['farm_id']),
                     array_values($data['sections'] ?? []),
                 );
-                $missing = $plan instanceof FertilizationPlan ? $plan->lines()->doesntHave('amounts')->count() : 0;
-                $notice = Notification::make()->title(__('messages.plan_started'));
-                $missing > 0 ? $notice->warning()->persistent()->body(__('messages.plan_amounts_missing', ['count' => $missing])) : $notice->success();
-                $notice->send();
+                self::amountsNotice(Notification::make()->title(__('messages.plan_started')), $plan)->send();
                 $livewire->redirect($resource::getUrl('edit', ['record' => $plan]));
             });
     }

@@ -13,6 +13,8 @@ enum CalendarReference: string implements HasLabel
     case Planting = 'planting';
     /** Day 0 is the start of the farm's season (trees and other perennial crops). */
     case Season = 'season';
+    /** Day 0 is the last cut, or the season start before the first one (qat, which regrows after every cut). */
+    case Cut = 'cut';
 
     public static function translationKey(): string
     {

@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
-import type { Geometry, LandUnit, LandUnitTypeOption } from '../../types/farm';
+import type { CropOption, CropSelection, Geometry, LandUnit, LandUnitTypeOption } from '../../types/farm';
+import CropFields from '../CropFields';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
 
 interface Props {
@@ -12,12 +13,13 @@ interface Props {
     defaultParentId: string | null;
     units: LandUnit[];
     types: LandUnitTypeOption[];
+    crops: CropOption[];
     createUrl: string;
     onClose: () => void;
     onSaved: (unit: LandUnit) => void;
 }
 
-export default function LandUnitForm({ open, unit, geometry, defaultParentId, units, types, createUrl, onClose, onSaved }: Props) {
+export default function LandUnitForm({ open, unit, geometry, defaultParentId, units, types, crops, createUrl, onClose, onSaved }: Props) {
     const { t } = useTranslation();
     const shape = geometry?.type === 'LineString' ? 'LineString' : 'Polygon';
     // A new area follows its parent's level (field > block > section > bed); a line is a row.
@@ -36,6 +38,8 @@ export default function LandUnitForm({ open, unit, geometry, defaultParentId, un
         color: unit?.color ?? '',
         notes: unit?.notes ?? '',
     });
+    const [crop, setCrop] = useState<CropSelection>({ crop_id: unit?.crop_id ?? null, crop_variety_id: unit?.crop_variety_id ?? null, rootstock_id: null });
+    const [plantedOn, setPlantedOn] = useState(unit?.planted_on ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failed, setFailed] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -68,6 +72,9 @@ export default function LandUnitForm({ open, unit, geometry, defaultParentId, un
             parent_id: data.parent_id || null,
             color: data.color || null,
             notes: data.notes || null,
+            crop_id: crop.crop_id,
+            crop_variety_id: crop.crop_variety_id,
+            planted_on: crop.crop_id ? plantedOn || null : null,
             ...(unit ? {} : { geometry }),
         };
         try {
@@ -139,6 +146,14 @@ export default function LandUnitForm({ open, unit, geometry, defaultParentId, un
                         </option>
                     ))}
                 </SelectField>
+                <details open={!!crop.crop_id || !!errors.crop_id || !!errors.planted_on} className="rounded-md border border-stone-200 p-3">
+                    <summary className="cursor-pointer text-sm font-medium text-stone-700">{t('land_unit.crop')}</summary>
+                    <div className="mt-2 space-y-3">
+                        <p className="text-xs text-stone-500">{t('land_unit.crop_hint')}</p>
+                        <CropFields crops={crops} value={crop} onChange={setCrop} errors={errors} hideRootstock />
+                        {crop.crop_id && <TextField label={t('land_unit.planted_on')} type="date" value={plantedOn} onChange={(e) => setPlantedOn(e.target.value)} error={errors.planted_on} />}
+                    </div>
+                </details>
                 <div>
                     <label className="flex items-center gap-3 text-sm font-medium text-stone-700">
                         {t('land_unit.color')}

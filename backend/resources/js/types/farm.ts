@@ -84,6 +84,10 @@ export interface LandUnit {
     notes: string | null;
     has_geometry: boolean;
     plants: number;
+    /** The crop sown on the whole area, when its plants are not on the map one by one. */
+    crop_id: string | null;
+    crop_variety_id: string | null;
+    planted_on: string | null;
 }
 
 export interface TreeNode {
@@ -268,6 +272,8 @@ export interface FertilizerPlanLine {
     method: string;
     stage: string | null;
     timing: string | null;
+    /** Stage, timing, how often and for trees of which age, in words. */
+    schedule: string;
     due_now: boolean;
     amounts: { land_unit_id: string | null; quantity: number; unit: string }[];
 }

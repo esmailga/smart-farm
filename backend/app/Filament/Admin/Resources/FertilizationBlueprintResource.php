@@ -54,6 +54,9 @@ class FertilizationBlueprintResource extends Resource
             Select::make('unit')->label(__('fields.unit'))->required()
                 ->options(fn () => InventorySchema::units(Dimension::Mass->value) + InventorySchema::units(Dimension::Volume->value)),
             Select::make('basis')->label(__('fields.dose_basis'))->options(DoseBasis::class)->required()->default(DoseBasis::PerTree->value),
+            TextInput::make('every_days')->label(__('fields.repeat_every'))->helperText(__('fields.repeat_every_help'))->placeholder(__('fields.repeat_once'))
+                ->integer()->minValue(1)->maxValue(365),
+            ...BlueprintSchema::ages(),
             TranslatableInputs::make('timing', required: false)->columnSpanFull(),
             TranslatableInputs::make('notes', required: false, textarea: true)->columnSpanFull(),
         ]);

@@ -49,6 +49,7 @@ return [
     'watering_task_settings' => 'Watering tasks',
     'start_from_blueprint' => 'Start from a blueprint',
     'start_plan' => 'Create my plan',
+    'recalculate_amounts' => 'Recalculate amounts',
     'review' => 'Review',
     'take_all' => 'Take all',
     'leave_all' => 'Keep all mine',

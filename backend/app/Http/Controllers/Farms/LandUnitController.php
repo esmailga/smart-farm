@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\LandUnitType;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
@@ -21,7 +22,7 @@ class LandUnitController extends Controller
 {
     private const GEOMETRY_TYPES = [...GeoJson::AREA_TYPES, ...GeoJson::LINE_TYPES];
 
-    public function __construct(private readonly GeoJson $geo, private readonly MapPresenter $presenter) {}
+    public function __construct(private readonly GeoJson $geo, private readonly MapPresenter $presenter, private readonly CropCatalogue $catalogue) {}
 
     public function store(Request $request, Farm $farm): JsonResponse
     {
@@ -121,7 +122,24 @@ class LandUnitController extends Controller
             'color' => ['sometimes', 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+            'crop_id' => ['sometimes', 'nullable', 'uuid'],
+            'crop_variety_id' => ['sometimes', 'nullable', 'uuid'],
+            'planted_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:'.now($farm->timezone ?: config('app.timezone'))->toDateString()],
         ]);
+
+        if (array_key_exists('crop_id', $data)) {
+            $changed = $data['crop_id'] !== $unit?->crop_id;
+            $crop = $this->catalogue->resolveSelection($farm->organization_id, $data['crop_id'], $data['crop_variety_id'] ?? null, null, allowHidden: ! $changed);
+            if ($changed) {
+                $this->catalogue->assertCropAllowed($farm, $crop['crop_id'], exceptUnitId: $unit?->id);
+            }
+            $data = [...$data, 'crop_id' => $crop['crop_id'], 'crop_variety_id' => $crop['crop_variety_id']];
+            if ($crop['crop_id'] === null) {
+                $data['planted_on'] = null;
+            }
+        } else {
+            unset($data['crop_variety_id']);
+        }
 
         if (array_key_exists('geometry', $data)) {
             $data['geometry'] = $data['geometry'] === null ? null : $this->geo->toGeometry($data['geometry'], self::GEOMETRY_TYPES);

@@ -220,6 +220,10 @@ class HarvestPlanner
             ->whereIn('land_unit_id', $this->hierarchy->descendantIds($unit))
             ->whereNotNull('crop_id')->distinct()->pluck('crop_id');
 
-        return $crops->count() === 1 ? $crops->first() : null;
+        return match ($crops->count()) {
+            0 => $unit->crop_id,
+            1 => $crops->first(),
+            default => null,
+        };
     }
 }

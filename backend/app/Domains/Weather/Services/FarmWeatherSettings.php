@@ -23,7 +23,9 @@ class FarmWeatherSettings
     public function cropIds(Farm $farm): Collection
     {
         return DB::table('plants')->where('farm_id', $farm->id)->whereNull('deleted_at')->whereNotNull('crop_id')
-            ->distinct()->pluck('crop_id');
+            ->distinct()->pluck('crop_id')
+            ->concat(DB::table('land_units')->where('farm_id', $farm->id)->whereNull('deleted_at')->whereNotNull('crop_id')->distinct()->pluck('crop_id'))
+            ->unique()->values();
     }
 
     /**

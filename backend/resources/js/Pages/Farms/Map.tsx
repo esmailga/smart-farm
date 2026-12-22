@@ -87,6 +87,11 @@ function insideRing(point: number[], ring: number[][]): boolean {
     return inside;
 }
 
+/** The crop chosen for a whole area, to start a harvest or a growth stage from. */
+function unitCrop(unit: LandUnit): CropSelection | null {
+    return unit.crop_id ? { crop_id: unit.crop_id, crop_variety_id: unit.crop_variety_id, rootstock_id: null } : null;
+}
+
 /** The smallest drawn area around a point: the default "inside" for a newly drawn area. */
 function containingUnitId(point: number[], features: MapFeatures | null, excludeId?: string): string | null {
     let best: { id: string; size: number } | null = null;
@@ -887,6 +892,22 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                                 <dt className="text-stone-500">{t('land_unit.plants')}</dt>
                                                 <dd>{formatNumber(selectedUnit.plants, locale)}</dd>
                                             </div>
+                                            {selectedUnit.crop_id && (
+                                                <div className="flex justify-between gap-2">
+                                                    <dt className="text-stone-500">{t('crop.crop')}</dt>
+                                                    <dd>
+                                                        <bdi>
+                                                            {[cropsById[selectedUnit.crop_id]?.name, cropsById[selectedUnit.crop_id]?.varieties.find((v) => v.id === selectedUnit.crop_variety_id)?.name].filter(Boolean).join(' · ')}
+                                                        </bdi>
+                                                    </dd>
+                                                </div>
+                                            )}
+                                            {selectedUnit.planted_on && (
+                                                <div className="flex justify-between">
+                                                    <dt className="text-stone-500">{t('land_unit.planted_on')}</dt>
+                                                    <dd>{formatDate(selectedUnit.planted_on, locale)}</dd>
+                                                </div>
+                                            )}
                                         </dl>
                                         {selectedUnit.notes && <p className="mt-2 whitespace-pre-line text-sm text-stone-600">{selectedUnit.notes}</p>}
                                         {!selectedUnit.has_geometry && <p className="mt-2 text-sm text-amber-700">{t('map.no_shape')}</p>}
@@ -899,8 +920,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                                     {t('cases.report_problem')}
                                                 </Link>
                                             )}
-                                            {can.harvest && selectedUnit.plants > 0 && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('harvest.log')}</Button>}
-                                            {can.stages && selectedUnit.plants > 0 && <Button onClick={() => setStage({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: null })}>{t('stage.record')}</Button>}
+                                            {can.harvest && (selectedUnit.plants > 0 || selectedUnit.crop_id) && <Button onClick={() => setHarvest({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: unitCrop(selectedUnit) })}>{t('harvest.log')}</Button>}
+                                            {can.stages && (selectedUnit.plants > 0 || selectedUnit.crop_id) && <Button onClick={() => setStage({ source: { landUnitId: selectedUnit.id, name: selectedUnit.name }, crop: unitCrop(selectedUnit) })}>{t('stage.record')}</Button>}
                                             {can.fertilizer && <Button onClick={() => setFertilizer({ landUnitId: selectedUnit.id })}>{t('fertilizer.record')}</Button>}
                                             {can.irrigation && <Button onClick={() => setWatering({ landUnitId: selectedUnit.id })}>{t('watering.record')}</Button>}
                                             {can.fruit && selectedUnit.plants > 0 && <Button onClick={() => setFruitCount({ landUnitId: selectedUnit.id, name: selectedUnit.name })}>{t('fruit.count_button')}</Button>}
@@ -1160,6 +1181,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     defaultParentId={unitForm.parentId}
                     units={landUnits}
                     types={options.land_unit_types}
+                    crops={options.crops}
                     createUrl={urls.land_units}
                     onClose={() => setUnitForm(null)}
                     onSaved={async (unit) => {
