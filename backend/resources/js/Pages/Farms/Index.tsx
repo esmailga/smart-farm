@@ -12,7 +12,7 @@ interface FarmRow {
     plants: number;
     land_units: number;
     map_url: string | null;
-    links: { key: 'harvests' | 'weather' | 'imagery' | 'cases'; url: string }[];
+    links: { key: 'harvests' | 'weather' | 'imagery' | 'cases' | 'analytics'; url: string }[];
 }
 
 interface OrganizationRow {

@@ -30,4 +30,7 @@ return [
     'suggestions_waiting' => 'A test suggests new amounts for this plan',
     'test_history' => 'Change over time',
     'overdue_tests' => 'Overdue tests',
+    'cost' => 'Cost',
+    'costs_counted' => 'Already counted',
+    'costs_counted_help' => 'Do not enter fertilizer, sprays, machine repairs or anything taken from stock here. Their cost comes from the stock and repair records.',
 ];

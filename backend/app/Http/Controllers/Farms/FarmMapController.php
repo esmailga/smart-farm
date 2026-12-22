@@ -107,6 +107,7 @@ class FarmMapController extends Controller
                 'tasks' => route('farms.tasks.store', $farm),
                 'harvests' => route('farms.harvests.index', $farm),
                 'harvests_page' => $this->allows($request, $farm, Permission::HarvestsView) ? route('farms.harvests.index', $farm) : null,
+                'analytics' => $this->allows($request, $farm, Permission::ReportsView) ? route('farms.analytics', $farm) : null,
                 'weather' => $this->allows($request, $farm, Permission::WeatherView) ? route('farms.weather', $farm) : null,
                 'outline' => route('farms.outline.update', $farm),
                 'outline_import' => route('farms.outline.import', $farm),

@@ -79,6 +79,7 @@ class FarmController extends Controller
             'weather' => [Permission::WeatherView, 'farms.weather'],
             'imagery' => [Permission::ImageryView, 'farms.imagery'],
             'cases' => [Permission::HealthCasesView, 'farms.cases.index'],
+            'analytics' => [Permission::ReportsView, 'farms.analytics'],
         ];
         $links = [];
         foreach ($pages as $key => [$permission, $route]) {

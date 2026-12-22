@@ -12,6 +12,7 @@ return [
         'catalogue' => 'الكتالوج',
         'equipment' => 'المعدات',
         'inventory' => 'المخزون',
+        'money' => 'المال',
         'system' => 'النظام',
     ],
     'image_upload' => ['singular' => 'صورة مكررة', 'plural' => 'الصور المكررة'],
@@ -136,4 +137,8 @@ return [
     'lab_test' => ['singular' => 'تحليل تربة أو مياه أو أوراق', 'plural' => 'تحاليل التربة والمياه والأوراق'],
     'measurement_range' => ['singular' => 'نطاق قياس', 'plural' => 'نطاقات المنخفض والمرتفع للتحاليل'],
     'test_interval' => ['singular' => 'مدة تكرار تحليل', 'plural' => 'مدة تكرار التحاليل'],
+    'farm_cost' => [
+        'singular' => 'تكلفة',
+        'plural' => 'التكاليف',
+    ],
 ];

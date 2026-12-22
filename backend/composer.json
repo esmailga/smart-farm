@@ -21,6 +21,7 @@
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
         "mpdf/mpdf": "^8.3",
+        "openspout/openspout": "^4.33",
         "spatie/laravel-activitylog": "^4.12",
         "spatie/laravel-permission": "^8.6",
         "spatie/laravel-translatable": "^6.14",

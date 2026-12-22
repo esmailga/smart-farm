@@ -46,6 +46,10 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'costs' => [
+            'view' => 'See costs, cost per kg and profit',
+            'manage' => 'Record and change costs',
+        ],
         'professionals' => [
             'request_doctor' => 'Request a doctor from the platform',
             'request_engineer' => 'Request an engineer from the platform',
@@ -594,4 +598,19 @@ return [
         'b_pct' => 'Boron (B)',
     ],
     'suggestion_status' => ['pending' => 'Waiting', 'accepted' => 'Accepted', 'left' => 'Left as it was'],
+    'cost_category' => [
+        'labour' => 'Labour',
+        'water' => 'Water',
+        'fuel' => 'Diesel and fuel',
+        'electricity' => 'Electricity',
+        'rent' => 'Rent',
+        'transport' => 'Transport',
+        'machinery' => 'Machines and repairs',
+        'packing' => 'Packing',
+        'seeds' => 'Seeds and seedlings',
+        'other' => 'Other',
+        'fertilizer' => 'Fertilizer',
+        'treatment' => 'Sprays and treatment',
+        'supplies' => 'Other supplies',
+    ],
 ];

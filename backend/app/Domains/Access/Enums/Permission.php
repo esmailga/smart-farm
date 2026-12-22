@@ -72,6 +72,10 @@ enum Permission: string implements HasLabel
     case LabTestsManage = 'lab_tests.manage';
     case LabTestsReview = 'lab_tests.review';
 
+    // Costs, cost per kg and profit.
+    case CostsView = 'costs.view';
+    case CostsManage = 'costs.manage';
+
     public static function translationKey(): string
     {
         return 'enums.permission';
@@ -100,6 +104,7 @@ enum Permission: string implements HasLabel
             self::IrrigationView, self::IrrigationManage, self::IrrigationRecord,
             self::WeatherView, self::ImageryView, self::SalesRecord,
             self::LabTestsView, self::LabTestsCollect, self::LabTestsManage, self::LabTestsReview,
+            self::CostsView, self::CostsManage,
         ], true);
     }
 
@@ -121,7 +126,7 @@ enum Permission: string implements HasLabel
             'stock' => [self::InventoryView, self::InventoryManage, self::PurchasesRecord, self::SalesRecord, self::SalesViewPrices, self::StockAdjust, self::CatalogueView, self::CatalogueManage],
             'equipment' => [self::EquipmentView, self::EquipmentManage, self::EquipmentLog],
             'professionals' => [self::RequestDoctor, self::RequestEngineer],
-            'reports' => [self::ReportsView, self::ReportsExport, self::ActivityView, self::MembersView],
+            'reports' => [self::ReportsView, self::ReportsExport, self::CostsView, self::CostsManage, self::ActivityView, self::MembersView],
         ];
     }
 }
