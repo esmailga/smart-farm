@@ -6,6 +6,7 @@ return [
     'pricing' => 'التسعير',
     'features' => 'الميزات',
     'product_details' => 'تفاصيل المنتج',
+    'fertilizer_contents' => 'المحتوى من العناصر',
     'harvested_crop' => 'المحصول المحصود',
     'equipment_details' => 'البيانات',
     'engine_hours' => 'ساعات التشغيل والخدمة',
