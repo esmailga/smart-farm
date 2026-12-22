@@ -14,6 +14,8 @@ use App\Domains\Billing\Notifications\PaymentReviewed;
 use App\Domains\Billing\Notifications\PaymentSubmitted;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use App\Support\Uploads\ImageUploads;
+use App\Support\Uploads\ImageUse;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Http\UploadedFile;
@@ -32,6 +34,7 @@ class Payments
     public function __construct(
         private readonly SubscriptionBilling $billing,
         private readonly AccessManager $access,
+        private readonly ImageUploads $images,
     ) {}
 
     /**
@@ -55,6 +58,11 @@ class Payments
         }
 
         $payment = DB::transaction(function () use ($invoice, $data, $by, $receipt, $method, $amount): PaymentSubmission {
+            // The invoice may have been paid or cancelled since the page was opened.
+            $status = Invoice::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($invoice->id)->status;
+            if ($status !== InvoiceStatus::Unpaid) {
+                throw ValidationException::withMessages(['amount' => __('messages.billing_invoice_not_open')]);
+            }
             $payment = PaymentSubmission::query()->create([
                 'organization_id' => $invoice->organization_id,
                 'invoice_id' => $invoice->id,
@@ -68,8 +76,8 @@ class Payments
                 'status' => PaymentStatus::Pending,
             ]);
             if ($receipt) {
-                $path = $receipt->store("payment-receipts/{$invoice->organization_id}/{$invoice->id}", (string) config('filesystems.default'));
-                $payment->forceFill(['receipt_path' => $path])->save();
+                $image = $this->images->storeOne($receipt, "payment-receipts/{$invoice->organization_id}/{$invoice->id}", ImageUse::Receipt, $by, 'receipt', place: "payment-receipts/{$payment->id}");
+                $payment->forceFill(['receipt_path' => $image->path, 'receipt_duplicate' => $image->reused])->save();
             }
 
             return $payment;

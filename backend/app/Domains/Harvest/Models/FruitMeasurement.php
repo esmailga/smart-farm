@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $brix
  * @property string|null $defects
  * @property string|null $photo_path
+ * @property int|null $photo_size
  * @property string|null $notes
  */
 class FruitMeasurement extends Model
@@ -33,7 +34,7 @@ class FruitMeasurement extends Model
 
     protected $fillable = [
         'organization_id', 'fruit_id', 'measured_on', 'diameter_mm', 'length_mm', 'weight_g', 'colour', 'brix', 'defects',
-        'photo_path', 'notes', 'created_by',
+        'photo_path', 'photo_size', 'notes', 'created_by',
     ];
 
     protected function casts(): array

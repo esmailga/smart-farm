@@ -61,7 +61,7 @@ final class PlanResourceSchema
     }
 
     /** Limits shown in the packages and add-ons lists, so they are easy to check and change. */
-    private const LIMIT_COLUMNS = [FeatureCode::MaxPlants, FeatureCode::MaxCrops, FeatureCode::MaxUsers];
+    private const LIMIT_COLUMNS = [FeatureCode::MaxPlants, FeatureCode::MaxCrops, FeatureCode::MaxUsers, FeatureCode::MaxPhotoStorage];
 
     /** "Unlimited", a number, or a dash when the package does not set it. */
     public static function limitLabel(Plan $plan, FeatureCode $code): string

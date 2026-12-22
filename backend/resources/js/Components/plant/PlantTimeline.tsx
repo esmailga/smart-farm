@@ -8,8 +8,6 @@ interface Props {
     entries: TimelineEntry[];
     canNote: boolean;
     notesUrl: string;
-    maxPhotos: number;
-    maxPhotoMb: number;
     onChange: (entries: TimelineEntry[]) => void;
 }
 
@@ -50,14 +48,13 @@ const FILTERS = ['fertilizer', 'irrigation', 'treatment', 'task', 'stage', 'stem
 type Filter = (typeof FILTERS)[number];
 const filterOf = (type: TimelineEntry['type']): Filter => (type === 'added' ? 'changed' : type === 'watering' ? 'irrigation' : type);
 
-/** A plant's history, newest first, with a form to add a note and photos. */
-export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, maxPhotoMb, onChange }: Props) {
+/** A plant's history, newest first, with a form to add a note. */
+export default function PlantTimeline({ entries, canNote, notesUrl, onChange }: Props) {
     const { t, locale } = useTranslation();
     const today = new Date().toISOString().slice(0, 10);
     const [open, setOpen] = useState(false);
     const [body, setBody] = useState('');
     const [date, setDate] = useState(today);
-    const [photos, setPhotos] = useState<File[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const [zoom, setZoom] = useState<string | null>(null);
@@ -73,39 +70,17 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
     const shown = filter ? entries.filter((entry) => filterOf(entry.type) === filter) : entries;
     const arrow = locale === 'ar' ? ' ← ' : ' → ';
 
-    const pickPhotos = (files: FileList | null) => {
-        const list = Array.from(files ?? []);
-        const tooBig = list.find((file) => file.size > maxPhotoMb * 1024 * 1024);
-        if (list.length > maxPhotos) {
-            setErrors({ photos: t('history.too_many_photos', { count: maxPhotos }) });
-        } else if (tooBig) {
-            setErrors({ photos: t('history.photo_too_big', { mb: maxPhotoMb }) });
-        } else {
-            setErrors({});
-        }
-        setPhotos(list.slice(0, maxPhotos));
-    };
-
     const save = async () => {
         setSaving(true);
         setErrors({});
-        const form = new FormData();
-        form.append('observed_on', date);
-        form.append('body', body);
-        photos.forEach((photo) => form.append('photos[]', photo));
         try {
-            const result = await http.post<{ timeline: TimelineEntry[] }>(notesUrl, form);
+            const result = await http.post<{ timeline: TimelineEntry[] }>(notesUrl, { observed_on: date, body });
             onChange(result.timeline);
             setBody('');
-            setPhotos([]);
             setDate(today);
             setOpen(false);
         } catch (error) {
-            if (error instanceof HttpError && error.status === 413) {
-                setErrors({ photos: t('history.photo_too_big', { mb: maxPhotoMb }) });
-            } else {
-                setErrors(error instanceof HttpError && error.status === 422 ? error.fieldErrors() : { body: t('common.error') });
-            }
+            setErrors(error instanceof HttpError && error.status === 422 ? error.fieldErrors() : { body: t('common.error') });
         } finally {
             setSaving(false);
         }
@@ -116,8 +91,6 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
         const result = await http.delete<{ timeline: TimelineEntry[] }>(`${notesUrl}/${entry.note_id}`);
         onChange(result.timeline);
     };
-
-    const photoError = Object.entries(errors).find(([key]) => key.startsWith('photos'))?.[1];
 
     const others = (entry: TimelineEntry) =>
         'with_others' in entry && entry.with_others ? <p className="text-xs text-stone-500">{t('history.with_others', { count: formatNumber(entry.with_others, locale) })}</p> : null;
@@ -266,26 +239,11 @@ export default function PlantTimeline({ entries, canNote, notesUrl, maxPhotos, m
                         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={5000} className="mt-1 w-full rounded-md border border-stone-300 bg-white px-2 py-1.5" />
                         {errors.body && <span className="mt-1 block text-red-700">{errors.body}</span>}
                     </label>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="block text-sm">
-                            <span className="font-medium">{t('history.date')}</span>
-                            <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} className="mt-1 w-full rounded-md border border-stone-300 bg-white px-2 py-1.5" />
-                            {errors.observed_on && <span className="mt-1 block text-red-700">{errors.observed_on}</span>}
-                        </label>
-                        <label className="block text-sm">
-                            <span className="font-medium">{t('history.photos')}</span>
-                            <input type="file" accept="image/*" multiple onChange={(e) => pickPhotos(e.target.files)} className="mt-1 block w-full text-sm" />
-                            <span className="mt-1 block text-xs text-stone-500">{t('history.photos_hint', { count: maxPhotos, mb: maxPhotoMb })}</span>
-                            {photoError && <span className="mt-1 block text-red-700">{photoError}</span>}
-                        </label>
-                    </div>
-                    {photos.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                            {photos.map((photo) => (
-                                <img key={photo.name + photo.size} src={URL.createObjectURL(photo)} alt="" className="h-16 w-16 rounded object-cover" />
-                            ))}
-                        </div>
-                    )}
+                    <label className="block text-sm sm:w-1/2">
+                        <span className="font-medium">{t('history.date')}</span>
+                        <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} className="mt-1 w-full rounded-md border border-stone-300 bg-white px-2 py-1.5" />
+                        {errors.observed_on && <span className="mt-1 block text-red-700">{errors.observed_on}</span>}
+                    </label>
                     <div className="flex gap-2">
                         <button type="submit" disabled={saving} className="rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-60">
                             {saving ? t('common.saving') : t('common.save')}

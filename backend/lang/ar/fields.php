@@ -309,7 +309,6 @@ return [
     'reported_by' => 'المُبلِّغ',
     'reported_symptoms' => 'الأعراض المُبلَّغ عنها',
     'result' => 'النتيجة',
-    'result_file' => 'ملف تقرير المختبر',
     'result_on' => 'تاريخ النتيجة',
     'sample_type' => 'العينة',
     'sent_on' => 'تاريخ الإرسال',
