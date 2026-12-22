@@ -32,7 +32,7 @@ lang/vendor/   Arabic strings Filament is missing upstream
 
 - Web app: `/farms` lists the farms you can open; `/farms/{farm}/map` is the map (MapLibre GL + terra-draw). Plant cards are at `/farms/{farm}/plants/{plant}`, printable QR labels at `/farms/{farm}/labels`.
 - QR tags encode `/t/{tag_code}`. Keep that address stable: it is printed on labels in the field.
-- Basemaps are raster tile URLs in `config/map.php`, changeable through `MAP_*` in `.env`. Default satellite: Esri World Imagery (needs an ArcGIS account for commercial use before launch).
+- The map background is satellite only: a raster tile URL in `config/map.php`, changeable through `MAP_SATELLITE_*` in `.env`. Default: Esri World Imagery (needs an ArcGIS account for commercial use before launch).
 - Area and length of land units are always computed by PostGIS from the geometry (geodesic, m² and m).
 - Bulk placement (grid, import) inserts in chunks without model events and writes one `plants_placed` activity entry per batch.
 - Plant limit: a farm is capped only when its package or an add-on sets `limits.max_plants`.
