@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A BBCH principal growth stage of a crop (00 = germination / bud development,
- * ... 89 = fully ripe, 9x = senescence). Curated by the platform.
+ * ... 89 = fully ripe, 9x = senescence). Curated by the platform; organizations
+ * write the stages of the crops they add themselves.
  *
  * @property string $id
  * @property string $crop_id

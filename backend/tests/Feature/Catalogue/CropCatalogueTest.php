@@ -12,12 +12,15 @@ use App\Domains\Catalogue\Models\Rootstock;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Plant;
+use App\Domains\Irrigation\Models\IrrigationPlan;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Admin\Resources\CropResource\Pages\EditCrop;
 use App\Filament\Admin\Resources\CropResource\Pages\ListCrops as AdminListCrops;
 use App\Filament\Admin\Resources\CropResource\RelationManagers\VarietiesRelationManager;
 use App\Filament\Org\Resources\CropResource\Pages\CreateCrop;
+use App\Filament\Org\Resources\CropResource\Pages\EditCrop as OrgEditCrop;
 use App\Filament\Org\Resources\CropResource\Pages\ListCrops;
+use App\Filament\Org\Resources\CropResource\RelationManagers\GrowthStagesRelationManager;
 use App\Models\User;
 use Database\Seeders\CropCatalogueSeeder;
 use Filament\Facades\Filament;
@@ -308,5 +311,37 @@ class CropCatalogueTest extends TestCase
         $worker = $this->memberOf($this->organization, Role::Worker);
         $this->actingAs($worker)->get("/org/{$this->organization->slug}/crops/create")->assertForbidden();
         $this->actingAs($worker)->get("/org/{$this->organization->slug}/crops/{$this->crop('mango')->id}/edit")->assertForbidden();
+    }
+
+    #[Test]
+    public function an_organization_writes_the_growth_stages_of_its_own_crops_only(): void
+    {
+        $this->actingAs($this->owner);
+        $this->enterPanel();
+        $own = Crop::query()->create(['code' => 'zucchini', 'name_translations' => ['ar' => 'كوسا', 'en' => 'Zucchini'],
+            'category' => 'vegetable', 'lifecycle' => 'annual', 'harvest_part' => 'fruit']);
+        $copy = $this->crop('mango')->customizeFor($this->organization->id);
+
+        $this->assertTrue(GrowthStagesRelationManager::canViewForRecord($own, OrgEditCrop::class));
+        $this->assertFalse(GrowthStagesRelationManager::canViewForRecord($copy, OrgEditCrop::class), 'a customised copy uses the platform stages');
+        $this->assertFalse(GrowthStagesRelationManager::canViewForRecord($this->crop('mango'), OrgEditCrop::class));
+
+        $stage = ['bbch_code' => '6', 'sort' => 1, 'name_translations' => ['ar' => 'الإزهار', 'en' => 'Flowering']];
+        $manager = fn () => Livewire::test(GrowthStagesRelationManager::class, ['ownerRecord' => $own, 'pageClass' => OrgEditCrop::class]);
+        $manager()->callTableAction('create', data: $stage)->assertHasNoTableActionErrors();
+        $record = GrowthStage::query()->where('crop_id', $own->id)->sole();
+        $manager()->callTableAction('create', data: $stage)->assertHasTableActionErrors(['bbch_code']);
+
+        // A stage in use stays; an unused one can go.
+        $plan = IrrigationPlan::query()->create(['farm_id' => $this->farm->id, 'crop_id' => $own->id, 'name' => 'Zucchini']);
+        $plan->lines()->create(['method' => 'drip', 'every_days' => 2, 'growth_stage_id' => $record->id, 'sort' => 0]);
+        $manager()->callTableAction('delete', $record)->assertNotified(__('messages.growth_stage_in_use'));
+        $this->assertModelExists($record);
+        $plan->lines()->delete();
+        $manager()->callTableAction('delete', $record);
+        $this->assertModelMissing($record);
+
+        $this->get("/org/{$this->organization->slug}/crops/{$own->id}/edit")->assertOk()
+            ->assertSeeLivewire(GrowthStagesRelationManager::class);
     }
 }

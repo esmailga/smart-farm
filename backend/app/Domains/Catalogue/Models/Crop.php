@@ -6,6 +6,7 @@ use App\Domains\Catalogue\Concerns\SharedCatalogueItem;
 use App\Domains\Catalogue\Enums\CropCategory;
 use App\Domains\Catalogue\Enums\CropLifecycle;
 use App\Domains\Catalogue\Enums\HarvestPart;
+use App\Domains\Farms\Services\PlantStems;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\HasTranslatableInputs;
 use App\Support\Concerns\LogsAllActivity;
@@ -49,6 +50,22 @@ class Crop extends Model
         'is_active' => true,
         'sort' => 0,
     ];
+
+    protected static function booted(): void
+    {
+        // Plants already on the maps get their first stem when their crop starts to grow in mats.
+        static::saved(function (Crop $crop): void {
+            if ($crop->max_stems !== null && ($crop->wasRecentlyCreated || $crop->wasChanged('max_stems'))) {
+                app(PlantStems::class)->seedForCrop($crop);
+            }
+        });
+        // An organization going back to the platform's version of the crop.
+        static::deleted(function (Crop $crop): void {
+            if ($crop->isOverride()) {
+                app(PlantStems::class)->seedForCrop($crop);
+            }
+        });
+    }
 
     protected function casts(): array
     {

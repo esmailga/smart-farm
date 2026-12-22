@@ -3,12 +3,17 @@
 namespace Tests\Feature\Health;
 
 use App\Domains\Access\Enums\Role;
+use App\Domains\Billing\Models\Addon;
+use App\Domains\Billing\Models\Subscription;
+use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
+use App\Domains\Fertilization\Models\FertilizationPlan;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Services\FieldHistory;
 use App\Domains\Inventory\Models\Harvest;
+use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Irrigation\Models\IrrigationAsset;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Models\Organization;
@@ -182,5 +187,85 @@ class FieldHistoryTest extends TestCase
 
         $this->assertStringContainsString($case->reference(), $timeline->firstWhere('type', 'treatment')['title']);
         $this->assertSame(['Prune block A'], $timeline->where('type', 'task')->pluck('title')->values()->all());
+    }
+
+    #[Test]
+    public function a_fertilizer_plan_shows_on_a_case_before_anything_is_applied(): void
+    {
+        $tree = $this->plant($this->blockA);
+        tenancy()->initialize($this->organization);
+        $item = InventoryItem::query()->create(['name' => 'Potash', 'type' => 'fertilizer', 'dimension' => 'mass', 'default_unit' => 'kg']);
+        $plan = function (string $name, ?LandUnit $unit, array $attributes = []) use ($item): void {
+            $plan = FertilizationPlan::query()->create(['farm_id' => $this->farm->id, 'crop_id' => $this->mango(), 'name' => $name, ...$attributes]);
+            $plan->lines()->create(['item_id' => $item->id, 'method' => 'soil', 'timing' => 'Monthly', 'sort' => 0])
+                ->amounts()->create(['land_unit_id' => $unit?->id, 'quantity' => 25, 'unit' => 'kg']);
+        };
+        $plan('Block A plan', $this->blockA);
+        $plan('Farm plan', null);
+        $plan('Block B plan', $this->blockB);
+        $plan('Old plan', $this->blockA, ['is_active' => false]);
+        $plan('Banana plan', $this->blockA, ['crop_id' => Crop::query()->where('code', 'banana')->value('id')]);
+        tenancy()->end();
+
+        $entries = collect(app(FieldHistory::class)->forCase($this->report(['target' => 'plants', 'plant_ids' => [$tree]]))['fertilizer']['entries']);
+
+        $this->assertSame([__('history.plan_in_effect', ['name' => 'Block A plan']), __('history.plan_in_effect', ['name' => 'Farm plan'])], $entries->pluck('title')->sort()->values()->all());
+        $blockPlan = $entries->firstWhere('area', 'Block A');
+        $this->assertSame(__('enums.approval_state.not_approved'), $blockPlan['details'][0]);
+        $this->assertStringContainsString('Potash', $blockPlan['details'][1]);
+        $this->assertStringContainsString('25 kg', $blockPlan['details'][1]);
+    }
+
+    #[Test]
+    public function stems_and_desuckering_show_on_cases_of_crops_that_grow_in_mats_only(): void
+    {
+        $banana = Crop::query()->withoutGlobalScopes()->where('code', 'banana')->value('id');
+        $mats = array_map(fn (float $lon) => $this->actingAs($this->owner)->postJson("/farms/{$this->farm->id}/plants", [
+            'longitude' => $lon, 'latitude' => 15.35, 'crop_id' => $banana, 'land_unit_id' => $this->blockA->id, 'planted_at' => now()->subYears(2)->toDateString(),
+        ])->assertCreated()->json('plant.id'), [44.2, 44.2001]);
+        $this->postJson("/farms/{$this->farm->id}/desuckerings", ['plant_ids' => $mats, 'done_on' => now()->subDay()->toDateString(), 'removed_count' => 3])->assertCreated();
+
+        $service = app(FieldHistory::class);
+        $area = $this->report(['target' => 'area', 'land_unit_id' => $this->blockA->id]);
+        $stems = $service->forCase($area)['stems'];
+        $this->assertSame(1, $stems['count'], 'one round over two mats is shown once; the old mothers are outside the 12 months');
+        $this->assertSame(__('messages.desucker_history_count', ['count' => 3]), $stems['entries'][0]['title']);
+        $this->assertSame([__('history.trees', ['count' => 2])], $stems['entries'][0]['details']);
+
+        $banana = $this->report(['target' => 'plants', 'plant_ids' => [$mats[0]]]);
+        $this->assertContains('stems', $service->categoriesFor($banana, $service->forCase($banana)));
+        $mango = $this->report(['target' => 'plants', 'plant_ids' => [$this->plant($this->blockB, 44.2002)]]);
+        $this->assertNotContains('stems', $service->categoriesFor($mango, $service->forCase($mango)));
+    }
+
+    #[Test]
+    public function the_case_page_in_the_web_app_shows_the_categories_and_links_each_role_to_their_panel(): void
+    {
+        $engineer = $this->memberOf($this->organization, Role::AgriEngineer, [], ['membership_type' => 'consultant', 'expires_at' => now()->addMonth()]);
+        $worker = $this->memberOf($this->organization, Role::Worker);
+        foreach ([$engineer, $worker] as $user) {
+            $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
+        }
+        $tree = $this->plant($this->blockA);
+        $this->fieldWork($tree, $this->plant($this->blockB, 44.2001));
+        $case = $this->report(['target' => 'plants', 'plant_ids' => [$tree]]);
+        $case->forceFill(['opened_by' => $worker->id])->save();
+        $page = fn (User $user) => $this->actingAs($user)->get("/farms/{$this->farm->id}/cases/{$case->id}")->assertOk()->viewData('page')['props'];
+
+        $doctor = $page($this->doctor);
+        $this->assertStringContainsString('/doctor/', $doctor['panel_url']);
+        $history = collect($doctor['history'])->keyBy('key');
+        $this->assertSame(2, $history['fertilizer']['count']);
+        $this->assertFalse($history->has('stems'));
+
+        // Without the Agricultural Engineer add-on there is no engineer panel to open.
+        $this->assertNull($page($engineer)['panel_url']);
+        $this->assertNotNull($page($engineer)['history']);
+        Subscription::query()->withoutGlobalScopes()->where('farm_id', $this->farm->id)->firstOrFail()
+            ->addons()->attach(Addon::query()->where('code', 'agri_engineer')->value('id'), ['id' => (string) Str::uuid7()]);
+        app(Entitlements::class)->flush();
+        $this->assertStringContainsString("/engineer/{$this->organization->slug}/health-cases/{$case->id}", $page($engineer)['panel_url']);
+
+        $this->assertNull($page($worker)['history'], 'people who only see their own reports do not get the field history');
     }
 }

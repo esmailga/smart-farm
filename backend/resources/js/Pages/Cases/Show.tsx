@@ -1,15 +1,18 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { SeverityBadge, StatusBadge, UrgentBadge } from '../../Components/health/CaseBadges';
+import FieldHistory from '../../Components/health/FieldHistory';
 import { Alert } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
-import type { CaseDetail, CasePhoto, CaseSymptom, FarmRef } from '../../types/health';
+import type { CaseDetail, CasePhoto, CaseSymptom, FarmRef, HistoryCategory } from '../../types/health';
 
 interface Props {
     farm: FarmRef;
     case: CaseDetail;
+    /** Null for people who only see their own reports. */
+    history: HistoryCategory[] | null;
     panel_url: string | null;
     list_url: string;
     just_reported: boolean;
@@ -43,7 +46,7 @@ function Symptoms({ symptoms }: { symptoms: CaseSymptom[] }) {
 }
 
 /** One case on the phone: what was reported, what the doctor found, and where it stands. */
-export default function CaseShow({ farm, case: c, panel_url, list_url, just_reported }: Props) {
+export default function CaseShow({ farm, case: c, history, panel_url, list_url, just_reported }: Props) {
     const { t, locale } = useTranslation();
     const [zoom, setZoom] = useState<string | null>(null);
     const section = 'rounded-xl border border-stone-200 bg-white p-4';
@@ -142,6 +145,7 @@ export default function CaseShow({ farm, case: c, panel_url, list_url, just_repo
                             </ul>
                         </section>
                     )}
+                    {history && <FieldHistory categories={history} />}
                 </div>
 
                 <aside className="space-y-4">

@@ -105,6 +105,9 @@ class HealthCasesTest extends TestCase
     public function a_worker_reports_a_problem_with_symptoms_and_photos_from_the_phone(): void
     {
         Notification::fake();
+        $engineer = $this->memberOf($this->organization, Role::AgriEngineer, [], ['membership_type' => 'consultant']);
+        $this->farm->users()->attach($engineer->id, ['id' => (string) Str::uuid7()]);
+        $otherEngineer = $this->memberOf($this->organization, Role::AgriEngineer); // not on this farm
         $plant = $this->plant();
         $other = $this->plant(44.2001);
 
@@ -128,7 +131,8 @@ class HealthCasesTest extends TestCase
         $this->assertSame(1, $case->photos()->count());
         Storage::disk(config('filesystems.default'))->assertExists($case->photos()->first()->path);
 
-        Notification::assertSentTo([$this->owner, $this->doctor], CaseReported::class);
+        Notification::assertSentTo([$this->owner, $this->doctor, $engineer], CaseReported::class);
+        Notification::assertNotSentTo($otherEngineer, CaseReported::class);
         Notification::assertNotSentTo($this->worker, CaseReported::class);
 
         $this->actingAs($this->worker)->get("/farms/{$this->farm->id}/cases/{$case->id}")->assertOk()

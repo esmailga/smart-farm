@@ -12,6 +12,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rules\Unique;
 
 /** BBCH principal growth stages of the crop. */
 class GrowthStagesRelationManager extends RelationManager
@@ -27,6 +28,7 @@ class GrowthStagesRelationManager extends RelationManager
     {
         return $schema->columns(2)->components([
             TextInput::make('bbch_code')->label(__('fields.bbch_code'))->required()->maxLength(3)->regex('/^[0-9]{1,3}$/')
+                ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('crop_id', $this->getOwnerRecord()->getKey()))
                 ->helperText(__('fields.bbch_code_help')),
             TextInput::make('sort')->label(__('fields.sort'))->integer()->minValue(0)->default(0),
             TranslatableInputs::make('name')->columnSpanFull(),

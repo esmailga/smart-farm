@@ -338,7 +338,8 @@ class HealthCases
     public function staff(Farm $farm): Collection
     {
         return $this->members($farm, fn (User $u, Organization $o) => $this->access->can($u, $o, Permission::HealthCasesManage)
-            || ($this->access->can($u, $o, Permission::FarmsManage) && $this->access->can($u, $o, Permission::HealthCasesView)));
+            || ($this->access->can($u, $o, Permission::HealthCasesView) && ($this->access->can($u, $o, Permission::FarmsManage)
+                || $this->access->inOrganization($o, fn () => $u->hasRole(Role::AgriEngineer->value), $u))));
     }
 
     /** Applications not done yet are cancelled with their tasks; the follow-up is done. */
