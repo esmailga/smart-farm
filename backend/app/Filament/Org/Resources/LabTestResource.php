@@ -8,7 +8,6 @@ use App\Domains\Analysis\Enums\LabMethod;
 use App\Domains\Analysis\Enums\Measurement;
 use App\Domains\Analysis\Enums\SoilTexture;
 use App\Domains\Analysis\Models\LabTest;
-use App\Domains\Analysis\Models\LabTestFile;
 use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Farms\Models\Farm;
 use App\Filament\Concerns\CalendarSchema;
@@ -19,13 +18,10 @@ use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
@@ -44,7 +40,7 @@ use Illuminate\Support\HtmlString;
 /**
  * Soil, irrigation water and leaf tests of the farms a person can open: the sample, its
  * numbers (labelled low, suitable or high once the platform has set the range), what was
- * seen in the field, files and the reviewer's advice. Doctors and engineers share them.
+ * seen in the field and the reviewer's advice. Doctors and engineers share them.
  */
 class LabTestResource extends Resource
 {
@@ -115,17 +111,6 @@ class LabTestResource extends Resource
                 array_map(fn (FieldCheck $check) => Select::make("field_check.{$check->value}")->label($check->getLabel())
                     ->options($check->answerOptions())->placeholder('—'), FieldCheck::cases()),
             ),
-            Section::make(__('sections.files'))->columns(2)->schema([
-                FileUpload::make('report')->label(__('fields.lab_report'))->storeFiles(false)
-                    ->visible(fn (Get $get) => static::canEnter($get('farm_id')))
-                    ->helperText(fn (?LabTest $record) => $record?->files->contains('type', LabTestFile::REPORT) ? __('fields.lab_report_replace_help') : null)
-                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])->maxSize(LabTests::MAX_FILE_KB),
-                FileUpload::make('photos')->label(__('fields.photos'))->storeFiles(false)->multiple()
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxFiles(LabTests::MAX_PHOTOS)->maxSize(LabTests::MAX_FILE_KB),
-                CheckboxList::make('remove_files')->label(__('fields.remove_files'))->columnSpanFull()
-                    ->options(fn (?LabTest $record) => $record?->files->pluck('name', 'id')->all() ?? [])
-                    ->visible(fn (?LabTest $record) => $record !== null && $record->files->isNotEmpty()),
-            ]),
         ]);
     }
 
@@ -189,11 +174,6 @@ class LabTestResource extends Resource
                     ->visible(fn (LabTest $record) => isset($record->field_check[$check->value]))
                     ->state(fn (LabTest $record) => isset($record->field_check[$check->value]) ? $check->answerLabel($record->field_check[$check->value]) : null), FieldCheck::cases()),
             ),
-            Section::make(__('fields.photos'))->visible(fn (LabTest $record) => $record->files->contains('type', LabTestFile::PHOTO))->schema([
-                ImageEntry::make('field_photos')->hiddenLabel()->imageHeight(140)
-                    ->state(fn (LabTest $record) => $record->files->where('type', LabTestFile::PHOTO)
-                        ->map(fn (LabTestFile $file) => route('farms.lab-test-files.show', [$record->farm_id, $file->id]))->values()->all()),
-            ]),
         ]);
     }
 

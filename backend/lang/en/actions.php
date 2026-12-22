@@ -57,5 +57,4 @@ return [
     'write_advice' => 'Review and write advice',
     'change_advice' => 'Change the advice',
     'enter_results' => 'Enter or change results',
-    'open_report' => 'Open the lab report',
 ];

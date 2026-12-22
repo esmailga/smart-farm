@@ -30,10 +30,8 @@ class CreateLabTest extends CreateRecord
 
         return $this->saveOrFail(function () use ($farm, $user, $kind, $data, $canEnter): LabTest {
             $sample = $canEnter ? $data : [...$data, 'texture' => null];
-            $test = app(LabTests::class)->create($farm, $user, $kind, $sample, $canEnter ? ($data['results'][$kind->value] ?? []) : null);
-            $this->saveFiles($test, $user, $data, $canEnter);
 
-            return $test;
+            return app(LabTests::class)->create($farm, $user, $kind, $sample, $canEnter ? ($data['results'][$kind->value] ?? []) : null);
         });
     }
 

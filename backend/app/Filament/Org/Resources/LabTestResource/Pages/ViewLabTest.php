@@ -3,7 +3,6 @@
 namespace App\Filament\Org\Resources\LabTestResource\Pages;
 
 use App\Domains\Analysis\Models\LabTest;
-use App\Domains\Analysis\Models\LabTestFile;
 use App\Domains\Analysis\Services\LabTests;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\LabTestResource;
@@ -42,9 +41,6 @@ class ViewLabTest extends ViewRecord
                     Notification::make()->success()->title(__('messages.saved'))->send();
                     $this->redirect(LabTestResource::getUrl('view', ['record' => $record]));
                 }),
-            Action::make('report')->label(__('actions.open_report'))->icon(Heroicon::OutlinedDocumentText)->color('gray')
-                ->visible(fn (LabTest $record) => $record->files->contains('type', LabTestFile::REPORT))
-                ->url(fn (LabTest $record) => route('farms.lab-test-files.show', [$record->farm_id, $record->files->firstWhere('type', LabTestFile::REPORT)?->id]), shouldOpenInNewTab: true),
             EditAction::make()->label(__('actions.enter_results')),
         ];
     }

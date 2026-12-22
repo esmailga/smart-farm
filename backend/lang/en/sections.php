@@ -21,6 +21,5 @@ return [
     'sample' => 'Sample',
     'test_results' => 'Results',
     'field_check' => 'Seen in the field',
-    'files' => 'Files',
     'review' => 'Review and advice',
 ];

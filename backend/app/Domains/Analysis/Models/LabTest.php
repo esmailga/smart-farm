@@ -44,7 +44,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $changed_after_review_at
  * @property string|null $created_by
  * @property-read Collection<int, LabTestResult> $results
- * @property-read Collection<int, LabTestFile> $files
  */
 class LabTest extends Model
 {
@@ -91,12 +90,6 @@ class LabTest extends Model
     public function results(): HasMany
     {
         return $this->hasMany(LabTestResult::class);
-    }
-
-    /** @return HasMany<LabTestFile, $this> */
-    public function files(): HasMany
-    {
-        return $this->hasMany(LabTestFile::class)->orderBy('created_at');
     }
 
     /** @return BelongsTo<Farm, $this> */

@@ -8,26 +8,19 @@ use App\Domains\Analysis\Enums\LabMethod;
 use App\Domains\Analysis\Enums\Level;
 use App\Domains\Analysis\Enums\Measurement;
 use App\Domains\Analysis\Models\LabTest;
-use App\Domains\Analysis\Models\LabTestFile;
 use App\Domains\Analysis\Models\LabTestResult;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Irrigation\Models\IrrigationAsset;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-/** Records soil, water and leaf tests, their results, files and review. */
+/** Records soil, water and leaf tests, their results and review. */
 class LabTests
 {
-    public const MAX_FILE_KB = 10240;
-
-    public const MAX_PHOTOS = 6;
-
-    /** What describes the sample. Everything else is results, files or the review. */
+    /** What describes the sample. Everything else is results or the review. */
     private const SAMPLE = ['land_unit_id', 'irrigation_asset_id', 'crop_id', 'sampled_on', 'depth_from_cm', 'depth_to_cm', 'spots', 'lab_name', 'texture', 'field_check', 'notes'];
 
     public function __construct(private readonly MeasurementRanges $ranges) {}
@@ -79,30 +72,6 @@ class LabTests
             throw ValidationException::withMessages(['advice' => __('messages.lab_test_no_results')]);
         }
         $test->update(['advice' => $advice, 'reviewed_by' => $user->id, 'reviewed_at' => now(), 'changed_after_review_at' => null]);
-    }
-
-    /** @param list<UploadedFile> $files */
-    public function addFiles(LabTest $test, User $user, string $type, array $files): void
-    {
-        if ($type === LabTestFile::PHOTO && $test->files()->where('type', $type)->count() + count($files) > self::MAX_PHOTOS) {
-            throw ValidationException::withMessages(['photos' => __('messages.lab_test_too_many_photos', ['max' => self::MAX_PHOTOS])]);
-        }
-        $disk = (string) config('filesystems.default');
-        foreach ($files as $file) {
-            $attributes = ['type' => $type, 'disk' => $disk, 'name' => mb_substr($file->getClientOriginalName(), 0, 255),
-                'mime' => (string) $file->getMimeType(), 'size' => (int) $file->getSize(), 'uploaded_by' => $user->id];
-            $path = $file->store("lab-tests/{$test->id}", $disk);
-            if ($path === false) {
-                throw ValidationException::withMessages(['photos' => __('messages.photo_upload_failed')]);
-            }
-            $test->files()->create($attributes + ['path' => $path]);
-        }
-    }
-
-    public function removeFile(LabTestFile $file): void
-    {
-        $file->delete();
-        Storage::disk($file->disk)->delete($file->path);
     }
 
     /**

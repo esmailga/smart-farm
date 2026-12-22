@@ -5,7 +5,6 @@ namespace App\Filament\Org\Resources\LabTestResource\Pages;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Services\LabTests;
 use App\Filament\Org\Resources\LabTestResource;
-use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -37,14 +36,9 @@ class EditLabTest extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         /** @var LabTest $record */
-        $user = auth()->user();
-        abort_unless($user instanceof User, 403);
 
-        return $this->saveOrFail(function () use ($record, $user, $data): LabTest {
-            app(LabTests::class)->update($record, $data, $data['results'][$record->kind->value] ?? null);
-            $this->saveFiles($record, $user, $data, true);
-
-            return $record;
+        return $this->saveOrFail(function () use ($record, $data): LabTest {
+            return app(LabTests::class)->update($record, $data, $data['results'][$record->kind->value] ?? null);
         });
     }
 

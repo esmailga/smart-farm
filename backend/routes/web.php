@@ -14,7 +14,6 @@ use App\Http\Controllers\Farms\HarvestPlanController;
 use App\Http\Controllers\Farms\HealthCaseController;
 use App\Http\Controllers\Farms\ImageryController;
 use App\Http\Controllers\Farms\IrrigationAssetController;
-use App\Http\Controllers\Farms\LabTestFileController;
 use App\Http\Controllers\Farms\LandUnitController;
 use App\Http\Controllers\Farms\PlantController;
 use App\Http\Controllers\Farms\PlantNoteController;
@@ -111,7 +110,6 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/cases', [HealthCaseController::class, 'store'])->name('cases.store');
             Route::get('/cases/{case}', [HealthCaseController::class, 'show'])->name('cases.show')->withoutScopedBindings();
             Route::get('/case-photos/{photo}', [HealthCaseController::class, 'photo'])->name('case-photos.show')->withoutScopedBindings();
-            Route::get('/lab-test-files/{file}', [LabTestFileController::class, 'show'])->name('lab-test-files.show')->whereUuid('file')->withoutScopedBindings();
             Route::get('/prescriptions/{prescription}/pdf', [TreatmentController::class, 'pdf'])->name('prescriptions.pdf')->withoutScopedBindings();
             Route::get('/treatments/{application}', [TreatmentController::class, 'show'])->name('treatments.show')->withoutScopedBindings();
             Route::post('/treatments/{application}', [TreatmentController::class, 'store'])->name('treatments.store')->withoutScopedBindings();

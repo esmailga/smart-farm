@@ -192,7 +192,6 @@ return [
     'plan_amounts_missing' => 'Lines without an amount: :count. The number of trees or the area is not known, so enter the amounts yourself.',
     // Soil, water and leaf tests.
     'lab_test_no_results' => 'Enter the results before writing advice.',
-    'lab_test_too_many_photos' => 'A test can have at most :max photos.',
     'lab_test_place_not_on_farm' => 'This area is not on this farm.',
     'lab_test_date_in_future' => 'The sample date cannot be in the future.',
     'lab_test_depth_order' => 'The second depth must be greater than the first.',

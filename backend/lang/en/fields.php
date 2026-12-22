@@ -449,7 +449,4 @@ return [
     'no_advice' => 'No advice written yet',
     'reviewed_by_on' => ':name on :date',
     'reviewed_by' => 'Reviewed by',
-    'lab_report' => 'Lab report (photo or PDF)',
-    'lab_report_replace_help' => 'A new file replaces the current report.',
-    'remove_files' => 'Files to remove',
 ];

@@ -449,7 +449,4 @@ return [
     'no_advice' => 'لم تُكتب توصية بعد',
     'reviewed_by_on' => ':name بتاريخ :date',
     'reviewed_by' => 'المراجع',
-    'lab_report' => 'تقرير المختبر (صورة أو PDF)',
-    'lab_report_replace_help' => 'الملف الجديد يحل محل التقرير الحالي.',
-    'remove_files' => 'ملفات للحذف',
 ];

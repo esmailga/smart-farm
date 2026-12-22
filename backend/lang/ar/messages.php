@@ -192,7 +192,6 @@ return [
     'plan_amounts_missing' => 'بنود بلا كمية: :count. عدد الأشجار أو المساحة غير معروف، لذا أدخل الكميات بنفسك.',
     // Soil, water and leaf tests.
     'lab_test_no_results' => 'أدخل النتائج قبل كتابة التوصية.',
-    'lab_test_too_many_photos' => 'يمكن إضافة :max صور كحد أقصى للتحليل.',
     'lab_test_place_not_on_farm' => 'هذه المنطقة ليست في هذه المزرعة.',
     'lab_test_date_in_future' => 'لا يمكن أن يكون تاريخ العينة في المستقبل.',
     'lab_test_depth_order' => 'يجب أن يكون العمق الثاني أكبر من الأول.',

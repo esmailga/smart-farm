@@ -54,19 +54,6 @@ return new class extends Migration
             $table->unique(['lab_test_id', 'measurement']);
         });
 
-        Schema::create('lab_test_files', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('lab_test_id')->constrained()->cascadeOnDelete();
-            $table->string('type', 8);                                                              // report | photo
-            $table->string('disk', 32);
-            $table->string('path');
-            $table->string('name');
-            $table->string('mime', 64);
-            $table->unsignedInteger('size');
-            $table->foreignUuid('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
-        });
-
         Schema::create('measurement_ranges', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('kind', 8);
@@ -87,7 +74,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('measurement_ranges');
-        Schema::dropIfExists('lab_test_files');
         Schema::dropIfExists('lab_test_results');
         Schema::dropIfExists('lab_tests');
     }

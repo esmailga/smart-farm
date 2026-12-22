@@ -57,5 +57,4 @@ return [
     'write_advice' => 'مراجعة وكتابة التوصية',
     'change_advice' => 'تعديل التوصية',
     'enter_results' => 'إدخال النتائج أو تعديلها',
-    'open_report' => 'فتح تقرير المختبر',
 ];

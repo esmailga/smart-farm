@@ -8,7 +8,6 @@ use App\Domains\Analysis\Enums\LabMethod;
 use App\Domains\Analysis\Enums\Level;
 use App\Domains\Analysis\Enums\Measurement;
 use App\Domains\Analysis\Models\LabTest;
-use App\Domains\Analysis\Models\LabTestFile;
 use App\Domains\Analysis\Models\MeasurementRange;
 use App\Domains\Analysis\Services\LabTests;
 use App\Domains\Catalogue\Models\Crop;
@@ -23,8 +22,6 @@ use App\Filament\Org\Resources\LabTestResource\Pages\ListLabTests;
 use App\Filament\Org\Resources\LabTestResource\Pages\ViewLabTest;
 use App\Models\User;
 use Filament\Facades\Filament;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -100,9 +97,8 @@ class LabTestsTest extends TestCase
 
     #[Test]
     #[DataProvider('locales')]
-    public function an_engineer_records_a_soil_test_with_results_and_files(string $locale): void
+    public function an_engineer_records_a_soil_test_with_results(string $locale): void
     {
-        Storage::fake(config('filesystems.default'));
         $this->enterPanel($this->member(Role::AgriEngineer), $locale);
 
         Livewire::test(CreateLabTest::class)
@@ -111,18 +107,14 @@ class LabTestsTest extends TestCase
                 'land_unit_id' => $this->block->id, 'crop_id' => $this->mango(), 'lab_name' => 'مختبر صنعاء',
                 'depth_from_cm' => 0, 'depth_to_cm' => 30, 'spots' => 12, 'texture' => 'loam', 'field_check' => ['drainage' => 'slow'],
                 'results' => ['soil' => ['ph' => ['value' => '7.8'], 'phosphorus' => ['value' => '6.5', 'method' => 'olsen']]],
-                'report' => UploadedFile::fake()->create('report.pdf', 20, 'application/pdf'),
-                'photos' => [UploadedFile::fake()->image('soil.jpg')],
             ])
             ->call('create')->assertHasNoFormErrors();
 
-        $test = LabTest::query()->with(['results', 'files'])->firstOrFail();
+        $test = LabTest::query()->with('results')->firstOrFail();
         $this->assertSame('to_review', $test->state());
         $this->assertSame(['drainage' => 'slow'], $test->field_check);
         $this->assertEqualsCanonicalizing(['ph', 'phosphorus'], $test->results->map(fn ($r) => $r->measurement->value)->all());
         $this->assertSame(LabMethod::Olsen, $test->results->firstWhere('measurement', Measurement::Phosphorus)->method);
-        $this->assertEqualsCanonicalizing([LabTestFile::REPORT, LabTestFile::PHOTO], $test->files->pluck('type')->all());
-        $test->files->each(fn (LabTestFile $file) => Storage::disk($file->disk)->assertExists($file->path));
 
         Livewire::test(ViewLabTest::class, ['record' => $test->id])->assertOk()
             ->assertSee(__('enums.measurement.phosphorus'))->assertSee(__('fields.range_not_set'))
@@ -192,7 +184,7 @@ class LabTestsTest extends TestCase
 
         Livewire::test(CreateLabTest::class)
             ->fillForm(['kind' => 'soil', 'farm_id' => $this->farm->id])
-            ->assertFormFieldDoesNotExist('results.soil.ph.value')->assertFormFieldHidden('report')
+            ->assertFormFieldDoesNotExist('results.soil.ph.value')
             ->fillForm(['land_unit_id' => $this->block->id])
             ->set('data.results.soil.ph.value', '7')->set('data.texture', 'clay')
             ->call('create')->assertHasNoFormErrors();
@@ -309,55 +301,6 @@ class LabTestsTest extends TestCase
         $latest = $this->soil(['phosphorus' => ['value' => 11, 'method' => 'olsen']]);
 
         $this->assertSame(['value' => 8.0, 'date' => $days(200)['sampled_on']], $this->reading($latest, Measurement::Phosphorus)['previous']);
-    }
-
-    #[Test]
-    public function files_open_only_for_people_who_can_see_the_test(): void
-    {
-        Storage::fake(config('filesystems.default'));
-        $test = $this->soil(['ph' => ['value' => 7]]);
-        app(LabTests::class)->addFiles($test, $this->owner, LabTestFile::REPORT, [UploadedFile::fake()->create('r.pdf', 5, 'application/pdf')]);
-        $file = $test->files()->firstOrFail();
-        $viewer = $this->member(Role::Viewer);
-        $worker = $this->member(Role::Worker);
-        $otherFarm = $this->farmFor($this->organization);
-        $elsewhere = $this->farmFor($otherOrganization = Organization::factory()->create());
-        $stranger = $this->memberOf($otherOrganization, Role::OrgOwner);
-        tenancy()->end();
-
-        $this->actingAs($viewer)->get(route('farms.lab-test-files.show', [$this->farm->id, $file->id]))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->actingAs($worker)->get(route('farms.lab-test-files.show', [$this->farm->id, $file->id]))->assertForbidden();
-        $this->actingAs($this->owner)->get(route('farms.lab-test-files.show', [$otherFarm->id, $file->id]))->assertNotFound();
-        $this->actingAs($stranger)->get(route('farms.lab-test-files.show', [$elsewhere->id, $file->id]))->assertNotFound();
-        $this->assertContains($this->actingAs($stranger)->get(route('farms.lab-test-files.show', [$this->farm->id, $file->id]))->getStatusCode(), [403, 404]);
-    }
-
-    #[Test]
-    #[DataProvider('locales')]
-    public function a_new_report_replaces_the_old_and_photos_are_limited(string $locale): void
-    {
-        Storage::fake(config('filesystems.default'));
-        $test = $this->soil(['ph' => ['value' => 7]]);
-        $tests = app(LabTests::class);
-        $tests->addFiles($test, $this->owner, LabTestFile::REPORT, [UploadedFile::fake()->create('old.pdf', 5, 'application/pdf')]);
-        $tests->addFiles($test, $this->owner, LabTestFile::PHOTO, array_map(fn (int $i) => UploadedFile::fake()->image("{$i}.jpg"), range(1, LabTests::MAX_PHOTOS)));
-        $old = $test->files()->where('type', LabTestFile::REPORT)->firstOrFail();
-        $photo = $test->files()->where('type', LabTestFile::PHOTO)->firstOrFail();
-        $this->enterPanel($this->owner, $locale);
-
-        // One photo too many: nothing is saved and nothing is deleted.
-        Livewire::test(EditLabTest::class, ['record' => $test->id])
-            ->fillForm(['notes' => 'lost', 'remove_files' => [$old->id], 'photos' => [UploadedFile::fake()->image('extra.jpg')]])
-            ->call('save')->assertHasFormErrors(['photos']);
-        $this->assertNull($test->refresh()->notes);
-        Storage::disk($old->disk)->assertExists($old->path);
-
-        Livewire::test(EditLabTest::class, ['record' => $test->id])
-            ->fillForm(['remove_files' => [$photo->id], 'photos' => [UploadedFile::fake()->image('extra.jpg')], 'report' => UploadedFile::fake()->create('new.pdf', 5, 'application/pdf')])
-            ->call('save')->assertHasNoFormErrors();
-        $this->assertSame(['new.pdf'], $test->files()->where('type', LabTestFile::REPORT)->pluck('name')->all());
-        $this->assertSame(LabTests::MAX_PHOTOS, $test->files()->where('type', LabTestFile::PHOTO)->count());
-        Storage::disk($old->disk)->assertMissing($old->path);
     }
 
     #[Test]
