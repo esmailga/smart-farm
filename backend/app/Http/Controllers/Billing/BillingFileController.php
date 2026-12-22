@@ -10,6 +10,7 @@ use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\InvoicePdf;
 use App\Models\User;
+use App\Support\Uploads\ImageUploads;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,14 +34,14 @@ class BillingFileController extends Controller
         ]);
     }
 
-    public function receipt(Request $request, string $payment): Response
+    public function receipt(Request $request, string $payment, ImageUploads $images): Response
     {
         $record = PaymentSubmission::query()->withoutGlobalScopes()->findOrFail($payment);
         $this->authorizeFor($request->user(), $record->organization_id);
         $disk = Storage::disk((string) config('filesystems.default'));
         abort_unless($record->receipt_path && $disk->exists($record->receipt_path), 404);
 
-        return $disk->response($record->receipt_path);
+        return $images->response((string) config('filesystems.default'), $record->receipt_path, cache: false);
     }
 
     private function authorizeFor(?User $user, string $organizationId): void

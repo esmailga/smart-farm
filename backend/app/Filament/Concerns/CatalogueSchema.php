@@ -7,7 +7,7 @@ use App\Domains\Catalogue\Enums\CropLifecycle;
 use App\Domains\Catalogue\Enums\HarvestPart;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Farms\Services\PlantStems;
-use Filament\Forms\Components\FileUpload;
+use App\Support\Uploads\ImageUse;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -21,10 +21,11 @@ final class CatalogueSchema
 {
     /**
      * Customised copies keep the platform code: it links them to the built-in artwork and imports.
+     * Only the platform admin sets crop pictures ($withPicture).
      *
      * @return list<mixed>
      */
-    public static function cropFields(?\Closure $codeRule = null): array
+    public static function cropFields(?\Closure $codeRule = null, bool $withPicture = false): array
     {
         $locked = fn (?Model $record) => $record?->getAttribute('base_id') !== null;
         $code = TextInput::make('code')->label(__('fields.code'))->required()->maxLength(40)
@@ -44,10 +45,7 @@ final class CatalogueSchema
             TextInput::make('max_stems')->label(__('fields.max_stems'))->helperText(__('fields.max_stems_help'))
                 ->integer()->minValue(PlantStems::MIN_STEMS)->maxValue(PlantStems::MAX_STEMS)->nullable(),
             TextInput::make('sort')->label(__('fields.sort'))->integer()->minValue(0)->default(0),
-            FileUpload::make('image_path')->label(__('fields.crop_image'))
-                ->helperText(__('fields.crop_image_help'))
-                ->disk('public')->directory('crops')->visibility('public')
-                ->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(512),
+            ...($withPicture ? [CataloguePicture::make('crops', ImageUse::CropPicture, 512)->label(__('fields.crop_image'))->helperText(__('fields.crop_image_help'))] : []),
             Toggle::make('is_active')->label(__('fields.catalogue_active'))->helperText(__('fields.catalogue_active_help'))->default(true),
             TranslatableInputs::make('notes', required: false, textarea: true)->columnSpanFull(),
         ];

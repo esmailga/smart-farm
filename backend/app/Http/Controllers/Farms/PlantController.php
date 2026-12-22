@@ -84,7 +84,6 @@ class PlantController extends Controller
                 'notes' => route('farms.plants.notes.store', ['farm' => $farm, 'plant' => $plant->id]),
                 'timeline' => route('farms.plants.timeline', ['farm' => $farm, 'plant' => $plant->id]),
             ],
-            'limits' => ['photos' => PlantNoteController::MAX_PHOTOS, 'photo_mb' => intdiv(PlantNoteController::MAX_PHOTO_KB, 1024)],
         ]);
     }
 

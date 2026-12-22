@@ -14,6 +14,7 @@ return [
         'inventory' => 'المخزون',
         'system' => 'النظام',
     ],
+    'image_upload' => ['singular' => 'صورة مكررة', 'plural' => 'الصور المكررة'],
     'activity' => ['singular' => 'نشاط', 'plural' => 'سجل النشاط'],
     'addon' => ['singular' => 'إضافة', 'plural' => 'الإضافات'],
     'farm' => ['singular' => 'مزرعة', 'plural' => 'المزارع'],

@@ -59,6 +59,15 @@ class PlantHistoryTest extends TestCase
         return $this->actingAs($user ?? $this->owner)->getJson("/farms/{$this->farm->id}/plants/{$plant}/timeline")->assertOk()->json('timeline');
     }
 
+    /** A photo added while notes still took photos. */
+    private function oldPhoto(PlantNote $note): PlantNotePhoto
+    {
+        $disk = (string) config('filesystems.default');
+        $path = (string) UploadedFile::fake()->image('leaf.jpg')->store("plant-photos/{$note->plant_id}", $disk);
+
+        return $note->photos()->create(['disk' => $disk, 'path' => $path, 'mime' => 'image/jpeg', 'size' => 1000]);
+    }
+
     #[Test]
     public function the_history_collects_changes_stages_harvests_and_notes(): void
     {
@@ -79,8 +88,8 @@ class PlantHistoryTest extends TestCase
         ])->assertCreated();
         $this->actingAs($this->worker)->post("/farms/{$this->farm->id}/plants/{$plant}/notes", [
             'observed_on' => now()->toDateString(), 'body' => 'أوراق صفراء في الجهة الشمالية',
-            'photos' => [UploadedFile::fake()->image('leaf.jpg', 800, 600)],
         ], ['Accept' => 'application/json'])->assertCreated();
+        $this->oldPhoto(PlantNote::query()->withoutGlobalScopes()->firstOrFail());
 
         $entries = collect($this->timeline($plant));
         $this->assertEqualsCanonicalizing(['added', 'changed', 'stage', 'harvest', 'note'], $entries->pluck('type')->unique()->values()->all());
@@ -132,15 +141,12 @@ class PlantHistoryTest extends TestCase
     }
 
     #[Test]
-    public function notes_need_text_or_a_photo_and_only_authors_or_managers_delete_them(): void
+    public function notes_need_text_and_only_authors_or_managers_delete_them(): void
     {
         $plant = $this->plant();
         $url = "/farms/{$this->farm->id}/plants/{$plant}/notes";
         $this->actingAs($this->worker)->postJson($url, ['observed_on' => now()->toDateString()])
             ->assertUnprocessable()->assertJsonValidationErrors('body');
-        $this->actingAs($this->worker)->post($url, [
-            'observed_on' => now()->toDateString(), 'photos' => [UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')],
-        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('photos.0');
         $this->actingAs($this->worker)->postJson($url, ['observed_on' => now()->addDay()->toDateString(), 'body' => 'x'])
             ->assertUnprocessable()->assertJsonValidationErrors('observed_on');
 
@@ -148,7 +154,8 @@ class PlantHistoryTest extends TestCase
             'observed_on' => now()->toDateString(), 'body' => 'Pruned', 'photos' => [UploadedFile::fake()->image('a.png')],
         ], ['Accept' => 'application/json'])->assertCreated();
         $note = PlantNote::query()->withoutGlobalScopes()->firstOrFail();
-        $photo = PlantNotePhoto::query()->firstOrFail();
+        $this->assertSame(0, PlantNotePhoto::query()->count(), 'notes no longer take photos');
+        $photo = $this->oldPhoto($note);
         Storage::disk($photo->disk)->assertExists($photo->path);
 
         $viewer = $this->memberOf($this->organization, Role::Viewer);

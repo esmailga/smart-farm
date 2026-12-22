@@ -79,7 +79,7 @@ return [
         ],
         'stages' => [
             'view' => 'See growth stages and crop calendars',
-            'record' => 'Record growth stages, notes and photos',
+            'record' => 'Record growth stages and notes',
         ],
         'equipment' => [
             'view' => 'View equipment',

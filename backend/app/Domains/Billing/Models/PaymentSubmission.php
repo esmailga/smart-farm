@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reference
  * @property Carbon $paid_on
  * @property string|null $receipt_path
+ * @property bool $receipt_duplicate the same picture is used in another place
  * @property string|null $notes
  * @property PaymentStatus $status
  * @property string|null $approved_amount
@@ -40,7 +41,7 @@ class PaymentSubmission extends Model
 
     protected $fillable = [
         'organization_id', 'invoice_id', 'submitted_by_id', 'amount', 'currency', 'method', 'reference', 'paid_on',
-        'receipt_path', 'notes', 'status', 'approved_amount', 'reviewed_by_id', 'reviewed_at', 'rejection_reason',
+        'receipt_path', 'receipt_duplicate', 'notes', 'status', 'approved_amount', 'reviewed_by_id', 'reviewed_at', 'rejection_reason',
     ];
 
     protected function casts(): array
@@ -51,6 +52,7 @@ class PaymentSubmission extends Model
             'method' => PaymentMethod::class,
             'status' => PaymentStatus::class,
             'paid_on' => 'date',
+            'receipt_duplicate' => 'boolean',
             'reviewed_at' => 'datetime',
         ];
     }

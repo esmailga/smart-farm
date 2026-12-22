@@ -35,6 +35,8 @@ use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use App\Support\Uploads\ImageUploads;
+use App\Support\Uploads\ImageUse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -50,15 +52,21 @@ use Illuminate\Validation\ValidationException;
  */
 class HealthCases
 {
-    public const MAX_PHOTOS = 6;
+    /** Photos per report and per examination. */
+    public const MAX_PHOTOS = 2;
 
+    /** Largest file that can be picked in the panel; the browser shrinks it before sending. */
     public const MAX_PHOTO_KB = 10240;
+
+    /** Largest file the report page sends, after it shrank the photo. */
+    public const MAX_SENT_KB = 2048;
 
     public const MAX_PLANTS = 5000;
 
     public function __construct(
         private readonly AccessManager $access,
         private readonly LandUnitHierarchy $hierarchy,
+        private readonly ImageUploads $images,
     ) {}
 
     /**
@@ -240,22 +248,9 @@ class HealthCases
     }
 
     /** @param array{result_on: string, result: string|null} $data */
-    public function recordLabResult(LabSample $sample, array $data, ?UploadedFile $file = null): LabSample
+    public function recordLabResult(LabSample $sample, array $data): LabSample
     {
-        $old = $sample->result_path ? [$sample->result_disk, $sample->result_path] : null;
-        $attributes = ['result_on' => $data['result_on'], 'result' => $data['result'] ?? null];
-        if ($file !== null) {
-            $disk = (string) config('filesystems.default');
-            $path = $file->store("lab-results/{$sample->health_case_id}", $disk);
-            if ($path === false) {
-                throw ValidationException::withMessages(['file' => __('messages.photo_upload_failed')]);
-            }
-            $attributes += ['result_disk' => $disk, 'result_path' => $path, 'result_name' => mb_substr($file->getClientOriginalName(), 0, 255)];
-        }
-        $sample->fill($attributes)->save();
-        if ($file !== null && $old !== null) {
-            Storage::disk($old[0])->delete($old[1]);
-        }
+        $sample->fill(['result_on' => $data['result_on'], 'result' => $data['result'] ?? null])->save();
 
         return $sample;
     }
@@ -471,17 +466,15 @@ class HealthCases
      */
     private function storePhotos(HealthCase $case, ?HealthCaseExamination $exam, array $photos, User $by): array
     {
-        $disk = (string) config('filesystems.default');
+        if (count($photos) > self::MAX_PHOTOS) {
+            throw ValidationException::withMessages(['photos' => __('messages.too_many_photos', ['count' => self::MAX_PHOTOS])]);
+        }
         $stored = [];
-        foreach ($photos as $file) {
-            $path = $file->store("case-photos/{$case->organization_id}/{$case->id}", $disk);
-            if ($path === false) {
-                throw ValidationException::withMessages(['photos' => __('messages.photo_upload_failed')]);
-            }
-            $stored[] = [$disk, $path];
+        foreach ($this->images->store($photos, "case-photos/{$case->organization_id}/{$case->id}", ImageUse::CasePhoto, $by, 'photos', $this->farm($case)) as $image) {
+            $stored[] = [$image->disk, $image->path];
             $case->photos()->create([
-                'health_case_examination_id' => $exam?->id, 'disk' => $disk, 'path' => $path,
-                'mime' => (string) $file->getMimeType(), 'size' => (int) $file->getSize(), 'uploaded_by' => $by->id,
+                'health_case_examination_id' => $exam?->id, 'disk' => $image->disk, 'path' => $image->path,
+                'mime' => $image->mime, 'size' => $image->size, 'uploaded_by' => $by->id,
             ]);
         }
 

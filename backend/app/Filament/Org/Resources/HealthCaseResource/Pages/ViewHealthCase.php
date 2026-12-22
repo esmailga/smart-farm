@@ -11,6 +11,7 @@ use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Services\HealthCases;
 use App\Domains\Health\Services\KnowledgeBase;
 use App\Filament\Org\Resources\HealthCaseResource;
+use App\Support\Uploads\ImageUse;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -57,7 +58,7 @@ class ViewHealthCase extends ViewRecord
                     Select::make('symptom_ids')->label(__('fields.symptoms_seen'))->multiple()->searchable()
                         ->options(fn () => app(KnowledgeBase::class)->symptomOptionsByPart($record->organization_id)),
                     Textarea::make('notes')->label(__('fields.notes'))->rows(3)->maxLength(5000),
-                    FileUpload::make('photos')->label(__('fields.photos'))->image()->multiple()
+                    ImageUse::CasePhoto->prepare(FileUpload::make('photos'))->label(__('fields.photos'))->multiple()
                         ->maxFiles(HealthCases::MAX_PHOTOS)->maxSize(HealthCases::MAX_PHOTO_KB)->storeFiles(false),
                 ])
                 ->action(function (HealthCase $record, array $data): void {

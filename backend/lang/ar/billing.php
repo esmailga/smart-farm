@@ -31,6 +31,7 @@ return [
     'receipt_help' => 'صورة الإيصال. غير مطلوبة للدفع النقدي.',
     'payment_submitted' => 'سُجّلت الدفعة. سيصلك إشعار عند مراجعتها.',
     'cancel_invoice' => 'إلغاء الفاتورة',
+    'receipt_duplicate' => 'الصورة نفسها مستخدمة في مكان آخر',
     'view_receipt' => 'عرض الإيصال',
     'period_on_payment' => 'تبدأ عند اعتماد الدفعة',
     'approved_amount_help' => 'عدّل المبلغ إذا وصل مبلغ مختلف.',

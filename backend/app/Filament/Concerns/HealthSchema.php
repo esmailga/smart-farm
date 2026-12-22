@@ -12,6 +12,7 @@ use App\Domains\Health\Models\HealthCondition;
 use App\Domains\Health\Models\HealthConditionSymptom;
 use App\Domains\Health\Models\TreatmentLine;
 use App\Domains\Health\Services\KnowledgeBase;
+use App\Support\Uploads\ImageUse;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -292,8 +293,6 @@ final class HealthSchema
 
     private static function image(string $directory): FileUpload
     {
-        return FileUpload::make('image_path')->label(__('fields.picture'))
-            ->disk('public')->directory("health/{$directory}")->visibility('public')
-            ->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(2048);
+        return CataloguePicture::make("health/{$directory}", ImageUse::HealthPicture, 2048)->label(__('fields.picture'));
     }
 }

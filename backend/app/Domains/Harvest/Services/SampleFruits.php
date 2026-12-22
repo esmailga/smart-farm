@@ -8,10 +8,11 @@ use App\Domains\Farms\Services\TagCodeGenerator;
 use App\Domains\Harvest\Enums\FruitStatus;
 use App\Domains\Harvest\Models\Fruit;
 use App\Domains\Harvest\Models\FruitMeasurement;
+use App\Support\Uploads\ImageUploads;
+use App\Support\Uploads\ImageUse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -23,6 +24,8 @@ class SampleFruits
 {
     /** Most fruits tagged in one go. */
     public const MAX_BATCH = 50;
+
+    public function __construct(private readonly ImageUploads $images) {}
 
     /**
      * @param  array{count?: int|null, position?: string|null, set_on?: string|null, notes?: string|null}  $data
@@ -66,27 +69,23 @@ class SampleFruits
             throw ValidationException::withMessages(['measurement' => __('messages.fruit_measurement_empty')]);
         }
 
-        $path = null;
-        if ($photo !== null) {
-            $path = $photo->store("fruit-photos/{$fruit->organization_id}/{$fruit->id}", (string) config('filesystems.default'));
-            if ($path === false) {
-                throw ValidationException::withMessages(['photo' => __('messages.photo_upload_failed')]);
-            }
-        }
+        $image = $photo === null ? null : $this->images->storeOne(
+            $photo, "fruit-photos/{$fruit->organization_id}/{$fruit->id}", ImageUse::FruitPhoto, auth()->user(), 'photo',
+            Farm::query()->withoutGlobalScopes()->findOrFail($fruit->farm_id),
+        );
 
         try {
             return FruitMeasurement::query()->create([
                 'fruit_id' => $fruit->id,
                 'measured_on' => Carbon::parse($data['measured_on'])->toDateString(),
                 ...$values,
-                'photo_path' => $path ?: null,
+                'photo_path' => $image?->path,
+                'photo_size' => $image?->size,
                 'notes' => $data['notes'] ?? null,
                 'created_by' => auth()->id(),
             ]);
         } catch (\Throwable $e) {
-            if ($path) {
-                Storage::disk((string) config('filesystems.default'))->delete($path);
-            }
+            $image?->delete();
             throw $e;
         }
     }

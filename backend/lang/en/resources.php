@@ -14,6 +14,7 @@ return [
         'inventory' => 'Inventory',
         'system' => 'System',
     ],
+    'image_upload' => ['singular' => 'Repeated image', 'plural' => 'Repeated images'],
     'activity' => ['singular' => 'Activity', 'plural' => 'Activity log'],
     'addon' => ['singular' => 'Add-on', 'plural' => 'Add-ons'],
     'farm' => ['singular' => 'Farm', 'plural' => 'Farms'],

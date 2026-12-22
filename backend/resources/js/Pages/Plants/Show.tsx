@@ -23,11 +23,10 @@ interface Props {
     taskWorkers: Option[];
     can: { edit: boolean; note: boolean; report: boolean; fruit: boolean; stems: boolean; tasks_manage: boolean };
     urls: { notes: string; timeline: string; report: string };
-    limits: { photos: number; photo_mb: number };
 }
 
 /** The plant card: what a scanned tag opens, with the plant's full history. */
-export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, stems, harvest, taskWorkers, can, urls, limits }: Props) {
+export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, stems, harvest, taskWorkers, can, urls }: Props) {
     const { t, locale } = useTranslation();
     const [entries, setEntries] = useState(timeline);
     useEffect(() => setEntries(timeline), [timeline]);
@@ -80,7 +79,7 @@ export default function PlantShow({ farm, plant, qrSvg, timeline, fruit, stems, 
                         />
                     )}
                     {fruit && <PlantFruit plantId={plant.id} tag={plant.tag_code} data={fruit} canRecord={can.fruit} />}
-                    <PlantTimeline entries={entries} canNote={can.note} notesUrl={urls.notes} maxPhotos={limits.photos} maxPhotoMb={limits.photo_mb} onChange={setEntries} />
+                    <PlantTimeline entries={entries} canNote={can.note} notesUrl={urls.notes} onChange={setEntries} />
                 </section>
 
                 <aside className="space-y-3">
