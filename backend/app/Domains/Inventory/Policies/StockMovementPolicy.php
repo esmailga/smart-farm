@@ -4,6 +4,7 @@ namespace App\Domains\Inventory\Policies;
 
 use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Policies\OrganizationPermissionPolicy;
+use App\Domains\Inventory\Enums\MovementType;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
@@ -40,9 +41,23 @@ class StockMovementPolicy extends OrganizationPermissionPolicy
         return false;
     }
 
+    /** Whoever may enter at least one kind of movement: purchases, sales or adjustments. */
     public function create(User $user): bool
     {
-        return $user->is_platform_admin || parent::create($user);
+        return $user->is_platform_admin || $this->allowedInCurrent($user, Permission::PurchasesRecord)
+            || $this->allowedInCurrent($user, Permission::SalesRecord) || $this->allowedInCurrent($user, Permission::StockAdjust);
+    }
+
+    /** Enter one kind of movement (a transfer is an adjustment). */
+    public function enter(User $user, ?MovementType $type): bool
+    {
+        return $user->is_platform_admin || $this->allowedInCurrent($user, $type?->permission() ?? Permission::StockAdjust);
+    }
+
+    /** See sale prices, totals and revenue. */
+    public function viewPrices(User $user): bool
+    {
+        return $user->is_platform_admin || $this->allowedInCurrent($user, Permission::SalesViewPrices);
     }
 
     public function viewAny(User $user): bool

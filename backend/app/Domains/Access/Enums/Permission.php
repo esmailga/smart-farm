@@ -45,8 +45,71 @@ enum Permission: string implements HasLabel
     case KnowledgeBaseManage = 'knowledge_base.manage';
     case SymptomCheckerUse = 'symptom_checker.use';
 
+    // One "view" per module, so a module can be switched on or off for one member.
+    case MapView = 'map.view';
+    case TasksView = 'tasks.view';
+    case HarvestsView = 'harvests.view';
+    case FruitView = 'fruit.view';
+    case FertilizationView = 'fertilization.view';
+    case IrrigationView = 'irrigation.view';
+    case WeatherView = 'weather.view';
+    case ImageryView = 'imagery.view';
+    case StagesView = 'stages.view';
+    case CatalogueView = 'catalogue.view';
+
+    // Selling and stock transactions.
+    case PurchasesRecord = 'purchases.record';
+    case SalesRecord = 'sales.record';
+    case SalesViewPrices = 'sales.view_prices';
+    case StockAdjust = 'stock.adjust';
+
     public static function translationKey(): string
     {
         return 'enums.permission';
+    }
+
+    /** Only the owner holds these; they can't be added to anyone else. */
+    public function isOwnerOnly(): bool
+    {
+        return in_array($this, [self::MembersManage, self::BillingManage], true);
+    }
+
+    /**
+     * Permissions used on one farm at a time. When the owner adds one to a member they choose
+     * whether it applies on the member's assigned farms or on every farm of the organization.
+     * The others work across the whole organization.
+     */
+    public function isFarmScoped(): bool
+    {
+        return in_array($this, [
+            self::FarmsView, self::FarmsManage, self::MapView,
+            self::TasksView, self::TasksManage, self::TasksExecute,
+            self::HealthCasesReport, self::HealthCasesView, self::HealthCasesManage, self::PrescriptionsSign,
+            self::HarvestsView, self::HarvestsRecord, self::HarvestsOverridePhi, self::HarvestsPlan, self::HarvestsCorrect,
+            self::FruitView, self::FruitRecord, self::EquipmentLog, self::StagesView, self::StagesRecord,
+            self::FertilizationView, self::FertilizationManage, self::FertilizationApprove, self::FertilizationApply,
+            self::IrrigationView, self::IrrigationManage, self::IrrigationRecord,
+            self::WeatherView, self::ImageryView, self::SalesRecord,
+        ], true);
+    }
+
+    /**
+     * The groups shown on the owner's permissions screen, in order.
+     *
+     * @return array<string, list<self>>
+     */
+    public static function groups(): array
+    {
+        return [
+            'farms' => [self::FarmsView, self::FarmsManage, self::SeasonsManage, self::MapView, self::UnitsManage],
+            'tasks' => [self::TasksView, self::TasksManage, self::TasksExecute],
+            'health' => [self::HealthCasesView, self::HealthCasesReport, self::HealthCasesManage, self::PrescriptionsSign, self::SymptomCheckerUse, self::KnowledgeBaseManage],
+            'harvest' => [self::HarvestsView, self::HarvestsRecord, self::HarvestsPlan, self::HarvestsCorrect, self::HarvestsOverridePhi, self::FruitView, self::FruitRecord],
+            'crop_care' => [self::StagesView, self::StagesRecord, self::FertilizationView, self::FertilizationManage, self::FertilizationApprove, self::FertilizationApply, self::IrrigationView, self::IrrigationManage, self::IrrigationRecord],
+            'environment' => [self::WeatherView, self::ImageryView],
+            'stock' => [self::InventoryView, self::InventoryManage, self::PurchasesRecord, self::SalesRecord, self::SalesViewPrices, self::StockAdjust, self::CatalogueView, self::CatalogueManage],
+            'equipment' => [self::EquipmentView, self::EquipmentManage, self::EquipmentLog],
+            'reports' => [self::ReportsView, self::ReportsExport, self::ActivityView, self::MembersView],
+        ];
     }
 }

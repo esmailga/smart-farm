@@ -94,7 +94,10 @@ class ViewHealthCase extends ViewRecord
                 ->fillForm(fn (HealthCase $record) => ['assigned_to' => $record->assigned_to, 'priority' => $record->priority])
                 ->schema(fn (HealthCase $record) => [
                     Select::make('assigned_to')->label(__('fields.doctor'))->placeholder(__('fields.no_doctor'))
-                        ->options(fn () => app(HealthCases::class)->doctors(static::farm($record))->pluck('name', 'id')->all()),
+                        ->options(fn () => app(HealthCases::class)->doctors(static::farm($record))->pluck('name', 'id')->all())
+                        ->live()
+                        ->helperText(fn ($state) => filled($state) && ! app(HealthCases::class)->canWorkCases((string) $state, static::farm($record))
+                            ? __('messages.doctor_cannot_work_cases') : null),
                     Select::make('priority')->label(__('fields.priority'))->options(CasePriority::class)->required(),
                 ])
                 ->action(function (HealthCase $record, array $data): void {

@@ -3,7 +3,10 @@
 namespace App\Domains\Access\Services;
 
 use App\Domains\Access\Enums\Permission;
+use App\Domains\Access\Enums\PermissionEffect;
+use App\Domains\Access\Enums\PermissionScope;
 use App\Domains\Access\Enums\Role;
+use App\Domains\Access\Models\MembershipPermission;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
@@ -13,9 +16,14 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Central place for role/permission questions, always evaluated inside one organization.
+ * A member's permissions are their role's, plus the ones the owner added to them and minus
+ * the ones the owner removed (membership_permissions).
  */
 class AccessManager
 {
+    /** @var array<string, array<string, MembershipPermission>> "user|organization" => permission => change */
+    private array $changes = [];
+
     public function __construct(private readonly PermissionRegistrar $registrar) {}
 
     /** Creates / updates the global role and permission definitions. Idempotent. */
@@ -52,7 +60,79 @@ class AccessManager
             return false;
         }
 
+        $change = $this->changes($user, $organization)[$permission->value] ?? null;
+        if ($change !== null) {
+            return $change->effect === PermissionEffect::Added;
+        }
+
+        return $this->roleCan($user, $organization, $permission);
+    }
+
+    /** What the member's role alone gives, before the owner's changes. */
+    public function roleCan(User $user, Organization $organization, Permission $permission): bool
+    {
         return $this->inOrganization($organization, fn () => $user->hasPermissionTo($permission->value), $user);
+    }
+
+    /**
+     * A permission used on one farm: the member must hold it and either work on that farm or
+     * have been given it on every farm of the organization.
+     */
+    public function canOnFarm(User $user, Farm $farm, Permission $permission): bool
+    {
+        $organization = Organization::query()->find($farm->organization_id);
+        if (! $organization instanceof Organization || ! $this->can($user, $organization, $permission)) {
+            return false;
+        }
+
+        return $this->onEveryFarm($user, $organization, $permission) || $this->canAccessFarm($user, $farm);
+    }
+
+    /** Whether the owner gave this member the permission on every farm of the organization. */
+    public function onEveryFarm(User $user, Organization $organization, Permission $permission): bool
+    {
+        $change = $this->changes($user, $organization)[$permission->value] ?? null;
+
+        return $change !== null && $change->effect === PermissionEffect::Added && $change->scope === PermissionScope::AllFarms;
+    }
+
+    /**
+     * Whether the farm opens for this member at all: a farm they work on, or any farm when the
+     * owner gave them some permission on every farm. What they can do there is asked per permission.
+     */
+    public function canOpenFarm(User $user, Farm $farm): bool
+    {
+        if ($this->canAccessFarm($user, $farm)) {
+            return true;
+        }
+        $organization = Organization::query()->find($farm->organization_id);
+        if (! $organization instanceof Organization || ! $user->canAccessTenant($organization)) {
+            return false;
+        }
+
+        return collect($this->changes($user, $organization))->contains(
+            fn (MembershipPermission $c) => $c->effect === PermissionEffect::Added && $c->scope === PermissionScope::AllFarms,
+        );
+    }
+
+    /**
+     * The owner's changes to this member's permissions, loaded once per request.
+     *
+     * @return array<string, MembershipPermission>
+     */
+    public function changes(User $user, Organization $organization): array
+    {
+        $key = $user->getKey().'|'.$organization->getKey();
+
+        return $this->changes[$key] ??= MembershipPermission::query()
+            ->where('organization_id', $organization->getKey())->where('user_id', $user->getKey())->get()
+            ->keyBy(fn (MembershipPermission $c) => $c->permission->value)->all();
+    }
+
+    /** Forget loaded changes, after the owner saved new ones. */
+    public function flushChanges(): void
+    {
+        $this->changes = [];
     }
 
     /**

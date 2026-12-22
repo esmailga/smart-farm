@@ -6,7 +6,6 @@ use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Calendar\Models\StageObservation;
 use App\Domains\Farms\Models\Farm;
-use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 
 /** Growth stages are recorded by anyone with stages.record who can reach the farm. */
@@ -21,17 +20,13 @@ class StageObservationPolicy
 
     public function record(User $user, Farm $farm): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
-
-        return $organization !== null
-            && $this->access->can($user, $organization, Permission::StagesRecord)
-            && $this->access->canAccessFarm($user, $farm);
+        return $this->access->canOnFarm($user, $farm, Permission::StagesRecord);
     }
 
     public function view(User $user, StageObservation $observation): bool
     {
         $farm = Farm::query()->withoutGlobalScopes()->find($observation->farm_id);
 
-        return $farm !== null && $this->access->canAccessFarm($user, $farm);
+        return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::StagesView);
     }
 }

@@ -46,6 +46,25 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  */
 class EngineerPanelProvider extends PanelProvider
 {
+    /**
+     * The pages of the engineer and doctor workspaces. Each shows only when the person's
+     * permissions allow it, so with the same permissions both workspaces show the same pages.
+     */
+    public const RESOURCES = [
+        TaskResource::class,
+        FertilizationPlanResource::class,
+        IrrigationPlanResource::class,
+        CropCalendarResource::class,
+        InventoryBalanceResource::class,
+        InventoryItemResource::class,
+        EquipmentResource::class,
+        HealthCaseResource::class,
+        // No menu entry for those who can't sign: a case's Prescriptions tab opens signed prescriptions here to read.
+        PrescriptionResource::class,
+        HealthConditionResource::class,
+        SymptomResource::class,
+    ];
+
     public function panel(Panel $panel): Panel
     {
         return PanelAppearance::apply(LanguageSwitcher::register($panel))
@@ -63,20 +82,7 @@ class EngineerPanelProvider extends PanelProvider
             ->tenantMiddleware([
                 InitializeTenancyFromFilament::class,
             ], isPersistent: true)
-            ->resources([
-                TaskResource::class,
-                FertilizationPlanResource::class,
-                IrrigationPlanResource::class,
-                CropCalendarResource::class,
-                InventoryBalanceResource::class,
-                InventoryItemResource::class,
-                EquipmentResource::class,
-                HealthCaseResource::class,
-                // No menu entry: a case's Prescriptions tab opens signed prescriptions here to read.
-                PrescriptionResource::class,
-                HealthConditionResource::class,
-                SymptomResource::class,
-            ])
+            ->resources(self::RESOURCES)
             ->pages([
                 EngineerDashboard::class,
                 SymptomChecker::class,

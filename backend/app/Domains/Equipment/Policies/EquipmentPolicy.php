@@ -30,6 +30,6 @@ class EquipmentPolicy extends OrganizationPermissionPolicy
         }
         $farm = $equipment->farm_id ? Farm::query()->withoutGlobalScopes()->find($equipment->farm_id) : null;
 
-        return $farm === null || $this->access->canAccessFarm($user, $farm);
+        return $farm === null || $this->access->canOnFarm($user, $farm, Permission::EquipmentLog);
     }
 }

@@ -49,7 +49,7 @@ class PanelFarms
         $user = auth()->user();
         $access = app(AccessManager::class);
         $ids = $user instanceof User ? Farm::query()->get()
-            ->filter(fn (Farm $farm) => $access->canAccessFarm($user, $farm) && self::includes($farm))->modelKeys() : [];
+            ->filter(fn (Farm $farm) => $access->canOpenFarm($user, $farm) && self::includes($farm))->modelKeys() : [];
 
         return $query->where(fn (Builder $q) => $q->whereNull($column)->orWhereIn($column, $ids));
     }

@@ -24,12 +24,12 @@ class IrrigationPlanPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->can($user, Permission::FarmsView);
+        return $this->can($user, Permission::IrrigationView);
     }
 
     public function view(User $user, IrrigationPlan $plan): bool
     {
-        return $this->onFarm($user, $plan, Permission::FarmsView);
+        return $this->onFarm($user, $plan, Permission::IrrigationView);
     }
 
     public function create(User $user): bool
@@ -52,13 +52,16 @@ class IrrigationPlanPolicy
         return false;
     }
 
+    /** Whether the user may see this farm's plans. */
+    public function viewFarm(User $user, Farm $farm): bool
+    {
+        return $this->access->canOnFarm($user, $farm, Permission::IrrigationView);
+    }
+
     /** Whether the user may write plans for this farm. */
     public function manageFarm(User $user, Farm $farm): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
-
-        return $organization !== null && $this->access->can($user, $organization, Permission::IrrigationManage)
-            && $this->access->canAccessFarm($user, $farm);
+        return $this->access->canOnFarm($user, $farm, Permission::IrrigationManage);
     }
 
     private function onFarm(User $user, IrrigationPlan $plan, Permission $permission): bool
@@ -68,8 +71,7 @@ class IrrigationPlanPolicy
 
         return $farm !== null && $organization !== null
             && (! tenancy()->initialized || tenant()->getTenantKey() === $organization->getKey())
-            && $this->access->can($user, $organization, $permission)
-            && $this->access->canAccessFarm($user, $farm);
+            && $this->access->canOnFarm($user, $farm, $permission);
     }
 
     private function can(User $user, Permission $permission): bool

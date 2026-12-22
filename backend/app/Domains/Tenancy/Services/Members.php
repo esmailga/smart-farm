@@ -2,7 +2,11 @@
 
 namespace App\Domains\Tenancy\Services;
 
+use App\Domains\Access\Enums\Permission;
+use App\Domains\Access\Enums\PermissionEffect;
+use App\Domains\Access\Enums\PermissionScope;
 use App\Domains\Access\Enums\Role;
+use App\Domains\Access\Models\MembershipPermission;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
@@ -96,6 +100,8 @@ class Members
         }
         if ($role !== null && $role !== $current) {
             $this->access->inOrganization($organization, fn () => $user->syncRoles([$role->value]), $user);
+            // Changes were made against the old role, so a new role starts from its own defaults.
+            $this->resetPermissions($membership);
         }
 
         $farmIds = Farm::query()->withoutGlobalScopes()->where('organization_id', $organization->id)
@@ -128,6 +134,87 @@ class Members
                 throw ValidationException::withMessages(['farm_ids' => __('messages.member_limit_reached', ['farm' => $farm->name, 'limit' => $limit])]);
             }
         }
+    }
+
+    /**
+     * The owner's changes to this member's permissions.
+     *
+     * @return array<string, MembershipPermission> permission => change
+     */
+    public function permissionChanges(Membership $membership): array
+    {
+        return MembershipPermission::query()->where('membership_id', $membership->id)->get()
+            ->keyBy(fn (MembershipPermission $c) => $c->permission->value)->all();
+    }
+
+    /** Whether the member's role alone gives this permission. */
+    public function roleHas(Membership $membership, Permission $permission): bool
+    {
+        $organization = Organization::query()->findOrFail($membership->organization_id);
+        $user = User::query()->findOrFail($membership->user_id);
+
+        return $this->access->roleCan($user, $organization, $permission);
+    }
+
+    /**
+     * Saves the permissions the owner ticked for one member. Only differences from the role are
+     * stored: a ticked permission the role lacks is "added", an unticked one it has is "removed".
+     * A ticked farm permission set to "All farms" is stored as added too, since it reaches
+     * further than the role does.
+     *
+     * @param  array<string, array{allowed: bool, scope?: PermissionScope|string|null}>  $permissions  permission => choice
+     */
+    public function savePermissions(Membership $membership, array $permissions, User $by): void
+    {
+        if ($this->role($membership) === Role::OrgOwner) {
+            throw ValidationException::withMessages(['permissions' => __('messages.owner_permissions_fixed')]);
+        }
+        $organization = Organization::query()->findOrFail($membership->organization_id);
+        $user = User::query()->findOrFail($membership->user_id);
+        $seesEveryFarm = self::seesEveryFarm($this->role($membership));
+
+        DB::transaction(function () use ($membership, $permissions, $by, $organization, $user, $seesEveryFarm): void {
+            $existing = $this->permissionChanges($membership);
+            foreach ($permissions as $value => $choice) {
+                $permission = Permission::tryFrom($value);
+                if ($permission === null || $permission->isOwnerOnly()) {
+                    continue;
+                }
+                $allowed = (bool) $choice['allowed'];
+                $chosen = $choice['scope'] ?? null;
+                $scope = $permission->isFarmScoped() && ! $seesEveryFarm
+                    ? (($chosen instanceof PermissionScope ? $chosen : PermissionScope::tryFrom((string) $chosen)) ?? PermissionScope::AssignedFarms) : null;
+                $fromRole = $this->access->roleCan($user, $organization, $permission);
+
+                $effect = match (true) {
+                    $allowed && (! $fromRole || $scope === PermissionScope::AllFarms) => PermissionEffect::Added,
+                    ! $allowed && $fromRole => PermissionEffect::Removed,
+                    default => null,
+                };
+                $change = $existing[$value] ?? null;
+                if ($effect === null) {
+                    $change?->delete();
+
+                    continue;
+                }
+                $attributes = ['effect' => $effect, 'scope' => $effect === PermissionEffect::Added ? $scope : null];
+                if ($change !== null && $change->effect === $attributes['effect'] && $change->scope === $attributes['scope']) {
+                    continue;
+                }
+                ($change ?? new MembershipPermission([
+                    'membership_id' => $membership->id, 'organization_id' => $organization->id,
+                    'user_id' => $user->id, 'permission' => $permission,
+                ]))->fill([...$attributes, 'set_by' => $by->id])->save();
+            }
+        });
+        $this->access->flushChanges();
+    }
+
+    /** Clears every change, so the member has exactly their role's permissions again. */
+    public function resetPermissions(Membership $membership): void
+    {
+        MembershipPermission::query()->where('membership_id', $membership->id)->get()->each->delete();
+        $this->access->flushChanges();
     }
 
     public function role(Membership $membership): ?Role

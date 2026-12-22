@@ -21,6 +21,7 @@ return [
     'add_symptom' => 'Add symptom',
     'add_active_ingredient' => 'Add active ingredient',
     'add_lab_sample' => 'Add lab sample',
+    'reset_permissions' => 'Reset permissions to the role',
     'assign_doctor' => 'Doctor and priority',
     'close_case' => 'Close case',
     'diagnose' => 'Add diagnosis',

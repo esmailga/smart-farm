@@ -89,6 +89,8 @@ A modular monolith: one Laravel app split into domain modules (`app/Domains/<Dom
 
 Permissions via `spatie/laravel-permission` with teams = organisation, plus Laravel Policies scoping by farm/section assignment. Custom roles per organisation are allowed on higher packages.
 
+**Per-member permissions.** The owner can add or remove single permissions for one member on top of their role (Organization → Members → Edit, "Permissions"), in every package. Changes are stored per membership (`membership_permissions`), so they never reach the person's other organisations, and a role change clears them. Each module has its own "view" permission (map, tasks, harvests, fruit, fertilization, irrigation, weather, imagery, growth stages, catalogue), and stock transactions are split into purchases, sales, sale prices and adjustments. An added farm permission applies either on the member's assigned farms or on every farm of the organisation (`AccessManager::canOnFarm()`). Manage members and manage billing stay owner-only. The doctor and engineer workspaces offer the same pages, and each page shows only when the person's permissions allow it, so the owner decides how far a doctor's and an engineer's work overlap.
+
 ### Agricultural doctor logic
 
 1. **Case opened** by a worker (photo + symptoms from a phone: the web app, then the mobile app from Phase 8), a manager, an automated alert (e.g. NDVI drop, weather risk), or the doctor on a field visit.

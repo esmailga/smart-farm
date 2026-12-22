@@ -266,6 +266,11 @@ class HealthCases
         if ($doctorId !== null && ! $this->doctors($farm)->contains('id', $doctorId)) {
             throw ValidationException::withMessages(['assigned_to' => __('messages.not_a_doctor')]);
         }
+        // The owner may have taken "manage health cases" away from this doctor: they stay in the
+        // list, but the case can't go to them until it is given back.
+        if ($doctorId !== null && ! $this->canWorkCases((string) $doctorId, $farm)) {
+            throw ValidationException::withMessages(['assigned_to' => __('messages.doctor_cannot_work_cases')]);
+        }
         $changed = $doctorId !== null && $doctorId !== $case->assigned_to;
         $case->assigned_to = $doctorId;
         if ($priority !== null) {
@@ -303,6 +308,14 @@ class HealthCases
         ])->save();
 
         return $case;
+    }
+
+    /** Whether this doctor may work on the farm's cases (examine, diagnose, prescribe). */
+    public function canWorkCases(string $userId, Farm $farm): bool
+    {
+        $user = User::query()->find($userId);
+
+        return $user instanceof User && $this->access->canOnFarm($user, $farm, Permission::HealthCasesManage);
     }
 
     /**

@@ -6,7 +6,6 @@ use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\PlantNote;
-use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
@@ -25,11 +24,7 @@ class PlantNotePolicy
 
     public function create(User $user, Farm $farm): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
-
-        return $organization !== null
-            && $this->access->can($user, $organization, Permission::StagesRecord)
-            && $this->access->canAccessFarm($user, $farm);
+        return $this->access->canOnFarm($user, $farm, Permission::StagesRecord);
     }
 
     public function view(User $user, PlantNote $note): bool
@@ -42,7 +37,7 @@ class PlantNotePolicy
     public function delete(User $user, PlantNote $note): bool
     {
         $farm = Farm::query()->withoutGlobalScopes()->find($note->farm_id);
-        if ($farm === null || ! $this->access->canAccessFarm($user, $farm)) {
+        if ($farm === null || ! $this->access->canOpenFarm($user, $farm)) {
             return false;
         }
 

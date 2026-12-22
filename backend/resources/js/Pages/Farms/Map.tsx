@@ -42,7 +42,7 @@ interface Props {
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
     can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean; stems: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'weather' | 'outline' | 'outline_import', string> & { warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'outline' | 'outline_import', string> & { harvests_page: string | null; weather: string | null; warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null };
 }
 
 /** What the next click on the map is for. */
@@ -568,12 +568,16 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             <bdi>{farm.organization}</bdi> · {usageText}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <Link href={urls.harvests} className="text-xs font-medium text-green-700 hover:underline">
-                                {t('harvest.list_link')}
-                            </Link>
-                            <Link href={urls.weather} className="text-xs font-medium text-green-700 hover:underline">
-                                {t('weather.page_link')}
-                            </Link>
+                            {urls.harvests_page && (
+                                <Link href={urls.harvests_page} className="text-xs font-medium text-green-700 hover:underline">
+                                    {t('harvest.list_link')}
+                                </Link>
+                            )}
+                            {urls.weather && (
+                                <Link href={urls.weather} className="text-xs font-medium text-green-700 hover:underline">
+                                    {t('weather.page_link')}
+                                </Link>
+                            )}
                             {urls.imagery && (
                                 <Link href={urls.imagery} className="text-xs font-medium text-green-700 hover:underline">
                                     {t('imagery.page_link')}

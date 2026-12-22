@@ -47,10 +47,12 @@ return [
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
         'irrigation' => [
+            'view' => 'See irrigation plans and waterings',
             'manage' => 'Write and change irrigation plans',
             'record' => 'Record waterings',
         ],
         'fruit' => [
+            'view' => 'See fruit counts and sample fruits',
             'record' => 'Count fruit and measure sample fruits',
         ],
         'knowledge_base' => [
@@ -60,11 +62,13 @@ return [
             'use' => 'Use the symptom checker',
         ],
         'fertilization' => [
+            'view' => 'See fertilization plans and applications',
             'manage' => 'Write and change fertilization plans',
             'approve' => 'Approve fertilization plans',
             'apply' => 'Record fertilizer applications',
         ],
         'stages' => [
+            'view' => 'See growth stages and crop calendars',
             'record' => 'Record growth stages, notes and photos',
         ],
         'equipment' => [
@@ -74,15 +78,17 @@ return [
         ],
         'inventory' => [
             'view' => 'View stock',
-            'manage' => 'Manage stock',
+            'manage' => 'Manage stock items, warehouses and grades',
         ],
         'harvests' => [
+            'view' => 'See harvests, lots and yield',
             'record' => 'Record harvests',
             'override_phi' => 'Harvest during a pre-harvest interval (with a reason)',
             'plan' => 'Plan harvests and send harvest tasks',
             'correct' => 'Cancel harvests and correct lot weights',
         ],
         'catalogue' => [
+            'view' => 'See the crop catalogue',
             'manage' => 'Manage crop catalogue',
         ],
         'farms' => [
@@ -104,6 +110,7 @@ return [
             'export' => 'Export reports',
         ],
         'tasks' => [
+            'view' => 'See tasks',
             'manage' => 'Manage tasks',
             'execute' => 'Carry out tasks',
         ],
@@ -121,6 +128,33 @@ return [
         'units' => [
             'manage' => 'Change local unit sizes',
         ],
+        'map' => [
+            'view' => 'Open the farm map',
+        ],
+        'weather' => [
+            'view' => 'See weather',
+        ],
+        'imagery' => [
+            'view' => 'See satellite imagery',
+        ],
+        'purchases' => [
+            'record' => 'Record purchases into stock',
+        ],
+        'sales' => [
+            'view_prices' => 'See sale prices, totals and revenue',
+            'record' => 'Record sales, including selling a harvest lot',
+        ],
+        'stock' => [
+            'adjust' => 'Record use, spoilage, adjustments and transfers',
+        ],
+    ],
+    'permission_effect' => [
+        'added' => 'Added',
+        'removed' => 'Removed',
+    ],
+    'permission_scope' => [
+        'assigned_farms' => 'Assigned farms',
+        'all_farms' => 'All farms',
     ],
     'land_unit_type' => [
         'field' => 'Field',

@@ -4,11 +4,13 @@ namespace App\Filament\Org\Resources\StockMovementResource\Pages;
 
 use App\Domains\Inventory\Enums\MovementType;
 use App\Domains\Inventory\Models\InventoryItem;
+use App\Domains\Inventory\Models\StockMovement;
 use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Inventory\Services\InventoryLedger;
 use App\Filament\Org\Resources\StockMovementResource;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /** Every entry goes through the ledger, which checks stock and keeps the average cost. */
@@ -20,6 +22,8 @@ class CreateStockMovement extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
+        $type = $data['type'] === StockMovementResource::TRANSFER ? null : MovementType::from($data['type']);
+        abort_unless(Gate::allows('enter', [StockMovement::class, $type]), 403);
         $ledger = app(InventoryLedger::class);
         $item = InventoryItem::query()->findOrFail($data['item_id']);
         $warehouse = Warehouse::query()->findOrFail($data['warehouse_id']);

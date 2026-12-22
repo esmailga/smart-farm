@@ -153,7 +153,7 @@ class StageRecorder
         $organization = Organization::query()->findOrFail($farm->organization_id);
 
         return $organization->users()->where('users.is_active', true)->get()
-            ->filter(fn (User $user) => $this->access->can($user, $organization, Permission::FarmsManage) && $this->access->canAccessFarm($user, $farm))
+            ->filter(fn (User $user) => $this->access->canOnFarm($user, $farm, Permission::FarmsManage))
             ->values();
     }
 }

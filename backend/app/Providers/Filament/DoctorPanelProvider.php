@@ -6,10 +6,6 @@ use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Doctor\Pages\DoctorDashboard;
 use App\Filament\Org\Pages\HealthReports;
 use App\Filament\Org\Pages\SymptomChecker;
-use App\Filament\Org\Resources\HealthCaseResource;
-use App\Filament\Org\Resources\HealthConditionResource;
-use App\Filament\Org\Resources\PrescriptionResource;
-use App\Filament\Org\Resources\SymptomResource;
 use App\Http\Middleware\InitializeTenancyFromFilament;
 use App\Http\Middleware\SetLocale;
 use App\Support\Filament\LanguageSwitcher;
@@ -34,7 +30,9 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  * Agricultural doctor panel: the cases, prescriptions and knowledge base of every
  * organization the doctor works for (staff or consultant), one at a time with the
  * organization switcher: /doctor/{organization-slug}/...
- * Only organizations whose farms have the Agricultural Doctor add-on are listed.
+ * Only organizations whose farms have the Agricultural Doctor add-on are listed. It offers the
+ * engineer workspace's pages too (tasks, fertilization and irrigation plans, crop calendars,
+ * stock, equipment); each shows only when the doctor's permissions allow it.
  */
 class DoctorPanelProvider extends PanelProvider
 {
@@ -55,12 +53,9 @@ class DoctorPanelProvider extends PanelProvider
             ->tenantMiddleware([
                 InitializeTenancyFromFilament::class,
             ], isPersistent: true)
-            ->resources([
-                HealthCaseResource::class,
-                PrescriptionResource::class,
-                HealthConditionResource::class,
-                SymptomResource::class,
-            ])
+            // The same pages as the engineer workspace: what each person sees depends on their
+            // permissions, so the owner decides how far a doctor's and an engineer's work overlap.
+            ->resources(EngineerPanelProvider::RESOURCES)
             ->pages([
                 DoctorDashboard::class,
                 SymptomChecker::class,

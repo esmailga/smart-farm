@@ -27,7 +27,7 @@ class FarmPolicy
 
     public function view(User $user, Farm $farm): bool
     {
-        return $this->access->canAccessFarm($user, $farm)
+        return $this->access->canOpenFarm($user, $farm)
             && $this->access->can($user, $this->organizationOf($farm), Permission::FarmsView);
     }
 
@@ -41,8 +41,7 @@ class FarmPolicy
 
     public function update(User $user, Farm $farm): bool
     {
-        return $this->access->canAccessFarm($user, $farm)
-            && $this->access->can($user, $this->organizationOf($farm), Permission::FarmsManage);
+        return $this->access->canOnFarm($user, $farm, Permission::FarmsManage);
     }
 
     public function delete(User $user, Farm $farm): bool
