@@ -13,6 +13,7 @@ enum HarvestPart: string implements HasLabel
     case Leaf = 'leaf';
     case Tuber = 'tuber';
     case Bulb = 'bulb';
+    case Root = 'root';
     case Other = 'other';
 
     public static function translationKey(): string

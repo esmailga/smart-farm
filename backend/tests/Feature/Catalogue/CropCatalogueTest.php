@@ -24,7 +24,9 @@ use App\Filament\Org\Resources\CropResource\RelationManagers\GrowthStagesRelatio
 use App\Models\User;
 use Database\Seeders\CropCatalogueSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -76,7 +78,7 @@ class CropCatalogueTest extends TestCase
     public function the_launch_catalogue_is_seeded_in_both_languages_with_artwork(): void
     {
         $crops = Crop::query()->withoutGlobalScopes()->whereNull('organization_id')->get();
-        $this->assertCount(14, $crops);
+        $this->assertCount(18, $crops);
         $this->assertEqualsCanonicalizing(CropCatalogueSeeder::codes(), $crops->pluck('code')->all());
 
         foreach ($crops as $crop) {
@@ -90,6 +92,49 @@ class CropCatalogueTest extends TestCase
         $this->assertSame('عديني', $this->variety('coffee', 'udaini')->getTranslation('name', 'ar'));
         $this->assertSame('leaf', $this->crop('qat')->harvest_part->value);
         $this->assertTrue(Rootstock::query()->withoutGlobalScopes()->where('crop_id', $this->crop('orange')->id)->exists());
+    }
+
+    #[Test]
+    public function existing_installs_get_the_new_vegetables_and_keep_what_the_admin_changed(): void
+    {
+        $new = ['zucchini', 'chili', 'carrot', 'eggplant'];
+        $newConditions = ['phytophthora_blight', 'chili_leaf_curl', 'cucurbit_fruit_fly', 'verticillium_wilt', 'carrot_leaf_blight', 'carrot_soft_rot', 'root_forking_cracking'];
+
+        // Back to how an install looked before these crops were added.
+        DB::table('crops')->whereIn('code', $new)->delete();
+        DB::table('health_conditions')->whereIn('code', $newConditions)->delete();
+        $this->basicCropLimit()->update(['limit_value' => 14]);
+        $this->crop('mango')->update(['name_translations' => ['ar' => 'منجا', 'en' => 'Mango']]);
+        $links = fn (string $condition): array => DB::table('health_condition_crops')
+            ->join('health_conditions', 'health_conditions.id', '=', 'health_condition_id')->join('crops', 'crops.id', '=', 'crop_id')
+            ->where('health_conditions.code', $condition)->pluck('crops.code')->all();
+        $this->assertNotContains('zucchini', $links('powdery_mildew'));
+
+        $migration = require database_path('migrations/2026_12_22_100000_add_zucchini_chili_carrot_eggplant.php');
+        $migration->up();
+        $migration->up(); // running twice adds nothing twice
+
+        foreach ($new as $code) {
+            $this->assertContains($code, $links('powdery_mildew'));
+            $this->assertTrue(DB::table('crop_calendars')->where('crop_id', $this->crop($code)->id)->exists(), $code);
+        }
+        $this->assertSame(['carrot'], $links('carrot_leaf_blight'));
+        $this->assertSame([], $links('aphids'), 'conditions for every crop stay that way');
+        $this->assertSame('root', $this->crop('carrot')->harvest_part->value);
+        $this->assertSame('منجا', $this->crop('mango')->getTranslation('name', 'ar'));
+        $this->assertSame(18, (int) $this->basicCropLimit()->value('limit_value'));
+
+        // A limit the admin chose is kept.
+        $this->basicCropLimit()->update(['limit_value' => 5]);
+        $migration->up();
+        $this->assertSame(5, (int) $this->basicCropLimit()->value('limit_value'));
+    }
+
+    private function basicCropLimit(): Builder
+    {
+        return DB::table('package_features')
+            ->where('package_id', DB::table('packages')->where('code', 'basic')->value('id'))
+            ->where('feature_id', DB::table('features')->where('code', 'limits.max_crops')->value('id'));
     }
 
     #[Test]
@@ -120,7 +165,7 @@ class CropCatalogueTest extends TestCase
         app()->setLocale('en');
         $options = collect(app(CropCatalogue::class)->options($this->organization->id))->keyBy('code');
 
-        $this->assertCount(15, $options);
+        $this->assertCount(19, $options);
         $this->assertArrayHasKey('guava', $options->all());
         $this->assertArrayNotHasKey('papaya', $options->all());
         // The copy shows under the global id, so plants keep pointing at one crop.
@@ -225,7 +270,7 @@ class CropCatalogueTest extends TestCase
 
         $page = $this->get($this->url('/map'))->assertOk();
         $crops = collect($page->viewData('page')['props']['options']['crops']);
-        $this->assertCount(14, $crops);
+        $this->assertCount(18, $crops);
         $this->assertNotEmpty($crops->firstWhere('code', 'coffee')['varieties']);
     }
 

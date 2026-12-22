@@ -95,7 +95,7 @@ class CropCalendarTest extends TestCase
     public function the_platform_calendars_are_seeded_in_days(): void
     {
         $calendars = CropCalendar::query()->withoutGlobalScopes()->whereNull('organization_id')->with('stages')->get();
-        $this->assertCount(14, $calendars);
+        $this->assertCount(18, $calendars);
         $this->assertTrue($calendars->every(fn (CropCalendar $c) => $c->mode === CalendarMode::Days && $c->stages->isNotEmpty()));
         // Annual crops count from planting, perennials from the season start.
         $this->assertSame(CalendarReference::Planting, $calendars->firstWhere('crop_id', $this->crop('tomato')->id)->reference);

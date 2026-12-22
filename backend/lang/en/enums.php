@@ -156,6 +156,7 @@ return [
         'leaf' => 'Leaves',
         'tuber' => 'Tubers',
         'bulb' => 'Bulbs',
+        'root' => 'Roots',
         'other' => 'Other',
     ],
     'item_type' => [

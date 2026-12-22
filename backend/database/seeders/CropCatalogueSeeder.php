@@ -9,7 +9,7 @@ use App\Domains\Catalogue\Models\Rootstock;
 use Illuminate\Database\Seeder;
 
 /**
- * Global launch catalogue: 7 fruits, 5 vegetables, coffee and qat, with common
+ * Global launch catalogue: 7 fruits, 9 vegetables, coffee and qat, with common
  * varieties grown in Yemen, rootstocks and BBCH principal growth stages.
  *
  * Varieties are a starting list for review by the platform admin. Re-seeding
@@ -35,6 +35,7 @@ class CropCatalogueSeeder extends Seeder
     private const STAGE_NAMES = [
         'potato' => ['0' => ['Sprouting', 'التزريع'], '4' => ['Tuber formation', 'تكوّن الدرنات']],
         'onion' => ['4' => ['Bulb development', 'تكوّن الأبصال'], '9' => ['Leaves fall over (bulb ripe)', 'رقاد الأوراق (نضج البصلة)']],
+        'carrot' => ['4' => ['Root development', 'تكوّن الجذور'], '9' => ['Roots full size (ready to lift)', 'اكتمال حجم الجذور (جاهزة للقلع)']],
         'qat' => ['4' => ['Shoots ready for cutting', 'الأفرع جاهزة للقطف']],
         'banana' => ['0' => ['Sucker development', 'نمو الخلفات'], '5' => ['Bunch emergence (shooting)', 'ظهور العذق (الطلوع)']],
         'date_palm' => ['5' => ['Spathe emergence', 'ظهور الطلع'], '7' => ['Fruit development (Hababouk, Kimri)', 'تطور الثمار (حبابوك، كمري)'], '8' => ['Ripening (Khalal / Bisr, Rutab, Tamr)', 'النضج (خلال / بسر، رطب، تمر)']],
@@ -155,6 +156,28 @@ class CropCatalogueSeeder extends Seeder
         'sweet_pepper' => ['Sweet pepper', 'فلفل حلو', 'Capsicum annuum', 'vegetable', 'annual', 'fruit', self::FRUIT_VEGETABLE_STAGES, [
             'california_wonder' => ['California Wonder', 'كاليفورنيا وندر'],
             'yolo_wonder' => ['Yolo Wonder', 'يولو وندر'],
+        ], []],
+        'zucchini' => ['Zucchini', 'كوسة', 'Cucurbita pepo', 'vegetable', 'annual', 'fruit', ['0', '1', '5', '6', '7', '8', '9'], [
+            'baladi' => ['Baladi (local)', 'بلدي'],
+            'eskandarani' => ['Eskandarani', 'إسكندراني'],
+            'black_beauty' => ['Black Beauty', 'بلاك بيوتي'],
+        ], []],
+        'chili' => ['Chili pepper', 'فلفل حار', 'Capsicum annuum', 'vegetable', 'annual', 'fruit', self::FRUIT_VEGETABLE_STAGES, [
+            'baladi' => ['Baladi (local)', 'بلدي'],
+            'long_red_cayenne' => ['Long Red Cayenne', 'كايين الأحمر الطويل'],
+            'jalapeno' => ['Jalapeño', 'هالابينو'],
+            'serrano' => ['Serrano', 'سيرانو'],
+        ], []],
+        'carrot' => ['Carrot', 'جزر', 'Daucus carota subsp. sativus', 'vegetable', 'annual', 'root', ['0', '1', '4', '9'], [
+            'baladi' => ['Baladi (local)', 'بلدي'],
+            'nantes' => ['Nantes', 'نانت'],
+            'chantenay' => ['Chantenay', 'شانتيني'],
+            'kuroda' => ['Kuroda', 'كورودا'],
+        ], []],
+        'eggplant' => ['Eggplant', 'باذنجان', 'Solanum melongena', 'vegetable', 'annual', 'fruit', self::FRUIT_VEGETABLE_STAGES, [
+            'baladi' => ['Baladi (local)', 'بلدي'],
+            'black_beauty' => ['Black Beauty', 'بلاك بيوتي'],
+            'long_purple' => ['Long Purple', 'البنفسجي الطويل'],
         ], []],
     ];
 
