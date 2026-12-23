@@ -59,28 +59,28 @@ class PaymentSubmissionResource extends Resource
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['invoice.farm', 'invoice.organization', 'submittedBy']))
             ->columns([
-                TextColumn::make('invoice.organization.name')->label(__('resources.organization.singular'))->searchable(),
-                TextColumn::make('invoice.farm.name')->label(__('fields.farm')),
-                TextColumn::make('invoice.number')->label(__('fields.invoice_number'))->searchable()
+                TextColumn::make('invoice.organization.name')->label(__('resources.organization.singular'))->searchable()
+                    ->description(fn (PaymentSubmission $record) => $record->invoice?->farm?->name),
+                TextColumn::make('invoice.number')->label(__('fields.invoice_number'))->searchable()->wrap(false)
                     ->url(fn (PaymentSubmission $record) => InvoiceResource::getUrl('view', ['record' => $record->invoice_id])),
-                TextColumn::make('amount')->label(__('fields.amount'))->formatStateUsing(fn ($state) => Money::format($state)),
-                TextColumn::make('invoice.total')->label(__('billing.invoice_total'))->formatStateUsing(fn ($state) => Money::format($state)),
-                TextColumn::make('method')->label(__('fields.payment_method')),
-                TextColumn::make('reference')->label(__('fields.payment_reference'))->placeholder('—')->searchable(),
+                TextColumn::make('amount')->label(__('fields.amount'))->formatStateUsing(fn ($state) => self::unbroken(Money::format($state)))
+                    ->description(fn (PaymentSubmission $record) => __('billing.invoice_total').': '.self::unbroken(Money::format($record->invoice?->total))),
+                TextColumn::make('method')->label(__('fields.payment_method'))
+                    ->description(fn (PaymentSubmission $record) => $record->reference)->searchable(['reference'])->wrap(false),
                 TextColumn::make('paid_on')->label(__('fields.paid_on'))->date(),
                 TextColumn::make('receipt')->label(__('fields.receipt'))
                     ->state(fn (PaymentSubmission $record) => $record->receipt_path ? __('billing.view_receipt') : '—')
                     ->url(fn (PaymentSubmission $record) => $record->receipt_path ? route('billing.payments.receipt', $record) : null, true)
                     ->description(fn (PaymentSubmission $record) => $record->receipt_duplicate ? __('billing.receipt_duplicate') : null)
                     ->color(fn (PaymentSubmission $record) => $record->receipt_duplicate ? 'danger' : null),
-                TextColumn::make('submittedBy.name')->label(__('fields.submitted_by'))->placeholder('—'),
                 TextColumn::make('status')->label(__('fields.status'))->badge()
                     ->color(fn (PaymentStatus $state) => match ($state) {
                         PaymentStatus::Approved => 'success',
                         PaymentStatus::Pending => 'warning',
                         PaymentStatus::Rejected => 'danger',
                     }),
-                TextColumn::make('created_at')->label(__('fields.submitted_at'))->dateTime()->sortable(),
+                TextColumn::make('created_at')->label(__('fields.submitted_at'))->dateTime()->sortable()
+                    ->description(fn (PaymentSubmission $record) => $record->submittedBy?->name),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('fields.status'))->options(PaymentStatus::class)
@@ -123,5 +123,11 @@ class PaymentSubmissionResource extends Resource
         return [
             'index' => Pages\ListPaymentSubmissions::route('/'),
         ];
+    }
+
+    /** Keeps an amount and its currency on one line. */
+    private static function unbroken(string $amount): string
+    {
+        return str_replace(' ', "\u{00A0}", $amount);
     }
 }

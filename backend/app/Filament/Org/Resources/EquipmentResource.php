@@ -142,6 +142,7 @@ class EquipmentResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['type', 'farm'])->select('equipment.*')->selectRaw(
                 '(SELECT COALESCE(SUM(m.total_cost), 0) FROM maintenance_logs m WHERE m.equipment_id = equipment.id) AS maintenance_cost'
             ))
+            ->recordClasses('sf-stack-actions')
             ->columns([
                 TextColumn::make('name')->label(__('fields.name'))->searchable()->sortable()
                     ->description(fn (Equipment $record) => $record->code),
@@ -153,7 +154,7 @@ class EquipmentResource extends Resource
                 TextColumn::make('service_state')->label(__('fields.service_state'))->badge()
                     ->state(fn (Equipment $record) => static::serviceState($record)['label'])
                     ->color(fn (Equipment $record) => static::serviceState($record)['color']),
-                TextColumn::make('maintenance_cost')->label(__('fields.maintenance_cost'))
+                TextColumn::make('maintenance_cost')->label(__('fields.maintenance_cost'))->wrap(false)
                     ->formatStateUsing(fn ($state) => InventorySchema::money($state)),
             ])
             ->filters([

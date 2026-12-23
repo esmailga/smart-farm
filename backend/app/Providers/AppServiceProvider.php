@@ -96,6 +96,8 @@ use App\Models\User;
 use App\Support\Localization\Locales;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Column;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -183,6 +185,9 @@ class AppServiceProvider extends ServiceProvider
         // Dates read "20 August 2026", the order used in both languages.
         Table::configureUsing(fn (Table $table) => $table->stackedOnMobile()
             ->defaultDateDisplayFormat('j F Y')->defaultDateTimeDisplayFormat('j F Y H:i'));
+        // On computers long words wrap, so that a table's last columns and its actions stay on the page.
+        Column::configureUsing(fn (Column $column) => $column->wrapHeader());
+        TextColumn::configureUsing(fn (TextColumn $column) => $column->wrap());
         Schema::configureUsing(fn (Schema $schema) => $schema
             ->defaultDateDisplayFormat('j F Y')->defaultDateTimeDisplayFormat('j F Y H:i'));
         DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker

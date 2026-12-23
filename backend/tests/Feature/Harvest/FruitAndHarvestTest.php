@@ -412,4 +412,13 @@ class FruitAndHarvestTest extends TestCase
         $this->assertContains('qat_bundle', array_column($map['options']['harvest']['units'], 'value'));
         $this->assertSame('leaf', collect($map['options']['crops'])->firstWhere('code', 'qat')['harvest_part']);
     }
+
+    #[Test]
+    public function only_workers_keep_the_row_of_farm_pages_on_computers(): void
+    {
+        foreach ([[$this->owner, false], [$this->worker, true], [$this->viewer, false]] as [$user, $row]) {
+            $props = $this->actingAs($user)->get($this->url('map'))->assertOk()->viewData('page')['props'];
+            $this->assertSame($row, $props['farmNav']['always_row']);
+        }
+    }
 }

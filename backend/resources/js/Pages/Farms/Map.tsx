@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import AreaIcon from '../../Components/AreaIcon';
+import FarmSideNav from '../../Components/FarmSideNav';
 import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/FarmMap';
 import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
@@ -140,7 +141,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [taskForm, setTaskForm] = useState<{ landUnitId: string | null } | null>(null);
     const [taskBusy, setTaskBusy] = useState<string | null>(null);
     useEffect(() => setTasks(initialTasks), [initialTasks]);
-    const { areaColors } = usePage<SharedProps>().props;
+    const { areaColors, farmNav } = usePage<SharedProps>().props;
     const areaStyle = (area: string) => ({ '--area': areaColors[area] }) as CSSProperties;
     const hasTools = can.edit || can.fertilizer || can.irrigation;
     const tabs: Tab[] = [...(initialTasks.length > 0 || can.tasks_manage || can.tasks_own ? (['tasks'] as const) : []), 'areas', ...(hasTools ? (['tools'] as const) : [])];
@@ -686,6 +687,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         <p className="text-xs text-stone-500">
                             <bdi>{farm.organization}</bdi> · {usageText}
                         </p>
+                        {farmNav && !farmNav.always_row && (
+                            <div className="-mx-2 mt-2">
+                                <FarmSideNav nav={farmNav} colors={areaColors} columns={2} />
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1 border-b border-stone-200 px-2 md:hidden">
