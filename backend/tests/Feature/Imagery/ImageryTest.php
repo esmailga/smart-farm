@@ -12,6 +12,7 @@ use App\Domains\Imagery\Models\ImageryAlert;
 use App\Domains\Imagery\Models\ImageryOverlay;
 use App\Domains\Imagery\Models\ImageryScene;
 use App\Domains\Imagery\Models\ImageryStat;
+use App\Domains\Imagery\Models\ImageryWeakSpot;
 use App\Domains\Imagery\Notifications\ImageryAlertsRaised;
 use App\Domains\Imagery\Services\ImageryAlerts;
 use App\Domains\Imagery\Services\ImageryRefresher;
@@ -97,15 +98,19 @@ class ImageryTest extends TestCase
         app(Entitlements::class)->flush();
     }
 
-    /** One scene from the worker: NDVI mean per area id (null = too cloudy there). */
-    private static function scene(string $key, string $datetime, array $ndvi): array
+    /**
+     * One scene from the worker: NDVI mean per area id (null = too cloudy there) and
+     * weak spots per area id and index.
+     */
+    private static function scene(string $key, string $datetime, array $ndvi, array $weakSpots = []): array
     {
         $areas = [];
         foreach ($ndvi as $id => $mean) {
             $stats = fn (float $m) => ['pixels' => 40, 'cloud_pct' => 2.5, 'mean' => $m, 'min' => $m - 0.2, 'max' => $m + 0.1, 'p10' => $m - 0.1, 'p90' => $m + 0.05, 'std' => 0.06];
             $areas[] = $mean === null
                 ? ['id' => $id, 'cloud_pct' => 85.0, 'usable' => false, 'indices' => []]
-                : ['id' => $id, 'cloud_pct' => 2.5, 'usable' => true, 'indices' => ['ndvi' => $stats($mean), 'ndre' => $stats($mean / 2), 'ndwi' => $stats($mean / 3), 'evi' => $stats($mean * 0.8)]];
+                : ['id' => $id, 'cloud_pct' => 2.5, 'usable' => true, 'indices' => ['ndvi' => $stats($mean), 'ndre' => $stats($mean / 2), 'ndwi' => $stats($mean / 3), 'evi' => $stats($mean * 0.8)],
+                    'weak_spots' => ['ndvi' => [], 'ndre' => [], 'ndwi' => [], 'evi' => [], ...$weakSpots[$id] ?? []]];
         }
         $usable = array_filter($ndvi, fn ($m) => $m !== null) !== [];
         $corners = [[44.199, 15.357], [44.207, 15.357], [44.207, 15.350], [44.199, 15.350]];
@@ -114,6 +119,14 @@ class ImageryTest extends TestCase
             'id' => $key, 'datetime' => $datetime, 'platform' => 'sentinel-2a', 'cloud_cover' => 12.0, 'areas' => $areas,
             'overlays' => $usable ? ['ndvi' => ['png' => self::PNG, 'coordinates' => $corners], 'ndwi' => ['png' => self::PNG, 'coordinates' => $corners]] : [],
         ];
+    }
+
+    /** A weak spot from the worker: a box from its south-west corner, sides in degrees. */
+    private static function spot(float $lon, float $lat, float $side = 0.0004, int $size = 1800): array
+    {
+        [$east, $north] = [$lon + $side, $lat + $side];
+
+        return ['geometry' => ['type' => 'Polygon', 'coordinates' => [[[$lon, $lat], [$east, $lat], [$east, $north], [$lon, $north], [$lon, $lat]]]], 'area_m2' => $size, 'value' => 0.41, 'usual' => 0.66];
     }
 
     /** @param  list<array<string, mixed>>  $scenes */
@@ -161,7 +174,8 @@ class ImageryTest extends TestCase
                 && $areas === collect([$this->block->id, $this->field->id])->sort()->values()->all()   // the row is left out
                 && $request['mask']['type'] === 'MultiPolygon'                                         // overlays cover the whole outline
                 && abs($request['bbox'][0] - 44.199) < 1e-6 && abs($request['bbox'][3] - 15.357) < 1e-6
-                && $request['max_area_cloud'] == 20 && isset($request['ramps']['ndvi']) && $request['skip_scenes'] === [];
+                && $request['max_area_cloud'] == 20 && isset($request['ramps']['ndvi']) && $request['skip_scenes'] === []
+                && $request['weak_spots']['min_difference']['ndvi'] == 0.1 && $request['weak_spots']['min_pixels'] === 4;
         });
 
         $this->assertSame(3, ImageryScene::query()->withoutGlobalScopes()->count());
@@ -316,5 +330,100 @@ class ImageryTest extends TestCase
         $this->assertSame(3, $block['scenes']);
         $ndwi = ImageryReport::compute($this->farm, '2026-10-01', '2026-12-31', 'ndwi');
         $this->assertEqualsWithDelta(0.1, collect($ndwi['areas'])->firstWhere('id', $this->field->id)['months']['2026-11'], 1e-3);
+    }
+
+    #[Test]
+    public function weak_spots_are_listed_per_image_and_index_with_how_often_they_were_there_before(): void
+    {
+        $this->withImagery();
+        $id = $this->block->id;
+        $this->fakeWorker([
+            // Too long ago to compare with.
+            self::scene('S2A_0', '2026-09-20T07:40:00Z', [$id => 0.6], [$id => ['ndvi' => [self::spot(44.2010, 15.3510)]]]),
+            self::scene('S2A_1', '2026-11-11T07:40:00Z', [$id => 0.6], [$id => ['ndvi' => [self::spot(44.2010, 15.3510)]]]),
+            self::scene('S2A_2', '2026-11-21T07:40:00Z', [$id => 0.6]),
+            // The block is under cloud: this image says nothing about it.
+            self::scene('S2A_3', '2026-11-26T07:40:00Z', [$id => null, $this->field->id => 0.5]),
+            // Covers only a quarter of the spot.
+            self::scene('S2A_4', '2026-12-01T07:40:00Z', [$id => 0.6], [$id => ['ndvi' => [self::spot(44.2012, 15.3512)]]]),
+            self::scene('S2A_5', '2026-12-11T07:40:00Z', [$id => 0.6], [$id => [
+                'ndvi' => [self::spot(44.2020, 15.3515, 0.0002, 500), self::spot(44.2010, 15.3510)],
+                'ndre' => [self::spot(44.2010, 15.3510)],
+            ]]),
+        ]);
+        app(ImageryRefresher::class)->refresh($this->farm);
+
+        $scenes = $this->actingAs($this->owner)->getJson($this->url('map/imagery'))->assertOk()->json('scenes');
+        $url = $scenes[0]['weak_spots_url'];
+        $spots = $this->getJson($url.'?index=ndvi')->assertOk()->assertJsonCount(2, 'spots')->json('spots');
+        $this->assertSame([1800, 500], array_column($spots, 'area_m2'));   // largest first
+        $this->assertSame(['قطعة البن', 0.41, 0.66], [$spots[0]['area'], $spots[0]['value'], $spots[0]['usual']]);
+        $this->assertSame([3, 1], [$spots[0]['earlier'], $spots[0]['seen']]);
+        $this->assertSame([3, 0], [$spots[1]['earlier'], $spots[1]['seen']]);
+        $this->assertSame('Polygon', $spots[0]['geometry']['type']);
+        $this->assertEqualsWithDelta(44.2010, $spots[0]['geometry']['coordinates'][0][0][0], 1e-6);
+        $this->assertStringContainsString('land_unit_id='.$id, $spots[0]['case_url']);
+        $this->getJson($url.'?index=ndre')->assertJsonCount(1, 'spots')->assertJsonPath('spots.0.seen', 0);
+        $this->getJson($url.'?index=ndwi')->assertJsonCount(0, 'spots');
+        $this->getJson($url.'?index=colour')->assertUnprocessable();
+
+        // Nothing clear before it to compare with.
+        $first = $this->getJson(collect($scenes)->firstWhere('date', '2026-09-20')['weak_spots_url'].'?index=ndvi')->json('spots.0');
+        $this->assertSame([0, 0], [$first['earlier'], $first['seen']]);
+
+        // An area that was removed from the map takes its weak spots with it.
+        tenancy()->initialize($this->organization);
+        $this->block->delete();
+        tenancy()->end();
+        $this->getJson($url.'?index=ndvi')->assertJsonCount(0, 'spots');
+    }
+
+    #[Test]
+    public function weak_spots_follow_the_farm_permissions_and_the_add_on(): void
+    {
+        $this->withImagery();
+        $this->fakeWorker([self::scene('S2A_1', '2026-12-11T07:40:00Z', [$this->block->id => 0.6], [$this->block->id => ['ndvi' => [self::spot(44.2010, 15.3510)]]])]);
+        app(ImageryRefresher::class)->refresh($this->farm);
+        $scene = ImageryScene::query()->withoutGlobalScopes()->sole();
+        $path = "map/imagery/{$scene->id}/weak-spots?index=ndvi";
+
+        $this->actingAs($this->worker)->getJson($this->url($path))->assertOk()->assertJsonCount(1, 'spots');
+        $stranger = $this->memberOf(Organization::factory()->create(), Role::OrgOwner);
+        $this->actingAs($stranger)->getJson($this->url($path))->assertForbidden();
+
+        // Another farm of the same organization cannot open this farm's image; without the add-on nobody can.
+        $other = $this->farmFor($this->organization);
+        $this->actingAs($this->owner)->getJson("/farms/{$other->id}/{$path}")->assertNotFound();
+        $scene->replicate()->fill(['farm_id' => $other->id])->save();
+        $moved = ImageryScene::query()->withoutGlobalScopes()->where('farm_id', $other->id)->sole();
+        $this->getJson("/farms/{$other->id}/map/imagery/{$moved->id}/weak-spots?index=ndvi")->assertForbidden();
+    }
+
+    #[Test]
+    public function recent_images_stored_before_weak_spots_existed_are_read_once_more(): void
+    {
+        $this->withImagery();
+        $old = self::scene('S2A_old', '2026-08-01T07:40:00Z', [$this->block->id => 0.6]);
+        $recent = self::scene('S2A_recent', '2026-11-20T07:40:00Z', [$this->block->id => 0.6]);
+        foreach ([&$old, &$recent] as &$scene) {
+            unset($scene['areas'][0]['weak_spots']);
+        }
+        unset($scene);
+        Http::fakeSequence('imagery-worker:8001/process')
+            ->push(['scenes' => [$old, $recent], 'more' => false])
+            ->push(['scenes' => [self::scene('S2A_recent', '2026-11-20T07:40:00Z', [$this->block->id => 0.6], [$this->block->id => ['ndvi' => [self::spot(44.2010, 15.3510)]]])], 'more' => false])
+            ->push(['scenes' => [], 'more' => false]);
+
+        app(ImageryRefresher::class)->refresh($this->farm);
+        $this->assertSame([null, null], array_column($this->actingAs($this->owner)->getJson($this->url('map/imagery'))->json('scenes'), 'weak_spots_url'));
+
+        app(ImageryRefresher::class)->refresh($this->farm->fresh());
+        Http::assertSent(fn (Request $request) => $request['from'] === '2026-11-20' && ! in_array('S2A_recent', $request['skip_scenes'], true));
+        $this->assertSame(1, ImageryWeakSpot::query()->withoutGlobalScopes()->count());
+        $this->assertSame(2, ImageryScene::query()->withoutGlobalScopes()->count());
+        $this->assertSame(8, ImageryStat::query()->withoutGlobalScopes()->count());   // not stored twice
+
+        app(ImageryRefresher::class)->refresh($this->farm->fresh());
+        Http::assertSent(fn (Request $request) => $request['from'] === '2026-12-07');
     }
 }

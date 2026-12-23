@@ -9,12 +9,13 @@ use App\Domains\Imagery\Models\ImageryOverlay;
 use App\Domains\Imagery\Models\ImageryScene;
 use App\Domains\Imagery\Models\ImageryStat;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * Sends a farm's areas to the imagery worker and stores what comes back: one row
- * per scene, index statistics per clear area, and the coloured overlays. The first
+ * per scene, index statistics and weak spots per clear area, and the coloured overlays. The first
  * run fetches the last 12 months; later runs look back a few days for new scenes.
  */
 class ImageryRefresher
@@ -26,6 +27,7 @@ class ImageryRefresher
         private readonly ImageryWorker $worker,
         private readonly Entitlements $entitlements,
         private readonly ImageryAlerts $alerts,
+        private readonly WeakSpots $weakSpots,
     ) {}
 
     /**
@@ -46,8 +48,16 @@ class ImageryRefresher
         $from = $farm->imagery_checked_at
             ? CarbonImmutable::parse($farm->imagery_checked_at)->subDays((int) config('imagery.lookback_days'))
             : $now->subMonths((int) config('imagery.backfill_months'));
+        // Recent scenes stored before weak spots existed are read once more.
+        $unchecked = ImageryScene::query()->withoutGlobalScopes()->where('farm_id', $farm->id)
+            ->where('usable', true)->where('weak_spots_checked', false)
+            ->where('acquired_at', '>=', $now->subDays((int) config('imagery.weak_spots.history_days')))
+            ->orderBy('acquired_at')->get(['id', 'scene_key', 'acquired_at']);
+        if ($unchecked->isNotEmpty()) {
+            $from = $from->min(CarbonImmutable::parse($unchecked->first()->acquired_at));
+        }
         $skip = ImageryScene::query()->withoutGlobalScopes()->where('farm_id', $farm->id)
-            ->where('acquired_at', '>=', $from->subDay())->pluck('scene_key')->all();
+            ->where('acquired_at', '>=', $from->subDay())->whereNotIn('id', $unchecked->pluck('id'))->pluck('scene_key')->all();
 
         $request = [
             'bbox' => $this->bbox($farm, array_column($areas, 'id')),
@@ -59,6 +69,7 @@ class ImageryRefresher
             'max_area_cloud' => (float) config('imagery.max_area_cloud'),
             'max_scenes' => (int) config('imagery.scenes_per_call'),
             'ramps' => config('imagery.ramps'),
+            'weak_spots' => Arr::only(config('imagery.weak_spots'), ['min_difference', 'min_pixels', 'min_area_pixels', 'min_ndvi']),
         ];
 
         $count = $usable = 0;
@@ -146,6 +157,7 @@ class ImageryRefresher
                     'acquired_on' => $acquired->setTimezone($farm->timezone ?: 'Asia/Aden')->toDateString(),
                     'scene_cloud_pct' => $scene['cloud_cover'] ?? null,
                     'usable' => $usableAreas !== [],
+                    'weak_spots_checked' => array_filter($usableAreas, fn (array $a) => ! array_key_exists('weak_spots', $a)) === [],
                 ],
             );
 
@@ -166,6 +178,8 @@ class ImageryRefresher
                     );
                 }
             }
+
+            $this->weakSpots->store($farm, $record, $usableAreas);
 
             $disk = (string) config('imagery.disk');
             foreach ($scene['overlays'] ?? [] as $index => $overlay) {

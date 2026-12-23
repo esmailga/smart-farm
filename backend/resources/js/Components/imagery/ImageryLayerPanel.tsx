@@ -2,7 +2,9 @@ import { Link } from '@inertiajs/react';
 import { formatDate } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
 import Legend from './Legend';
+import WeakSpotList from './WeakSpotList';
 import type { ImageryLayer, VegetationIndex } from './types';
+import type { WeakSpotsState } from './useWeakSpots';
 
 interface Props {
     layer: ImageryLayer | null;
@@ -10,13 +12,18 @@ interface Props {
     index: VegetationIndex;
     sceneId: string | null;
     pageUrl: string;
+    weakSpots: WeakSpotsState;
+    weakSpotsOn: boolean;
+    activeSpotId: string | null;
+    onWeakSpots: (on: boolean) => void;
+    onSpot: (id: string) => void;
     onIndex: (index: VegetationIndex) => void;
     onScene: (id: string) => void;
     onClose: () => void;
 }
 
-/** Index choice, date slider and legend for the map's satellite imagery layer. */
-export default function ImageryLayerPanel({ layer, loading, index, sceneId, pageUrl, onIndex, onScene, onClose }: Props) {
+/** Index choice, date slider, legend and weak spots for the map's satellite imagery layer. */
+export default function ImageryLayerPanel({ layer, loading, index, sceneId, pageUrl, weakSpots, weakSpotsOn, activeSpotId, onWeakSpots, onSpot, onIndex, onScene, onClose }: Props) {
     const { t, locale, dir } = useTranslation();
     // Dates in a left-to-right row keep their own reading order.
     const date = (value: string) => (dir === 'rtl' ? `\u2067${formatDate(value, locale)}\u2069` : formatDate(value, locale));
@@ -27,14 +34,14 @@ export default function ImageryLayerPanel({ layer, loading, index, sceneId, page
     const legend = layer?.legends.find((l) => l.index === index);
 
     return (
-        <div className="absolute start-3 top-3 z-10 w-80 max-w-[calc(100%-1.5rem)] rounded-lg border border-stone-200 bg-white text-sm shadow-md">
+        <div className="absolute start-3 top-3 z-10 flex max-h-[55%] w-80 max-w-[calc(100%-4.5rem)] flex-col overflow-hidden sm:max-h-[calc(100%-6rem)] rounded-lg border border-stone-200 bg-white text-sm shadow-md">
             <div className="flex items-center justify-between border-b border-stone-100 px-3 py-2">
                 <h2 className="font-semibold">{t('imagery.layer_title')}</h2>
                 <button type="button" onClick={onClose} className="-my-1 -me-2 flex h-11 w-11 items-center justify-center rounded text-lg text-stone-500 hover:bg-stone-100 md:h-8 md:w-8" aria-label={t('common.close')}>
                     ×
                 </button>
             </div>
-            <div className="space-y-3 px-3 py-2">
+            <div className="space-y-3 overflow-y-auto px-3 py-2">
                 <div role="radiogroup" aria-label={t('imagery.index')} className="flex overflow-hidden rounded-md border border-stone-300 text-xs">
                     {(['ndvi', 'ndre', 'ndwi', 'evi'] as const).map((option) => (
                         <button
@@ -81,6 +88,16 @@ export default function ImageryLayerPanel({ layer, loading, index, sceneId, page
                 )}
 
                 {legend && <Legend legend={legend} />}
+                {scenes.length > 0 && (
+                    <div className="space-y-2">
+                        <label className="flex min-h-11 items-center gap-2 font-medium md:min-h-0">
+                            <input type="checkbox" checked={weakSpotsOn} onChange={(e) => onWeakSpots(e.target.checked)} />
+                            <span className="inline-block h-3 w-3 shrink-0 border-2 border-red-600" aria-hidden="true" />
+                            {t('imagery.weak.show')}
+                        </label>
+                        <WeakSpotList state={weakSpots} index={index} activeId={activeSpotId} onOpen={onSpot} />
+                    </div>
+                )}
                 <Link href={`${pageUrl}?index=${index}`} className="block sf-link">
                     {t('imagery.open_page')}
                 </Link>
