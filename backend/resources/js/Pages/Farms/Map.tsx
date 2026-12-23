@@ -162,6 +162,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [shapeDraft, setShapeDraft] = useState<Geometry | null>(null);
     const [freehand, setFreehand] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState<'unit' | 'plant' | 'asset' | null>(null);
+    /** Open tasks that deleting the chosen area cancels; null until the server has counted them. */
+    const [cancelledTasks, setCancelledTasks] = useState<number | null>(null);
     const [stage, setStage] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
     const [activeAssetId, setActiveAssetId] = useState<string | null>(null);
     const [assetForm, setAssetForm] = useState<{ asset: IrrigationAsset | null; type: string; geometry: Geometry | null } | null>(null);
@@ -520,10 +522,22 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         }
     };
 
+    const askToDeleteUnit = async () => {
+        if (!selectedUnit) return;
+        try {
+            const { open_tasks } = await http.get<{ open_tasks: number }>(`${urls.land_units}/${selectedUnit.id}/deletion`);
+            setCancelledTasks(open_tasks);
+            setConfirmDelete('unit');
+        } catch (error) {
+            fail(error);
+        }
+    };
+
     const deleteUnit = async () => {
         if (!selectedUnit) return;
         try {
-            await http.delete(`${urls.land_units}/${selectedUnit.id}`);
+            const result = await http.delete<{ tasks: MapTask[] }>(`${urls.land_units}/${selectedUnit.id}`);
+            setTasks(result.tasks);
             setNotice({ tone: 'success', text: t('land_unit.deleted', { name: selectedUnit.name }) });
             setSelectedUnitId(null);
             setConfirmDelete(null);
@@ -1013,7 +1027,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                                     )}
                                                     <Button onClick={() => startTask({ kind: 'draw-unit', shape: 'polygon', parentId: selectedUnit.id })}>{t('land_unit.add_child')}</Button>
                                                     {selectedGeometry && selectedGeometry.type !== 'LineString' && <Button onClick={() => setGrid({ unit: selectedUnit, geometry: null })}>{t('land_unit.fill_grid')}</Button>}
-                                                    <Button variant="danger-ghost" onClick={() => setConfirmDelete('unit')}>
+                                                    <Button variant="danger-ghost" onClick={() => void askToDeleteUnit()}>
                                                         {t('common.delete')}
                                                     </Button>
                                                 </>
@@ -1022,6 +1036,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                         {confirmDelete === 'unit' && (
                                             <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm">
                                                 <p>{t('land_unit.confirm_delete', { name: selectedUnit.name })}</p>
+                                                {!!cancelledTasks && <p className="mt-1 font-medium">{t('land_unit.confirm_delete_tasks', { count: formatNumber(cancelledTasks, locale) })}</p>}
                                                 <div className="mt-2 flex gap-2">
                                                     <Button variant="danger" onClick={deleteUnit}>
                                                         {t('common.delete')}

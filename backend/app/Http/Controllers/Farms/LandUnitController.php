@@ -8,6 +8,7 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Services\GeoFileReader;
 use App\Domains\Farms\Services\GeoJson;
+use App\Domains\Tasks\Services\AreaTasks;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
 use Illuminate\Http\JsonResponse;
@@ -43,13 +44,21 @@ class LandUnitController extends Controller
         return response()->json(['land_unit' => $this->presenter->landUnit($landUnit->fresh())]);
     }
 
-    public function destroy(Farm $farm, LandUnit $landUnit): JsonResponse
+    /** What deleting the area takes with it, to say so before it happens. */
+    public function deletion(Farm $farm, LandUnit $landUnit, AreaTasks $tasks): JsonResponse
+    {
+        Gate::authorize('delete', $landUnit);
+
+        return response()->json(['open_tasks' => $tasks->count($landUnit)]);
+    }
+
+    public function destroy(Request $request, Farm $farm, LandUnit $landUnit): JsonResponse
     {
         Gate::authorize('delete', $landUnit);
 
         DB::transaction(fn () => $landUnit->delete());
 
-        return response()->json(['deleted' => true]);
+        return response()->json(['deleted' => true, 'tasks' => TaskController::forMap($farm, $request->user())]);
     }
 
     /** Areas and lines from a GeoJSON / KML / KMZ file. Preview first, then commit. */

@@ -298,11 +298,26 @@ class HealthCases
     public function reopen(HealthCase $case): HealthCase
     {
         $case->fill([
-            'status' => $case->diagnoses()->exists() || $case->examinations()->exists() ? CaseStatus::Diagnosing : CaseStatus::Open,
+            'status' => $this->statusBeforeTreatment($case),
             'outcome' => null, 'closing_note' => null, 'closed_by' => null, 'closed_at' => null,
         ])->save();
 
         return $case;
+    }
+
+    /** The treatment was called off before anything was applied: the case and its plants go back to how they were. */
+    public function treatmentCalledOff(HealthCase $case): void
+    {
+        if (! $case->status->isActive()) {
+            return;
+        }
+        $case->fill(['status' => $this->statusBeforeTreatment($case)])->save();
+        $this->releasePlants($case);
+    }
+
+    private function statusBeforeTreatment(HealthCase $case): CaseStatus
+    {
+        return $case->diagnoses()->exists() || $case->examinations()->exists() ? CaseStatus::Diagnosing : CaseStatus::Open;
     }
 
     /** Whether this doctor may work on the farm's cases (examine, diagnose, prescribe). */
@@ -355,7 +370,7 @@ class HealthCases
             ->update(['status' => TaskStatus::Done, 'completed_at' => now()]);
     }
 
-    /** Plants under treatment for this case only go back to healthy when it closes. */
+    /** Plants under treatment for this case only go back to healthy when it closes or its treatment is called off. */
     private function releasePlants(HealthCase $case): void
     {
         $plantIds = $case->plants()->pluck('plants.id');
@@ -419,10 +434,26 @@ class HealthCases
         if ($unit === null) {
             return null;
         }
-
-        return Plant::query()->withoutGlobalScopes()->whereNull('deleted_at')
+        $planted = Plant::query()->withoutGlobalScopes()->whereNull('deleted_at')
             ->whereIn('land_unit_id', $this->hierarchy->descendantIds($unit))->whereNotNull('crop_id')
             ->selectRaw('crop_id, COUNT(*) AS n')->groupBy('crop_id')->orderByDesc('n')->value('crop_id');
+
+        return $planted ?? $this->sownCrop($unit);
+    }
+
+    /** The crop chosen for the area itself, or else the most common one inside it, or else the one of the area around it. */
+    private function sownCrop(LandUnit $unit): ?string
+    {
+        if ($unit->crop_id !== null) {
+            return $unit->crop_id;
+        }
+        $units = LandUnit::query()->withoutGlobalScopes()->where('farm_id', $unit->farm_id)->whereNull('deleted_at')->get(['id', 'parent_id', 'crop_id'])->keyBy('id');
+        $inside = $units->only($this->hierarchy->descendantIds($unit))->pluck('crop_id')->filter()->countBy()->sortDesc()->keys()->first();
+        for ($around = $units->get($unit->parent_id); $inside === null && $around !== null; $around = $units->get($around->parent_id)) {
+            $inside = $around->crop_id;
+        }
+
+        return $inside;
     }
 
     /**

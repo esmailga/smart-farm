@@ -323,6 +323,7 @@ return [
         'fill_grid' => 'Fill with plants',
         'print_labels' => 'Print labels',
         'confirm_delete' => 'Delete ":name"? Its sub-areas and plants move up to the area above it.',
+        'confirm_delete_tasks' => 'Open tasks of this area that will be cancelled: :count',
         'deleted' => '":name" deleted.',
     ],
     'plant' => [
