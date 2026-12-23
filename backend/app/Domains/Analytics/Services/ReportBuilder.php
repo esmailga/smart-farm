@@ -40,13 +40,35 @@ class ReportBuilder
     /** @return list<string> */
     public static function measures(): array
     {
-        return array_keys(self::MEASURES);
+        return array_keys(self::needs());
+    }
+
+    /** The figure's name, with its unit. */
+    public static function label(string $measure): string
+    {
+        $tested = SoilAnalysis::keys()[$measure] ?? null;
+
+        return $tested !== null ? SoilAnalysis::name(...$tested) : __("web.analytics.measures.{$measure}");
+    }
+
+    /** @return array<string, Permission> */
+    private static function needs(): array
+    {
+        return [...self::MEASURES, ...array_map(fn () => Permission::LabTestsView, SoilAnalysis::keys())];
     }
 
     /** @return list<string> figures this person may see on the farm */
     public function measuresFor(User $user, Farm $farm): array
     {
-        return array_keys(array_filter(self::MEASURES, fn (Permission $p) => $this->access->can($user, $farm, $p)));
+        return array_keys(array_filter(self::needs(), fn (Permission $p) => $this->access->can($user, $farm, $p)));
+    }
+
+    /** @return list<string> the same, without soil and leaf numbers the farm has no results for */
+    public function offered(User $user, Farm $farm): array
+    {
+        $tested = $this->facts->for($farm)->flatMap(fn (SeasonFact $f) => array_keys($f->tests))->unique()->all();
+
+        return array_values(array_filter($this->measuresFor($user, $farm), fn (string $m) => ! str_contains($m, '.') || in_array($m, $tested, true)));
     }
 
     /** @return array{crops: list<array{id: string, name: string}>, periods: list<array{id: string, name: string}>} */
@@ -90,14 +112,14 @@ class ReportBuilder
 
         return new ReportTable($title, [
             ...array_map(fn (string $p) => ['label' => __("web.analytics.{$p}"), 'type' => 'text'], $parts),
-            ...array_map(fn (string $m) => ['label' => __("web.analytics.measures.{$m}"), 'type' => in_array($m, self::MONEY, true) ? 'money' : 'number'], $shown),
-        ], $rows, $hidden === [] ? [] : [__('web.analytics.reports.hidden', ['measures' => implode(__('web.analytics.list_separator'), array_map(fn (string $m) => __("web.analytics.measures.{$m}"), $hidden))])]);
+            ...array_map(fn (string $m) => ['label' => self::label($m), 'type' => in_array($m, self::MONEY, true) ? 'money' : 'number'], $shown),
+        ], $rows, $hidden === [] ? [] : [__('web.analytics.reports.hidden', ['measures' => implode(__('web.analytics.list_separator'), array_map(self::label(...), $hidden))])]);
     }
 
     /** Every season, area and crop with all the figures, for people who want to work on them in Excel. */
     public function raw(Farm $farm, User $viewer): ReportTable
     {
-        $table = $this->build($farm, $viewer, __('web.analytics.reports.raw'), 'season_area_crop', self::measures());
+        $table = $this->build($farm, $viewer, __('web.analytics.reports.raw'), 'season_area_crop', $this->offered($viewer, $farm));
 
         return new ReportTable($table->title, $table->columns, $table->rows);
     }
@@ -125,9 +147,12 @@ class ReportBuilder
             'cases' => $facts->sum('cases'),
             'cases_100' => $facts->sum('plants') > 0 ? $facts->sum('casePlants') / $facts->sum('plants') * 100 : null,
             'ndvi' => $facts->whereNotNull('ndvi')->avg('ndvi'),
-            default => $first($measure),
+            // Areas that share a sample count it once.
+            default => str_contains($measure, '.')
+                ? $facts->filter(fn (SeasonFact $f) => isset($f->tests[$measure]))->unique(fn (SeasonFact $f) => $f->tests[$measure]['test'])->avg(fn (SeasonFact $f) => $f->tests[$measure]['value'])
+                : $first($measure),
         };
 
-        return $value === null ? null : round((float) $value, $measure === 'ndvi' ? 3 : 2);
+        return $value === null ? null : round((float) $value, $measure === 'ndvi' || str_starts_with($measure, 'leaf.') ? 3 : 2);
     }
 }

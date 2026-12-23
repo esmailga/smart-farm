@@ -12,6 +12,7 @@ use App\Domains\Analytics\Services\FertilizerEffect;
 use App\Domains\Analytics\Services\GrowingConditions;
 use App\Domains\Analytics\Services\ReportBuilder;
 use App\Domains\Analytics\Services\ScheduledReports;
+use App\Domains\Analytics\Services\SoilAnalysis;
 use App\Domains\Analytics\Services\YieldAnalysis;
 use App\Domains\Analytics\Support\ReportTable;
 use App\Domains\Catalogue\Services\CropCatalogue;
@@ -86,6 +87,7 @@ class AnalyticsController extends Controller
             'costs' => app(CostAnalysis::class)->table($data),
             'yield' => app(YieldAnalysis::class)->table($data),
             'conditions' => app(GrowingConditions::class)->table($data),
+            'soil' => app(SoilAnalysis::class)->table($data),
             'disease' => app(DiseaseAnalysis::class)->table($data),
             'compare' => app(FarmComparison::class)->table($data),
             default => $request->boolean('raw') ? app(ReportBuilder::class)->raw($farm, $user) : $this->report($request, $farm, $user),
@@ -135,6 +137,7 @@ class AnalyticsController extends Controller
             'yield' => app(YieldAnalysis::class)->for($farm, $request->string('crop')->toString() ?: null, $request->string('period')->toString() ?: null),
             'conditions' => app(GrowingConditions::class)->for($farm, $request->string('crop')->toString() ?: null,
                 $this->access->can($user, $farm, Permission::WeatherView), $this->access->can($user, $farm, Permission::IrrigationView), $this->access->can($user, $farm, Permission::ImageryView)),
+            'soil' => app(SoilAnalysis::class)->for($farm, $request->string('crop')->toString() ?: null),
             'disease' => $this->disease($request, $farm),
             'compare' => app(FarmComparison::class)->for($farm, $user, $request->string('crop')->toString() ?: null, $request->string('year')->toString() ?: null),
             default => $this->reports($request, $farm, $user),
@@ -196,7 +199,7 @@ class AnalyticsController extends Controller
 
         return [
             'groups' => array_map(fn (string $g) => ['id' => $g, 'name' => __("web.analytics.groups.{$g}")], ReportBuilder::GROUPS),
-            'measures' => array_map(fn (string $m) => ['id' => $m, 'name' => __("web.analytics.measures.{$m}")], $builder->measuresFor($user, $farm)),
+            'measures' => array_map(fn (string $m) => ['id' => $m, 'name' => ReportBuilder::label($m)], $builder->offered($user, $farm)),
             'filters' => $builder->filters($farm),
             'people' => $people->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->values()->all(),
             'can_send' => $this->access->can($user, $farm, Permission::ReportsExport),

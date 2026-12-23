@@ -5,6 +5,8 @@ namespace Tests\Feature\Analytics;
 use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\PermissionScope;
 use App\Domains\Access\Enums\Role;
+use App\Domains\Analysis\Models\LabTest;
+use App\Domains\Analysis\Models\MeasurementRange;
 use App\Domains\Analytics\Models\AnalyticsReport;
 use App\Domains\Analytics\Models\FarmCost;
 use App\Domains\Analytics\Notifications\ReportReady;
@@ -13,6 +15,7 @@ use App\Domains\Analytics\Services\DiseaseAnalysis;
 use App\Domains\Analytics\Services\FertilizerEffect;
 use App\Domains\Analytics\Services\GrowingConditions;
 use App\Domains\Analytics\Services\SeasonFacts;
+use App\Domains\Analytics\Services\SoilAnalysis;
 use App\Domains\Analytics\Services\YieldAnalysis;
 use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Models\Subscription;
@@ -417,6 +420,101 @@ class AnalyticsTest extends TestCase
         $this->assertSame(1, $water['2024']['unmeasured']);
     }
 
+    /** @param array<string, array{0: float, 1: string|null}> $numbers measurement => value, method */
+    private function sample(string $kind, ?LandUnit $unit, string $on, array $numbers, array $more = []): LabTest
+    {
+        $test = LabTest::query()->create(['farm_id' => $this->farm->id, 'kind' => $kind, 'land_unit_id' => $unit?->id, 'sampled_on' => $on, ...$more]);
+        foreach ($numbers as $measurement => [$value, $method]) {
+            $test->results()->create(['measurement' => $measurement, 'method' => $method, 'value' => $value]);
+        }
+
+        return $test;
+    }
+
+    #[Test]
+    public function each_harvest_gets_the_sample_that_speaks_for_it(): void
+    {
+        $field = LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'field', 'name' => 'حقل']);
+        foreach (['B', 'C'] as $name) {
+            $this->blocks[$name]->update(['parent_id' => $field->id]);
+        }
+        $row = LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'row', 'name' => 'صف', 'parent_id' => $this->blocks['D']->id]);
+        $other = LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'row', 'name' => 'صف 2', 'parent_id' => $this->blocks['D']->id]);
+        foreach (array_keys($this->blocks) as $name) {
+            $this->harvest($name, '2026-06-15', 100);
+        }
+        $this->sample('soil', $this->blocks['A'], '2025-06-10', ['ph' => [5, null]]); // more than a year before
+        $this->sample('soil', $this->blocks['A'], '2025-09-01', ['ph' => [6, null]]);
+        $this->sample('soil', $this->blocks['A'], '2026-02-01', ['ph' => [7, null]]);
+        $this->sample('soil', $this->blocks['A'], '2026-03-01', ['ph' => [9, 'one_to_one']]); // a method used once
+        $this->sample('soil', $this->blocks['A'], '2026-04-01', ['ph' => [9.5, null]], ['depth_from_cm' => 30, 'depth_to_cm' => 60]);
+        $this->sample('soil', $this->blocks['A'], '2026-07-01', ['ph' => [4, null]]); // after the harvest
+        $this->sample('soil', $field, '2026-02-01', ['ph' => [7.5, null]]);
+        $this->sample('soil', $row, '2026-02-01', ['ph' => [6, null]]);
+        $this->sample('soil', $other, '2026-02-01', ['ph' => [8, null]]);
+        $this->sample('soil', null, '2026-01-01', ['ph' => [6.6, null]]);
+        $this->sample('leaf', $this->blocks['A'], '2026-04-01', ['nitrogen' => [1.4, null]], ['crop_id' => $this->crop('mango')]);
+        $this->sample('leaf', $this->blocks['B'], '2026-04-01', ['nitrogen' => [2.4, null]], ['crop_id' => $this->crop('banana')]);
+
+        $facts = $this->facts()->for($this->farm)->keyBy('plot');
+        $ph = $facts->map(fn ($f) => $f->tests['soil.ph']['value'] ?? null)->all();
+        $this->assertEquals(['A' => 7.0, 'B' => 7.5, 'C' => 7.5, 'D' => 7.0, 'E' => 6.6, 'F' => 6.6], $ph);
+        $this->assertSame($facts['B']->tests['soil.ph']['test'], $facts['C']->tests['soil.ph']['test']);
+        $this->assertEqualsWithDelta(1.4, $facts['A']->tests['leaf.nitrogen']['value'], 0.0001);
+        $this->assertArrayNotHasKey('leaf.nitrogen', $facts['B']->tests);
+
+        // B and C share a sample, and so do E and F: four samples, not six.
+        $soil = collect(app(SoilAnalysis::class)->for($this->farm)['measurements'])->keyBy('key');
+        $this->assertCount(4, $soil['soil.ph']['points']);
+        $this->assertSame(__('web.analytics.conditions.few_points'), $soil['soil.ph']['sentence']);
+        $this->assertSame([], $soil['leaf.nitrogen']['points']);
+        $this->assertSame(__('web.analytics.soil.one_area'), $soil['leaf.nitrogen']['sentence']);
+    }
+
+    #[Test]
+    public function soil_numbers_are_set_against_the_yield_of_their_season(): void
+    {
+        MeasurementRange::query()->create(['kind' => 'soil', 'measurement' => 'organic_matter', 'low_below' => 1.5, 'high_above' => 3]);
+        // The second season gave twice as much everywhere, which is not the soil's doing.
+        foreach (['2025' => 1, '2026' => 2] as $year => $times) {
+            foreach (array_keys($this->blocks) as $i => $name) {
+                $this->sample('soil', $this->blocks[$name], "{$year}-01-10", ['organic_matter' => [1 + $i * 0.2, null], 'potassium' => [[200, 260, 210, 250, 220, 230][$i], null]]);
+                $this->harvest($name, "{$year}-06-15", (75 + $i * 10) * $times);
+            }
+        }
+        $soil = collect(app(SoilAnalysis::class)->for($this->farm)['measurements'])->keyBy('key');
+        $organic = $soil['soil.organic_matter'];
+        $this->assertCount(12, $organic['points']);
+        $this->assertEqualsWithDelta(1.0, $organic['link']['r'], 0.001);
+        $this->assertSame(__('web.analytics.conditions.strong_more', ['count' => 12]), $organic['sentence']);
+        // 1.0, 1.2 and 1.4 % are low: 75, 85 and 95 % of the season's average.
+        $this->assertSame(['label' => __('enums.test_level.low'), 'n' => 6, 'y' => 85.0], $organic['levels']['low']);
+        $this->assertSame(['label' => __('enums.test_level.suitable'), 'n' => 6, 'y' => 115.0], $organic['levels']['suitable']);
+        $this->assertSame(['label' => __('enums.test_level.high'), 'n' => 0, 'y' => null], $organic['levels']['high']);
+        $this->assertNull($soil['soil.potassium']['levels']);
+        $this->assertSame(__('web.analytics.conditions.unclear', ['count' => 12]), $soil['soil.potassium']['sentence']);
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function soil_numbers_need_permission_to_see_tests(string $locale): void
+    {
+        $this->addon('advanced_analytics');
+        $this->twoSeasons();
+        foreach (['A', 'B'] as $i => $name) {
+            $this->sample('soil', $this->blocks[$name], '2026-01-10', ['ph' => [7 + $i, null]]);
+        }
+        $this->visit($this->owner, 'soil', $locale)->assertOk()->assertInertia(fn ($page) => $page->has('data.measurements', 1)->has('data.measurements.0.points', 2));
+        $report = 'reports?group_by=season&measures[]=kg&measures[]=soil.ph';
+        $this->visit($this->owner, $report, $locale)->assertInertia(fn ($page) => $page->has('data.table.columns', 3)->where('data.table.rows.1.2', 7.5)
+            ->where('data.measures', fn ($m) => collect($m)->pluck('id')->filter(fn ($id) => str_contains($id, '.'))->values()->all() === ['soil.ph']));
+
+        $membership = Membership::query()->where('organization_id', $this->organization->id)->where('user_id', $this->manager->id)->firstOrFail();
+        app(Members::class)->savePermissions($membership, [Permission::LabTestsView->value => ['allowed' => false, 'scope' => PermissionScope::AssignedFarms->value]], $this->owner);
+        $this->visit($this->manager, 'soil', $locale)->assertForbidden();
+        $this->visit($this->manager, $report, $locale)->assertInertia(fn ($page) => $page->has('data.table.columns', 2)->has('data.table.notes', 1));
+    }
+
     #[Test]
     public function disease_shows_trees_at_risk_and_how_treatments_ended(): void
     {
@@ -492,7 +590,7 @@ class AnalyticsTest extends TestCase
     {
         $this->addon('advanced_analytics');
         $this->twoSeasons();
-        foreach (['fertilizer', 'costs', 'yield', 'conditions', 'disease', 'compare', 'reports'] as $tab) {
+        foreach (['fertilizer', 'costs', 'yield', 'conditions', 'soil', 'disease', 'compare', 'reports'] as $tab) {
             $this->visit($this->owner, $tab, $locale)->assertOk()->assertInertia(fn ($page) => $page->component('Analytics/'.ucfirst($tab))->where('included', true)->has('problems', 0));
             $query = $tab === 'reports' ? '&group_by=season_area&measures[]=kg&measures[]=cost_kg' : '';
             foreach (['pdf' => '%PDF', 'xlsx' => 'PK'] as $format => $start) {

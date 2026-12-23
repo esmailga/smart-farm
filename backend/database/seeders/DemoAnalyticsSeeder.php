@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Billing\Enums\SubscriptionStatus;
 use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Models\Package;
@@ -84,6 +85,7 @@ class DemoAnalyticsSeeder extends Seeder
         $compost = $buy('سماد عضوي', 50000, null);
 
         $soil = array_map(fn () => 1 + mt_rand(-12, 12) / 100, $areas);
+        $growth = [];
         $season = [0.85, 1.05, 0.92, 1.12, 1.0];
         foreach (range($year - 4, $year) as $n => $y) {
             foreach ($areas as $i => $area) {
@@ -96,7 +98,7 @@ class DemoAnalyticsSeeder extends Seeder
                 foreach (range(1, 6) as $month) {
                     app(WateringRecorder::class)->record($farm, ['land_unit_id' => $area->id, 'watered_on' => sprintf('%d-%02d-05', $y, $month), 'method' => 'drip', 'litres' => 160000 + mt_rand(0, 40000)]);
                 }
-                $kg = 48 * 62 * $level * $soil[$i] * $season[$n] * (1 + $dose * 0.0022) * (1 + mt_rand(-5, 5) / 100);
+                $kg = 48 * 62 * $level * $season[$n] * ($growth[$y][$i] = $soil[$i] * (1 + $dose * 0.0022)) * (1 + mt_rand(-5, 5) / 100);
                 $harvest = null;
                 foreach (['05-25' => 0.6, '06-20' => 0.4] as $day => $part) {
                     $harvest = app(HarvestRecorder::class)->record($farm, ['harvested_on' => "{$y}-{$day}", 'land_unit_id' => $area->id, 'crop_id' => $this->crop,
@@ -113,6 +115,7 @@ class DemoAnalyticsSeeder extends Seeder
             $this->cost($farm, 'rent', 900000 * $blocks / 8, "{$y}-01-01", "{$y}-12-31");
             $this->imagery($farm, $areas, $soil, $y, $n);
         }
+        $this->tests($farm, $areas, $soil, $growth);
         $this->disease($farm, $areas[1]);
         $this->fruit($farm, $areas[0], $year);
     }
@@ -184,6 +187,29 @@ class DemoAnalyticsSeeder extends Seeder
             DB::table('imagery_scenes')->insert(['id' => $scene, 'organization_id' => $farm->organization_id, 'farm_id' => $farm->id, 'scene_key' => "demo-{$year}-{$day}", 'acquired_at' => "{$year}-{$day} 07:30", 'acquired_on' => "{$year}-{$day}", 'usable' => true]);
             DB::table('imagery_stats')->insert(array_map(fn (LandUnit $a, float $s) => ['id' => (string) Str::uuid7(), 'organization_id' => $farm->organization_id, 'farm_id' => $farm->id, 'land_unit_id' => $a->id,
                 'imagery_scene_id' => $scene, 'acquired_on' => "{$year}-{$day}", 'index' => 'ndvi', 'mean' => round(0.55 * $s + mt_rand(-25, 25) / 1000, 4), 'pixels' => 70], $areas, $soil));
+        }
+    }
+
+    /**
+     * A soil sample of each area in January and a leaf sample in April. Organic matter follows
+     * how good the soil is and leaf nitrogen how well the trees did, the compound fertilizer
+     * included; pH and potassium have nothing to do with the yield.
+     *
+     * @param  list<LandUnit>  $areas  @param list<float> $soil @param array<int, list<float>> $growth
+     */
+    private function tests(Farm $farm, array $areas, array $soil, array $growth): void
+    {
+        foreach ($growth as $y => $grew) {
+            foreach ($areas as $i => $area) {
+                $sample = LabTest::query()->create(['farm_id' => $farm->id, 'kind' => 'soil', 'land_unit_id' => $area->id, 'sampled_on' => "{$y}-01-12", 'depth_from_cm' => 0, 'depth_to_cm' => 30]);
+                $sample->results()->createMany([
+                    ['measurement' => 'ph', 'method' => 'one_to_two_and_half', 'value' => 7.8 + mt_rand(-40, 40) / 100],
+                    ['measurement' => 'organic_matter', 'value' => round(1.6 + ($soil[$i] - 1) * 5 + mt_rand(-10, 10) / 100, 2)],
+                    ['measurement' => 'potassium', 'method' => 'ammonium_acetate', 'value' => 220 + mt_rand(-60, 60)],
+                ]);
+                $leaves = LabTest::query()->create(['farm_id' => $farm->id, 'kind' => 'leaf', 'land_unit_id' => $area->id, 'crop_id' => $this->crop, 'sampled_on' => "{$y}-04-08"]);
+                $leaves->results()->create(['measurement' => 'nitrogen', 'value' => round(1.2 + ($grew[$i] - 1) * 2 + mt_rand(-10, 10) / 100, 2)]);
+            }
         }
     }
 

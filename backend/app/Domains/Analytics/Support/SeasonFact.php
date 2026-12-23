@@ -38,6 +38,9 @@ final class SeasonFact
 
     public ?float $fruitPerTree = null;
 
+    /** @var array<string, array{value: float, method: string|null, test: string}> soil and leaf numbers, by "soil.ph" */
+    public array $tests = [];
+
     /** @var array{rain: float, gdd: float, heat_days: int, frost_nights: int, chill_hours: int, days: int, et0: float}|null */
     public ?array $weather = null;
 

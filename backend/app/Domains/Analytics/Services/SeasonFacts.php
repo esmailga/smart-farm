@@ -27,6 +27,9 @@ use Illuminate\Support\Facades\DB;
  */
 class SeasonFacts
 {
+    /** Samples that start this deep say little about the soil the crop is fed from. */
+    private const DEEP_CM = 30;
+
     /** @var array<string, Collection<int, SeasonFact>> */
     private array $facts = [];
 
@@ -78,6 +81,7 @@ class SeasonFacts
         $this->addFruit();
         $this->addImagery();
         $this->addWeather();
+        $this->addTests();
 
         return $this->facts[$key] = collect($this->rows)
             ->sortBy(fn (SeasonFact $f) => [$f->from, $f->plot, $f->cropId])->values();
@@ -538,6 +542,60 @@ class SeasonFacts
                 ->filter(fn (ImageryStat $s) => $s->acquired_on->toDateString() >= $row->from && $s->acquired_on->toDateString() <= ($row->lastHarvest ?? $row->to));
             $row->ndvi = $values->isEmpty() ? null : (float) $values->avg('mean');
         }
+    }
+
+    /**
+     * The soil and leaf numbers that speak for each harvest: the newest sample taken in the year
+     * up to the crop's last harvest. An area without its own sample takes the average of the
+     * samples inside it, else the one of the closest area above it or of the whole farm.
+     *
+     * Numbers from different lab methods can't be compared, so only the method used most on the
+     * farm counts for each measurement. Samples from deep in the ground are left out.
+     */
+    private function addTests(): void
+    {
+        $results = DB::table('lab_test_results as r')->join('lab_tests as t', 't.id', '=', 'r.lab_test_id')
+            ->where('t.farm_id', $this->farm->id)->whereNull('t.deleted_at')->whereNotNull('t.sampled_on')->whereIn('t.kind', ['soil', 'leaf'])
+            ->where(fn ($q) => $q->whereNull('t.depth_from_cm')->orWhere('t.depth_from_cm', '<', self::DEEP_CM))
+            ->orderByDesc('t.sampled_on')->orderByRaw('t.depth_from_cm ASC NULLS FIRST')->orderByDesc('t.created_at')
+            ->get(['t.id', 't.kind', 't.land_unit_id', 't.crop_id', 't.sampled_on', 'r.measurement', 'r.method', 'r.value']);
+        foreach ($results->groupBy(fn (object $r) => "{$r->kind}.{$r->measurement}") as $key => $all) {
+            $method = (string) $all->countBy(fn (object $r) => $r->method ?? '')->sortDesc()->keys()->first();
+            $all = $all->filter(fn (object $r) => ($r->method ?? '') === $method);
+            foreach ($this->rows as $row) {
+                $until = $row->lastHarvest ?? min($row->to, now()->toDateString());
+                $since = CarbonImmutable::parse($until)->subYear()->toDateString();
+                $found = $this->resultsFor($row->plotId, $all->filter(fn (object $r) => substr($r->sampled_on, 0, 10) > $since && substr($r->sampled_on, 0, 10) <= $until
+                    && ($r->kind === 'soil' || $r->crop_id === $row->cropId)));
+                if ($found->isNotEmpty()) {
+                    $row->tests[$key] = ['value' => (float) $found->avg('value'), 'method' => $method ?: null, 'test' => $found->pluck('id')->sort()->implode(' ')];
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  Collection<int, object>  $results  of one measurement, newest first
+     * @return Collection<int, object>
+     */
+    private function resultsFor(string $plot, Collection $results): Collection
+    {
+        $own = $results->firstWhere('land_unit_id', $plot);
+        if ($own !== null) {
+            return collect([$own]);
+        }
+        $inside = $results->filter(fn (object $r) => $r->land_unit_id !== null && in_array($plot, $this->paths[$r->land_unit_id] ?? [], true))->unique('land_unit_id');
+        if ($inside->isNotEmpty()) {
+            return $inside->values();
+        }
+        foreach ([...array_slice($this->paths[$plot], 1), null] as $place) {
+            $above = $results->first(fn (object $r) => $r->land_unit_id === $place);
+            if ($above !== null) {
+                return collect([$above]);
+            }
+        }
+
+        return collect();
     }
 
     /** Weather from the start of the season to the crop's last harvest (or today). */

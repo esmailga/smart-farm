@@ -13,7 +13,7 @@ use App\Models\User;
 class AnalyticsAccess
 {
     /** In the order they are shown. */
-    public const TABS_ORDER = ['fertilizer', 'costs', 'yield', 'conditions', 'disease', 'compare', 'reports'];
+    public const TABS_ORDER = ['fertilizer', 'costs', 'yield', 'conditions', 'soil', 'disease', 'compare', 'reports'];
 
     /** What a person needs besides "See reports". */
     private const TABS = [
@@ -21,6 +21,7 @@ class AnalyticsAccess
         'costs' => [Permission::CostsView],
         'yield' => [Permission::HarvestsView],
         'conditions' => [Permission::HarvestsView],
+        'soil' => [Permission::HarvestsView, Permission::LabTestsView],
         'disease' => [Permission::HealthCasesView],
         'compare' => [Permission::HarvestsView],
         'reports' => [Permission::HarvestsView],
