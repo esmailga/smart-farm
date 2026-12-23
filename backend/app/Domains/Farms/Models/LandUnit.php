@@ -4,6 +4,7 @@ namespace App\Domains\Farms\Models;
 
 use App\Domains\Farms\Enums\LandUnitType;
 use App\Domains\Farms\Services\LandUnitHierarchy;
+use App\Domains\Tasks\Services\AreaTasks;
 use App\Domains\Tenancy\Concerns\BelongsToOrganization;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
@@ -85,8 +86,9 @@ class LandUnit extends Model
 
             LandUnit::query()->where('parent_id', $unit->getKey())->get()
                 ->each(fn (LandUnit $child) => $child->update(['parent_id' => $unit->parent_id]));
+            app(AreaTasks::class)->areaDeleted($unit);
             Plant::query()->where('land_unit_id', $unit->getKey())
-                ->update(['land_unit_id' => $unit->parent_id, 'sync_version' => DB::raw("nextval('sync_version_seq')")]);
+                ->update(['land_unit_id' => $unit->parent_id]);
         });
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Support\Concerns;
 
+use App\Support\Database\SyncedBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,12 @@ trait HasSyncVersion
                     ->update(['sync_version' => static::nextSyncVersion()]);
             });
         }
+    }
+
+    /** Changes made with a query, for many records at once, get a new version too. */
+    public function newEloquentBuilder($query): SyncedBuilder
+    {
+        return new SyncedBuilder($query);
     }
 
     public static function nextSyncVersion(): int

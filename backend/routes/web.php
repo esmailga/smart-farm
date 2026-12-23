@@ -78,6 +78,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/land-units', [LandUnitController::class, 'store'])->name('land-units.store');
             Route::post('/land-units/import', [LandUnitController::class, 'import'])->name('land-units.import');
             Route::patch('/land-units/{landUnit}', [LandUnitController::class, 'update'])->name('land-units.update');
+            Route::get('/land-units/{landUnit}/deletion', [LandUnitController::class, 'deletion'])->name('land-units.deletion');
             Route::delete('/land-units/{landUnit}', [LandUnitController::class, 'destroy'])->name('land-units.destroy');
 
             Route::post('/plants', [PlantController::class, 'store'])->name('plants.store');

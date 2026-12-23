@@ -37,6 +37,7 @@ use App\Filament\Org\Resources\PrescriptionResource\Pages\ViewPrescription;
 use App\Http\Controllers\Farms\TaskController;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
@@ -259,6 +260,62 @@ class PrescriptionsTest extends TestCase
         $restriction = SprayRestriction::query()->withoutGlobalScopes()->firstOrFail();
         $this->assertSame($today->addDays(14)->toDateString(), $restriction->harvest_allowed_on->toDateString());
         $this->assertSame(now()->addHours(24)->format('Y-m-d H:i'), $restriction->entry_allowed_at->format('Y-m-d H:i'));
+    }
+
+    /** @return array{case: string, plant: string, follow_up: string} */
+    private function state(): array
+    {
+        return [
+            'case' => $this->case->refresh()->status->value,
+            'plant' => Plant::query()->withoutGlobalScopes()->findOrFail($this->plants[0])->status->value,
+            'follow_up' => Task::query()->withoutGlobalScopes()->where('health_case_id', $this->case->id)->where('kind', TaskKind::FollowUp)->sole()->status->value,
+        ];
+    }
+
+    #[Test]
+    public function cancelling_before_anything_was_applied_puts_everything_back(): void
+    {
+        $prescription = $this->signed([$this->worker->id]);
+        $this->assertSame(['case' => 'treating', 'plant' => 'under_treatment', 'follow_up' => 'open'], $this->state());
+        $seen = (int) DB::selectOne("SELECT nextval('sync_version_seq') AS v")->v;
+
+        app(Prescriptions::class)->cancel($prescription);
+        $this->assertSame(['case' => 'diagnosing', 'plant' => 'healthy', 'follow_up' => 'cancelled'], $this->state());
+        $this->assertSame(0, Task::query()->withoutGlobalScopes()->where('health_case_id', $this->case->id)->where('status', TaskStatus::Open)->count());
+
+        // A device that last looked before the cancellation hears about every change.
+        $this->assertSame(3, Task::query()->withoutGlobalScopes()->where('health_case_id', $this->case->id)->where('sync_version', '>', $seen)->count());
+        $this->assertSame(2, Plant::query()->withoutGlobalScopes()->where('sync_version', '>', $seen)->count());
+
+        // Signing a new one opens the follow-up again.
+        $this->signed([$this->worker->id]);
+        $this->assertSame(['case' => 'treating', 'plant' => 'under_treatment', 'follow_up' => 'open'], $this->state());
+    }
+
+    #[Test]
+    public function cancelling_after_an_application_keeps_the_follow_up(): void
+    {
+        $prescription = $this->signed([$this->worker->id]);
+        $this->actingAs($this->worker)->post(route('farms.treatments.store', [$this->farm, $prescription->applicationRuns()->firstOrFail()->id]), [
+            'applied_on' => $this->farm->today()->toDateString(), 'warehouse_id' => $this->store->id,
+            'items' => [$prescription->lines()->value('id') => ['quantity' => 500, 'unit' => 'g']],
+        ])->assertSessionHasNoErrors();
+
+        app(Prescriptions::class)->cancel($prescription->refresh());
+        $this->assertSame(['case' => 'treating', 'plant' => 'under_treatment', 'follow_up' => 'open'], $this->state());
+        $this->assertSame([ApplicationStatus::Done, ApplicationStatus::Cancelled], $prescription->applicationRuns()->get()->pluck('status')->all());
+    }
+
+    #[Test]
+    public function cancelling_a_draft_leaves_the_signed_prescription_alone(): void
+    {
+        $signed = $this->signed([$this->worker->id]);
+        tenancy()->initialize($this->organization);
+        $draft = app(Prescriptions::class)->newVersion($signed, $this->doctor);
+        app(Prescriptions::class)->cancel($draft);
+        tenancy()->end();
+        $this->assertSame(PrescriptionStatus::Signed, $signed->refresh()->status);
+        $this->assertSame(['case' => 'treating', 'plant' => 'under_treatment', 'follow_up' => 'open'], $this->state());
     }
 
     #[Test]

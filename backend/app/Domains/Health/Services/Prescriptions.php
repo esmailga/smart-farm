@@ -175,15 +175,27 @@ class Prescriptions
         });
     }
 
-    /** Stops a signed prescription: open applications and their tasks are cancelled. */
+    /**
+     * Stops a signed prescription: open applications and their tasks are cancelled. When nothing
+     * was applied yet there is nothing to follow up either, and the case and its plants go back to
+     * how they were. Otherwise the doctor's follow-up stays.
+     */
     public function cancel(Prescription $prescription): void
     {
         if (! in_array($prescription->status, [PrescriptionStatus::Signed, PrescriptionStatus::Draft], true)) {
             throw ValidationException::withMessages(['prescription' => __('messages.prescription_not_signed')]);
         }
         DB::transaction(function () use ($prescription): void {
+            $signed = $prescription->status === PrescriptionStatus::Signed;
             $prescription->update(['status' => PrescriptionStatus::Cancelled]);
             $this->cancelPending($prescription);
+            if (! $signed || $this->anythingApplied($prescription->health_case_id)) {
+                return;
+            }
+            Task::query()->withoutGlobalScopes()->where('organization_id', $prescription->organization_id)
+                ->where('source_key', "prescription_follow_up:{$prescription->health_case_id}")->where('status', TaskStatus::Open->value)
+                ->update(['status' => TaskStatus::Cancelled]);
+            $this->cases->treatmentCalledOff(HealthCase::query()->withoutGlobalScopes()->findOrFail($prescription->health_case_id));
         });
     }
 
@@ -312,6 +324,13 @@ class Prescriptions
             $task->assignees()->whereNull('completed_at')->update(['completed_at' => now()]);
         }
         $this->tasks->refreshStatus($task);
+    }
+
+    /** Whether any version of the case's prescription was applied. */
+    private function anythingApplied(string $caseId): bool
+    {
+        return PrescriptionApplication::query()->where('status', ApplicationStatus::Done->value)
+            ->whereIn('prescription_id', Prescription::query()->withoutGlobalScopes()->where('health_case_id', $caseId)->select('id'))->exists();
     }
 
     private function cancelPending(Prescription $prescription): void
