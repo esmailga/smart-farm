@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import FarmFigures, { type Chosen, type Figures, type Scope } from '../Components/dashboard/FarmFigures';
 import FarmLinks from '../Components/FarmLinks';
 import TaskCard, { canFinishHere, taskPageLabel } from '../Components/TaskCard';
 import { Alert, Button, buttonClass } from '../Components/ui';
@@ -17,14 +18,18 @@ interface DashboardTask extends MapTask {
 }
 
 interface Props {
+    /** Organizations the person runs as an owner or manager; the figures are shown to them only. */
+    scopes: Scope[];
+    chosen: Chosen | null;
+    analytics?: Figures | null;
     tasks: DashboardTask[];
     more_tasks: number;
     farms: { id: string; name: string; links: FarmPageLink[] }[];
     organizations: { id: string; name: string; url: string }[];
 }
 
-/** The first page after signing in: what to do today, then the farms and the organizations' panels. */
-export default function Dashboard({ tasks, more_tasks, farms, organizations }: Props) {
+/** The first page after signing in: the farms in figures for those who run them, what to do today, then the farms and the organizations' panels. */
+export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks, farms, organizations }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const { t, locale } = useTranslation();
     const [busy, setBusy] = useState<string | null>(null);
@@ -35,7 +40,7 @@ export default function Dashboard({ tasks, more_tasks, farms, organizations }: P
         try {
             await http.post(task.complete_url);
             setNotice({ tone: 'success', text: t('dashboard.task_done', { title: task.title }) });
-            router.reload();
+            router.reload({ only: ['tasks', 'more_tasks', 'analytics'] });
         } catch {
             setNotice({ tone: 'error', text: t('dashboard.task_failed') });
         } finally {
@@ -53,8 +58,10 @@ export default function Dashboard({ tasks, more_tasks, farms, organizations }: P
                 </div>
             )}
 
+            {chosen && <FarmFigures scopes={scopes} chosen={chosen} data={analytics ?? null} links={farms.find((f) => f.id === chosen.farm)?.links ?? []} />}
+
             {farms.length > 0 && (
-                <section className="mt-6">
+                <section className="mt-8">
                     <h2 className="text-lg font-medium">{t('dashboard.my_tasks')}</h2>
                     {tasks.length === 0 ? (
                         <p className="mt-2 rounded-lg border border-dashed border-stone-300 p-5 text-center text-stone-600">{t('dashboard.no_tasks')}</p>

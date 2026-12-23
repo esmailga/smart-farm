@@ -171,19 +171,35 @@ class SubscriptionBilling
         $this->assertNoOpenInvoice($farm);
         $subscription = $this->lastPaidSubscription($farm)
             ?? throw ValidationException::withMessages(['farm_id' => __('messages.billing_nothing_to_renew')]);
-        $subscription->loadMissing('addons');
-
-        $package = Package::query()->find($subscription->scheduled_package_id ?? $subscription->package_id)
+        [$packageId, $addonIds, $cycle] = self::nextPlan($subscription);
+        $package = Package::query()->find($packageId)
             ?? throw ValidationException::withMessages(['package_id' => __('messages.billing_package_unavailable')]);
-        $addonIds = $subscription->scheduled_addon_ids ?? $subscription->addons->pluck('id')->all();
-        $cycle = $subscription->scheduled_billing_cycle
-            ? BillingCycle::from($subscription->scheduled_billing_cycle)
-            : $subscription->billing_cycle;
 
         $start = $subscription->status === SubscriptionStatus::Expired ? null : $subscription->ends_at;
         $quote = $this->fullQuote(InvoiceKind::Renewal, $package, $this->addons($addonIds), $cycle, $subscription, $start);
 
         return DB::transaction(fn () => $this->issue($farm, $subscription, $quote, $by));
+    }
+
+    /** What the subscription's next term costs at today's prices, with any change scheduled for it. */
+    public function renewalPrice(Subscription $subscription): BigDecimal
+    {
+        [$packageId, $addonIds, $cycle] = self::nextPlan($subscription);
+
+        return Package::query()->withTrashed()->whereKey($packageId)->get()->concat(Addon::query()->whereKey($addonIds)->get())
+            ->reduce(fn (BigDecimal $sum, Plan $plan) => $sum->plus(self::price($plan, $cycle)), BigDecimal::zero());
+    }
+
+    /** @return array{0: string, 1: list<string>, 2: BillingCycle} package, add-ons and cycle of the next term */
+    private static function nextPlan(Subscription $subscription): array
+    {
+        $subscription->loadMissing('addons');
+
+        return [
+            $subscription->scheduled_package_id ?? $subscription->package_id,
+            $subscription->scheduled_addon_ids ?? $subscription->addons->pluck('id')->all(),
+            $subscription->scheduled_billing_cycle ? BillingCycle::from($subscription->scheduled_billing_cycle) : $subscription->billing_cycle,
+        ];
     }
 
     /** Cancels an unpaid invoice. A pending subscription made for it is cancelled too. */

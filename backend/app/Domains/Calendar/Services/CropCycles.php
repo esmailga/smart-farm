@@ -185,7 +185,7 @@ class CropCycles
     public function cropAreas(Farm $farm): Collection
     {
         $planted = DB::table('plants as p')->join('land_units as u', 'u.id', '=', 'p.land_unit_id')
-            ->where('p.farm_id', $farm->id)->whereNull('p.deleted_at')->whereNull('u.deleted_at')->whereNotNull('p.crop_id')
+            ->where('p.farm_id', $farm->id)->whereNull('p.deleted_at')->whereNotIn('p.status', ['dead', 'removed'])->whereNull('u.deleted_at')->whereNotNull('p.crop_id')
             ->groupBy('u.id', 'u.name', 'u.area_m2', 'u.crop_id', 'u.planted_on', 'p.crop_id')
             ->selectRaw('u.id, u.name, u.area_m2, p.crop_id, COUNT(*) AS plants, COALESCE(percentile_disc(0.5) WITHIN GROUP (ORDER BY p.planted_at), CASE WHEN u.crop_id = p.crop_id THEN u.planted_on END) AS planted_at')
             ->get();

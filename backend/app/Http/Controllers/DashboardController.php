@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domains\Analytics\Services\Dashboard\FarmDashboard;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Farms\TaskController;
@@ -9,18 +10,22 @@ use App\Http\Presenters\FarmNavigation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\PermissionRegistrar;
 
-/** The first page after signing in: the person's open tasks, their farms, and their organizations' panels. */
+/**
+ * The first page after signing in: for owners and managers their farms in figures, then the person's
+ * open tasks, their farms, and their organizations' panels.
+ */
 class DashboardController extends Controller
 {
     /** Tasks shown here; the rest are on the farms' maps. */
     private const TASKS = 20;
 
-    public function __invoke(Request $request, FarmNavigation $navigation): Response
+    public function __invoke(Request $request, FarmNavigation $navigation, FarmDashboard $dashboard): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -31,7 +36,20 @@ class DashboardController extends Controller
         $links = $farms->mapWithKeys(fn (Farm $farm) => [$farm->id => $navigation->links($user, $farm)])->all();
         $tasks = $this->tasks($user, $organizations, $farms, $links);
 
+        $scopes = $dashboard->scopes($user);
+        [$scope, $farm] = $this->chosen($scopes, $request);
+
         return Inertia::render('Dashboard', [
+            // One organization at a time: amounts of different organizations can be in different currencies.
+            'scopes' => array_map(fn (array $s) => [
+                'id' => $s['organization']->id,
+                'name' => $s['organization']->name,
+                'farms' => $s['farms']->map(fn (Farm $f) => ['id' => $f->id, 'name' => $f->name])->all(),
+            ], $scopes),
+            'chosen' => $scope === null ? null : ['organization' => $scope['organization']->id, 'farm' => $farm?->id],
+            // The figures take longer than the rest of the page, so they follow it.
+            'analytics' => $scope === null ? null
+                : Inertia::defer(fn () => $dashboard->for($user, $scope['organization'], $farm === null ? $scope['farms'] : $scope['farms']->where('id', $farm->id)->values())),
             'tasks' => array_slice($tasks, 0, self::TASKS),
             'more_tasks' => max(0, count($tasks) - self::TASKS),
             'farms' => $farms->values()->map(fn (Farm $farm) => ['id' => $farm->id, 'name' => $farm->name, 'links' => $links[$farm->id]]),
@@ -41,6 +59,26 @@ class DashboardController extends Controller
                 'url' => url('/org/'.$o->slug),
             ]),
         ]);
+    }
+
+    /**
+     * The organization and farm asked for, if this person runs them; else all farms of the first one.
+     *
+     * @param  list<array{organization: Organization, farms: BaseCollection<int, Farm>}>  $scopes
+     * @return array{0: array{organization: Organization, farms: BaseCollection<int, Farm>}|null, 1: Farm|null}
+     */
+    private function chosen(array $scopes, Request $request): array
+    {
+        foreach ($scopes as $scope) {
+            $farm = $scope['farms']->firstWhere('id', $request->query('farm'));
+            if ($farm !== null) {
+                return [$scope, $farm];
+            }
+        }
+        $scope = collect($scopes)->first(fn (array $s) => $s['organization']->id === $request->query('organization')) ?? $scopes[0] ?? null;
+
+        // The only farm is chosen from the start, so its cards can open its pages.
+        return [$scope, $scope !== null && $scope['farms']->count() === 1 ? $scope['farms'][0] : null];
     }
 
     /**
