@@ -102,6 +102,8 @@ return [
             'my_location' => 'My location',
             'no_location' => 'Location not available',
             'credits' => 'Show image credits',
+            'expand' => 'Expand the map',
+            'shrink' => 'Shrink the map',
         ],
         'tabs' => [
             'tasks' => 'Tasks',
