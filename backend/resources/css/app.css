@@ -115,6 +115,29 @@
         color: var(--area);
         font-weight: 700;
     }
+    .sf-side-link {
+        display: flex;
+        min-height: 2.25rem;
+        align-items: center;
+        gap: 0.5rem;
+        padding-inline: 0.5rem;
+        border-radius: 0.375rem;
+        border-inline-start: 3px solid transparent;
+        color: var(--color-stone-700);
+        font-size: 0.875rem;
+    }
+    .sf-side-link svg {
+        color: var(--area);
+    }
+    .sf-side-link:hover {
+        background: color-mix(in srgb, var(--area) 7%, white);
+    }
+    .sf-side-link-open {
+        border-color: var(--area);
+        background: color-mix(in srgb, var(--area) 9%, white);
+        color: var(--area);
+        font-weight: 700;
+    }
     .sf-chip {
         background: color-mix(in srgb, var(--area) 9%, white);
         color: var(--area);

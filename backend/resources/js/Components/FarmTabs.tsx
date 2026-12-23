@@ -4,7 +4,7 @@ import { useTranslation } from '../lib/i18n';
 import type { FarmNav } from '../types';
 import AreaIcon from './AreaIcon';
 
-/** The farm's own pages, each in its area's colour. On phones the row slides sideways. */
+/** The farm's own pages, each in its area's colour, in a row that slides sideways: for phones. Computers have FarmSideNav. */
 export default function FarmTabs({ nav, colors, className = '' }: { nav: FarmNav; colors: Record<string, string>; className?: string }) {
     const { t } = useTranslation();
     const active = useRef<HTMLAnchorElement>(null);
