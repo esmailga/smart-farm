@@ -15,7 +15,6 @@ use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Tasks\Services\TaskBoard;
 use App\Filament\Concerns\InventorySchema;
 use App\Http\Controllers\Controller;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -32,7 +31,7 @@ class FertilizerApplicationController extends Controller
             'item_id' => ['nullable', 'uuid'],
             'method' => ['nullable', 'string'],
             'warehouse_id' => ['required', 'uuid'],
-            'applied_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'applied_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'notes' => ['nullable', 'string', 'max:2000'],
             'areas' => ['required', 'array', 'min:1', 'max:500'],
             'areas.*.land_unit_id' => ['nullable', 'uuid'],
@@ -51,7 +50,7 @@ class FertilizerApplicationController extends Controller
         $catalogue = app(CropCatalogue::class);
         $crops = $catalogue->byId($farm->organization_id);
         $board = app(TaskBoard::class);
-        $today = CarbonImmutable::today();
+        $today = $farm->today();
 
         $plans = FertilizationPlan::query()->where('farm_id', $farm->id)->where('is_active', true)
             ->with(['lines.item', 'lines.stage', 'lines.amounts'])->orderBy('name')->get()

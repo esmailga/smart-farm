@@ -50,13 +50,13 @@ class ViewInvoice extends ViewRecord
                 ->color('success')
                 ->visible(fn () => $this->record->status === InvoiceStatus::Unpaid)
                 ->modalDescription(fn () => __('billing.record_payment_help'))
-                ->fillForm(fn () => ['amount' => $this->record->balance(), 'method' => PaymentMethod::BankTransfer->value, 'paid_on' => now()->toDateString()])
+                ->fillForm(fn () => ['amount' => $this->record->balance(), 'method' => PaymentMethod::BankTransfer->value, 'paid_on' => tenant()->today()->toDateString()])
                 ->schema([
                     TextInput::make('amount')->label(__('fields.amount'))->numeric()->minValue(1)->required()->suffix(__('billing.currency')),
                     Select::make('method')->label(__('fields.payment_method'))->options(PaymentMethod::class)->required()->live(),
                     TextInput::make('reference')->label(__('fields.payment_reference'))->maxLength(255)
                         ->helperText(__('billing.reference_help')),
-                    DatePicker::make('paid_on')->label(__('fields.paid_on'))->required()->maxDate(now()),
+                    DatePicker::make('paid_on')->label(__('fields.paid_on'))->required()->maxDate(fn () => tenant()->today()),
                     ImageUse::Receipt->prepare(FileUpload::make('receipt'))->label(__('fields.receipt'))->maxSize(8192)->storeFiles(false)
                         ->required(fn (Get $get) => $get('method') !== PaymentMethod::Cash->value)
                         ->helperText(__('billing.receipt_help')),

@@ -75,8 +75,8 @@ class HealthReports extends Page implements HasForms
     {
         $this->form->fill([
             'farm_id' => null,
-            'from' => now()->subDays(89)->toDateString(),
-            'to' => now()->toDateString(),
+            'from' => tenant()->today()->subDays(89)->toDateString(),
+            'to' => tenant()->today()->toDateString(),
             'conditions' => [],
         ]);
     }
@@ -95,7 +95,7 @@ class HealthReports extends Page implements HasForms
 
     private function from(): CarbonImmutable
     {
-        return CarbonImmutable::parse($this->data['from'] ?: now()->subDays(89));
+        return CarbonImmutable::parse($this->data['from'] ?: tenant()->today()->subDays(89));
     }
 
     private function to(): CarbonImmutable

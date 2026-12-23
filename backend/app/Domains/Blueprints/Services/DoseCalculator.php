@@ -94,7 +94,7 @@ class DoseCalculator
         }
         $planted = $section === null ? null : LandUnit::query()->withoutGlobalScopes()->whereKey($section)->where('crop_id', $plan->crop_id)->value('planted_on');
 
-        return $age->includes($planted === null ? null : CarbonImmutable::parse($planted)->toDateString(), CarbonImmutable::today()) ? 1 : 0;
+        return $age->includes($planted === null ? null : CarbonImmutable::parse($planted)->toDateString(), Farm::query()->withoutGlobalScopes()->findOrFail($plan->farm_id)->today()) ? 1 : 0;
     }
 
     /**
@@ -106,7 +106,7 @@ class DoseCalculator
     {
         $plants = $this->plants($plan->farm_id, $plan->crop_id, $plan->crop_variety_id);
         if (! $age->isAny()) {
-            [$after, $until] = $age->plantedBetween(CarbonImmutable::today());
+            [$after, $until] = $age->plantedBetween(Farm::query()->withoutGlobalScopes()->findOrFail($plan->farm_id)->today());
             $plants->whereNotNull('planted_at')->when($after, fn (Builder $q) => $q->whereDate('planted_at', '>', $after))
                 ->when($until, fn (Builder $q) => $q->whereDate('planted_at', '<=', $until));
         }

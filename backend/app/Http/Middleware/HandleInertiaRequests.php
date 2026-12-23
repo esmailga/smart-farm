@@ -11,6 +11,7 @@ use App\Filament\Org\Pages\Billing;
 use App\Http\Presenters\FarmNavigation;
 use App\Models\User;
 use App\Support\Filament\AreaColors;
+use App\Support\LocalDay;
 use App\Support\Localization\Locales;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -30,11 +31,13 @@ class HandleInertiaRequests extends Middleware
         $locale = app()->getLocale();
         /** @var User|null $user */
         $user = $request->user();
+        $farm = $request->route('farm');
 
         return [
             ...parent::share($request),
             'locale' => $locale,
             'dir' => Locales::direction($locale),
+            'timezone' => ($farm instanceof Farm ? $farm->timezone : $user?->timezone) ?: LocalDay::DEFAULT_TIMEZONE,
             'locales' => collect(Locales::SUPPORTED)
                 ->map(fn (array $l, string $code) => ['code' => $code, 'name' => $l['name'], 'dir' => $l['dir']])
                 ->values(),

@@ -193,6 +193,11 @@ class PlantImporter
             if (filled($v['planted_at'] ?? null)) {
                 try {
                     $plantedAt = Carbon::createFromFormat('!Y-m-d', (string) $v['planted_at'])->toDateString();
+                    if ($plantedAt !== trim((string) $v['planted_at'])) {
+                        // Month 13 or 31 February would quietly become another day.
+                        $plantedAt = null;
+                        $fail('import_bad_date', ['value' => (string) $v['planted_at']]);
+                    }
                 } catch (Throwable) {
                     $fail('import_bad_date', ['value' => (string) $v['planted_at']]);
                 }

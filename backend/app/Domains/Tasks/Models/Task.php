@@ -2,6 +2,7 @@
 
 namespace App\Domains\Tasks\Models;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
@@ -13,6 +14,7 @@ use App\Domains\Tenancy\Concerns\BelongsToOrganization;
 use App\Models\User;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
+use App\Support\LocalDay;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -142,6 +144,6 @@ class Task extends Model
 
     public function isOverdue(): bool
     {
-        return $this->status === TaskStatus::Open && $this->due_on !== null && $this->due_on->isBefore(today());
+        return $this->status === TaskStatus::Open && $this->due_on !== null && $this->due_on->isBefore(app(AccessManager::class)->farm($this->farm_id)?->today() ?? LocalDay::in(null));
     }
 }

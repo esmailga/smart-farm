@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import type { FertilizerOptions, LandUnit, Option } from '../../types/farm';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
 
@@ -28,7 +29,6 @@ interface AreaRow {
     planned: string | null;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Records a fertilizer application: pick a plan line (its planned amount for each section
@@ -36,6 +36,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  */
 export default function FertilizerDialog({ landUnitId, units, options, warehouses, url, manageUrl, initialLineId = null, sectionOnly = false, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
+    const today = useToday();
     const lines = useMemo(
         () => options.plans.flatMap((plan) => plan.lines.map((line) => ({ ...line, plan }))).sort((a, b) => Number(b.due_now) - Number(a.due_now)),
         [options.plans],

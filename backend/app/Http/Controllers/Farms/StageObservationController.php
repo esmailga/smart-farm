@@ -17,7 +17,7 @@ class StageObservationController extends Controller
         Gate::authorize('record', [StageObservation::class, $farm]);
 
         $data = $request->validate([
-            'observed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'observed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'growth_stage_id' => ['required', 'uuid'],
             'crop_id' => ['nullable', 'uuid'],
             'crop_variety_id' => ['nullable', 'uuid'],

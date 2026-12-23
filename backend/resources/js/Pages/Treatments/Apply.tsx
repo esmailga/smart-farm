@@ -3,6 +3,7 @@ import { Alert, Button, SelectField, TextArea, TextField } from '../../Component
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 
 interface Option {
     value: string;
@@ -26,6 +27,7 @@ interface Props {
     case: { reference: string; url: string };
     prescription: {
         reference: string;
+        signed_on: string | null;
         signed: string | null;
         instructions: string | null;
         safety_notes: string | null;
@@ -56,11 +58,11 @@ interface ApplyForm {
     items: Record<string, { quantity: string; unit: string }>;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** One application of a prescription: what to apply, and recording what was used. */
 export default function TreatmentApply({ farm, case: c, prescription, application, lines, warehouses, can_record, urls }: Props) {
     const { t, locale } = useTranslation();
+    const today = useToday();
     const stocked = lines.filter((l) => l.stocked);
     const form = useForm<ApplyForm>({
         applied_on: today(),
@@ -139,7 +141,7 @@ export default function TreatmentApply({ farm, case: c, prescription, applicatio
                         <form onSubmit={submit} className={`${section} space-y-3`}>
                             <h2 className="font-semibold">{t('treatment.record')}</h2>
                             {errors.application && <Alert>{errors.application}</Alert>}
-                            <TextField label={t('treatment.applied_on')} type="date" max={today()} value={form.data.applied_on} onChange={(e) => form.setData('applied_on', e.target.value)} error={errors.applied_on} required />
+                            <TextField label={t('treatment.applied_on')} type="date" min={prescription.signed_on ?? undefined} max={today()} value={form.data.applied_on} onChange={(e) => form.setData('applied_on', e.target.value)} error={errors.applied_on} required />
                             {stocked.length > 0 && (
                                 <>
                                     {warehouses.length === 0 ? (

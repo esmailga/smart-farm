@@ -9,6 +9,8 @@ use App\Domains\Reference\Models\UnitOverride;
 use App\Models\User;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
+use App\Support\LocalDay;
+use Carbon\CarbonImmutable;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -102,6 +104,12 @@ class Organization extends Tenant
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    /** The date at the organization now. */
+    public function today(): CarbonImmutable
+    {
+        return LocalDay::in($this->timezone);
     }
 
     protected static function newFactory(): OrganizationFactory

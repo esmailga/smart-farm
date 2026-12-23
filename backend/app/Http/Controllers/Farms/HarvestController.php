@@ -29,9 +29,9 @@ use App\Filament\Concerns\InventorySchema;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MapPresenter;
 use App\Models\User;
+use App\Support\LocalDay;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -49,8 +49,8 @@ class HarvestController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
-        $period['from'] ??= now()->startOfYear()->toDateString();
-        $period['to'] ??= now()->toDateString();
+        $period['from'] ??= $farm->today()->startOfYear()->toDateString();
+        $period['to'] ??= $farm->today()->toDateString();
 
         $crops = $catalogue->byId($farm->organization_id);
         $harvests = Harvest::query()->where('farm_id', $farm->id)
@@ -115,7 +115,7 @@ class HarvestController extends Controller
         Gate::authorize('record', [Harvest::class, $farm]);
 
         $data = $request->validate([
-            'harvested_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'harvested_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'crop_id' => ['nullable', 'uuid'],
             'crop_variety_id' => ['nullable', 'uuid'],
             'land_unit_id' => ['nullable', 'uuid'],
@@ -266,14 +266,14 @@ class HarvestController extends Controller
             'type' => ['required', Rule::in(array_map(fn (MovementType $t) => $t->value, HarvestLots::OUT_TYPES))],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:100000000'],
             'unit' => ['required', 'string', 'max:32'],
-            'occurred_at' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'occurred_at' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'counterparty' => ['nullable', 'string', 'max:255'],
             'total_price' => ['nullable', 'numeric', 'min:0', 'max:1000000000000'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
         Gate::authorize($data['type'] === MovementType::Sale->value ? 'sellLot' : 'adjustLot', [Harvest::class, $farm]);
         if (! empty($data['occurred_at'])) {
-            $data['occurred_at'] = Carbon::parse($data['occurred_at'])->setTimeFrom(now());
+            $data['occurred_at'] = LocalDay::moment($data['occurred_at'], $farm->timezone);
         }
         $movement = $lots->takeOut($lot, $data);
 
@@ -305,8 +305,8 @@ class HarvestController extends Controller
             'season_id' => ['nullable', 'uuid'],
         ]);
         if (empty($filters['season_id'])) {
-            $filters['from'] ??= now()->startOfYear()->toDateString();
-            $filters['to'] ??= now()->toDateString();
+            $filters['from'] ??= $farm->today()->startOfYear()->toDateString();
+            $filters['to'] ??= $farm->today()->toDateString();
         }
 
         return Inertia::render('Harvests/Yield', [
@@ -331,7 +331,7 @@ class HarvestController extends Controller
             ->withSum(['harvests as actual_kg' => fn ($q) => $q->whereNull('cancelled_at')->join('harvest_lots', 'harvest_lots.harvest_id', '=', 'harvests.id')], 'harvest_lots.quantity_base')
             ->orderByRaw("CASE WHEN status = 'planned' THEN 0 ELSE 1 END")->orderBy('planned_on')->limit(100)->get();
 
-        return $plans->map(function (HarvestPlan $p) use ($crops) {
+        return $plans->map(function (HarvestPlan $p) use ($crops, $farm) {
             $crop = $crops->get($p->crop_id);
 
             return [
@@ -346,7 +346,7 @@ class HarvestController extends Controller
                 'repeat_every_days' => $p->repeat_every_days,
                 'status' => $p->status->value,
                 'status_label' => $p->status->getLabel(),
-                'overdue' => $p->status === HarvestPlanStatus::Planned && $p->planned_on->isBefore(today()),
+                'overdue' => $p->status === HarvestPlanStatus::Planned && $p->planned_on->isBefore($farm->today()),
                 'crew' => $p->task ? $p->task->assignees->map(fn ($a) => $a->user?->name)->filter()->values()->all() : [],
                 'notes' => $p->notes,
                 'urls' => [

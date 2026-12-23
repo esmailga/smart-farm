@@ -17,7 +17,7 @@ class WorkSummary extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $today = today()->toDateString();
+        $today = tenant()->today()->toDateString();
 
         return [
             Tile::make(__('app.engineer_stats.overdue_tasks'), TasksDue::tasks()->where('due_on', '<', $today)->count(), 'danger', TaskResource::getUrl('index')),

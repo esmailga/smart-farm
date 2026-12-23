@@ -63,6 +63,7 @@ return [
     'maintenance_saved' => 'Maintenance recorded.',
     'maintenance_saved_body' => 'Total cost: :cost',
     'date_in_future' => 'The date cannot be in the future.',
+    'application_before_signing' => 'The prescription was signed on :date, so it cannot have been applied before that day.',
     'warehouse_not_available' => 'This warehouse is not available for this equipment\'s farm.',
     'irrigation_equipment_unknown' => 'Choose a machine from this farm or one shared by the organization.',
     'stage_not_of_crop' => 'This stage does not belong to the chosen crop.',

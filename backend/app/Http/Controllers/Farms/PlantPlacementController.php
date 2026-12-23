@@ -48,7 +48,7 @@ class PlantPlacementController extends Controller
             'margin' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'pattern' => ['nullable', Rule::in(GridGenerator::PATTERNS)],
             'create_rows' => ['sometimes', 'boolean'],
-            'planted_at' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'planted_at' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'crop_id' => ['nullable', 'uuid'],
             'crop_variety_id' => ['nullable', 'uuid'],
             'rootstock_id' => ['nullable', 'uuid'],

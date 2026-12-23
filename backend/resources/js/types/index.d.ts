@@ -46,6 +46,8 @@ export type TranslationTree = { [key: string]: string | TranslationTree };
 export interface SharedProps {
     locale: string;
     dir: Direction;
+    /** Of the open farm, or the person's own: the day dates go by. */
+    timezone: string;
     locales: LocaleOption[];
     translations: TranslationTree;
     auth: { user: AuthUser | null };

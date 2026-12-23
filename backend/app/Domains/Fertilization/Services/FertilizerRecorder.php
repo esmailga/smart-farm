@@ -41,7 +41,7 @@ class FertilizerRecorder
     public function record(Farm $farm, array $data): FertilizerApplication
     {
         $appliedOn = CarbonImmutable::parse($data['applied_on'])->startOfDay();
-        if ($appliedOn->isAfter(now()->endOfDay())) {
+        if ($appliedOn->isAfter($farm->today())) {
             throw ValidationException::withMessages(['applied_on' => __('messages.date_in_future')]);
         }
 
@@ -103,7 +103,7 @@ class FertilizerRecorder
                 'notes' => $data['notes'] ?? null,
                 'created_by' => auth()->id(),
                 // Applied today: the weather now; an earlier day: that day's weather.
-                'weather' => app(WeatherSnapshot::class)->at($farm, $appliedOn->isToday() ? now() : $appliedOn, ! $appliedOn->isToday()),
+                'weather' => app(WeatherSnapshot::class)->at($farm, $appliedOn->equalTo($farm->today()) ? now() : $appliedOn, ! $appliedOn->equalTo($farm->today())),
             ]);
             foreach ($areas as $i => $area) {
                 try {

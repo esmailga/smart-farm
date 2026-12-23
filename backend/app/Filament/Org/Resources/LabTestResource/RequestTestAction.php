@@ -51,7 +51,7 @@ class RequestTestAction
                         $set('irrigation_asset_id', null);
                         $set('assignee_ids', []);
                     }),
-                DatePicker::make('due_on')->label(__('fields.due_on'))->minDate(today()),
+                DatePicker::make('due_on')->label(__('fields.due_on'))->minDate(fn () => tenant()->today()),
                 Select::make('land_unit_id')->label(__('fields.section'))->placeholder(__('fields.whole_farm'))->searchable()->live()
                     ->default(fn () => $case ? self::area($case) : null)
                     ->options(fn (Get $get) => FertilizationPlanResource::sections($farmId($get)))

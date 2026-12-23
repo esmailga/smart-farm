@@ -267,6 +267,24 @@ class EquipmentTest extends TestCase
     }
 
     #[Test]
+    public function the_panel_goes_by_the_organizations_clock(): void
+    {
+        // 1:30 AM on 11 August in Yemen.
+        $this->travelTo('2026-08-10 22:30:00');
+        $this->enterPanel($this->owner);
+        $log = fn (string $day) => Livewire::test(ViewEquipment::class, ['record' => $this->tractor->id])
+            ->callAction('logMaintenance', ['kind' => 'repair', 'performed_on' => $day, 'labor_cost' => 0]);
+        $log('2026-08-12')->assertHasActionErrors(['performed_on']);
+        $log('2026-08-11')->assertHasNoActionErrors();
+        $this->assertSame('2026-08-11', MaintenanceLog::query()->sole()->performed_on->toDateString());
+
+        // Times are typed and shown in Yemen's time, and kept in UTC.
+        Livewire::test(ViewEquipment::class, ['record' => $this->tractor->id])
+            ->callAction('recordHours', ['hours' => 150, 'read_at' => '2026-08-11 01:00:00'])->assertHasNoActionErrors();
+        $this->assertSame('2026-08-10 22:00', $this->tractor->refresh()->readings()->sole()->read_at->format('Y-m-d H:i'));
+    }
+
+    #[Test]
     public function hours_and_maintenance_are_entered_from_the_equipment_page(): void
     {
         $oil = $this->item('زيت محرك', ItemType::Other, 'volume', 'l', 5, 5000);

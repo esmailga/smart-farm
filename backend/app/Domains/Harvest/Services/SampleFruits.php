@@ -95,7 +95,7 @@ class SampleFruits
     {
         $fruit->update([
             'status' => $status,
-            'status_on' => $status === FruitStatus::Growing ? null : ($on ?? now()->toDateString()),
+            'status_on' => $status === FruitStatus::Growing ? null : ($on ?? Farm::query()->withoutGlobalScopes()->findOrFail($fruit->farm_id)->today()->toDateString()),
         ]);
 
         return $fruit;

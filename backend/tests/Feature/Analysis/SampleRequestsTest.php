@@ -235,6 +235,22 @@ class SampleRequestsTest extends TestCase
     }
 
     #[Test]
+    public function a_request_can_be_changed_before_the_sample_is_taken(): void
+    {
+        $test = $this->request('doctor');
+        $this->enterPanel('engineer');
+        Livewire::test(EditLabTest::class, ['record' => $test->id])
+            ->fillForm(['lab_name' => 'Sanaa lab'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('Sanaa lab', $test->refresh()->lab_name);
+        $this->assertSame('requested', $test->state());
+
+        // Results without the day of the sample make no sense.
+        Livewire::test(EditLabTest::class, ['record' => $test->id])
+            ->fillForm(['results' => ['soil' => ['ph' => ['value' => '7']]]])->call('save')->assertHasFormErrors(['sampled_on' => 'required']);
+        $this->assertSame('requested', $test->refresh()->state());
+    }
+
+    #[Test]
     public function entering_the_date_and_results_in_the_panel_finishes_the_task_with_one_message(): void
     {
         $test = $this->request('doctor');

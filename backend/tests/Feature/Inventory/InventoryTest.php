@@ -215,7 +215,7 @@ class InventoryTest extends TestCase
         tenancy()->end();
         $this->postJson("/farms/{$this->farm->id}/harvests", ['harvested_on' => now()->toDateString(), 'plant_ids' => [$mango], 'lots' => [[...$lot, 'warehouse_id' => $otherStore->id]]])
             ->assertUnprocessable()->assertJsonValidationErrors('lots.0.warehouse_id');
-        $this->postJson("/farms/{$this->farm->id}/harvests", ['harvested_on' => now()->addDay()->toDateString(), 'plant_ids' => [$mango], 'lots' => [$lot]])
+        $this->postJson("/farms/{$this->farm->id}/harvests", ['harvested_on' => $this->farm->today()->addDay()->toDateString(), 'plant_ids' => [$mango], 'lots' => [$lot]])
             ->assertUnprocessable()->assertJsonValidationErrors('harvested_on');
     }
 

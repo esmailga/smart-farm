@@ -67,7 +67,7 @@ class EquipmentLogbook
     {
         $kind = $data['kind'] instanceof MaintenanceKind ? $data['kind'] : MaintenanceKind::from($data['kind']);
         $performedOn = Carbon::parse($data['performed_on']);
-        if ($performedOn->isAfter(now()->endOfDay())) {
+        if ($performedOn->isAfter(Organization::query()->findOrFail($equipment->organization_id)->today())) {
             throw ValidationException::withMessages(['performed_on' => __('messages.date_in_future')]);
         }
         $hours = ($data['hours'] ?? null) === null || $data['hours'] === '' ? null : $this->hours($data['hours'], 'hours');

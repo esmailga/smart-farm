@@ -30,6 +30,16 @@ abstract class TestCase extends BaseTestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // From 9 PM UTC it is already tomorrow on a farm in Yemen, so "today" in a test would depend on
+        // when it runs. Those hours count as noon instead; LocalDayTest covers the night.
+        if (now()->hour >= 21) {
+            $this->travelTo(now()->setTime(12, 0));
+        }
+    }
+
     /** Both interface languages; every UI test runs in each. */
     public static function locales(): array
     {

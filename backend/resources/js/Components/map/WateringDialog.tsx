@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import type { IrrigationOptions, LandUnit } from '../../types/farm';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
 
@@ -14,7 +15,6 @@ interface Props {
     onSaved: (wateringId: string) => void;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Records a watering: an area (or the whole farm), optionally from an irrigation plan line
@@ -22,6 +22,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  */
 export default function WateringDialog({ landUnitId, units, options, url, onClose, onSaved }: Props) {
     const { t } = useTranslation();
+    const today = useToday();
     const lines = useMemo(
         () =>
             options.plans

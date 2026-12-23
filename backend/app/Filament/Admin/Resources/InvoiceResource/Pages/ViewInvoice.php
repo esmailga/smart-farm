@@ -9,6 +9,7 @@ use App\Domains\Billing\Services\Payments;
 use App\Domains\Billing\Services\SubscriptionBilling;
 use App\Filament\Admin\Resources\InvoiceResource;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
+use App\Support\LocalDay;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -62,7 +63,7 @@ class ViewInvoice extends ViewRecord
                 ->color('success')
                 ->visible($open)
                 ->modalDescription(__('billing.mark_paid_help'))
-                ->fillForm(fn () => ['amount' => $this->record->balance(), 'method' => PaymentMethod::Cash->value, 'paid_on' => now()->toDateString()])
+                ->fillForm(fn () => ['amount' => $this->record->balance(), 'method' => PaymentMethod::Cash->value, 'paid_on' => LocalDay::in(auth()->user()?->timezone)->toDateString()])
                 ->schema([
                     TextInput::make('amount')->label(__('fields.amount'))->numeric()->minValue(0)->required()->suffix(__('billing.currency')),
                     Select::make('method')->label(__('fields.payment_method'))->options(PaymentMethod::class)->required(),

@@ -8,6 +8,7 @@ use App\Domains\Farms\Models\Plant;
 use App\Domains\Fertilization\Models\FertilizerApplication;
 use App\Domains\Health\Models\SprayRestriction;
 use App\Domains\Inventory\Models\InventoryItem;
+use App\Support\LocalDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -43,8 +44,8 @@ class SafetyIntervals
             ...$source,
             'products' => mb_substr(implode(', ', array_unique($productNames)), 0, 255),
             'applied_at' => $appliedAt,
-            // The PHI counts whole days from the day of application.
-            'harvest_allowed_on' => $phiDays !== null ? $appliedAt->startOfDay()->addDays($phiDays)->toDateString() : null,
+            // The PHI counts whole days from the day of application on the farm.
+            'harvest_allowed_on' => $phiDays !== null ? $appliedAt->setTimezone($farm->timezone)->startOfDay()->addDays($phiDays)->toDateString() : null,
             'entry_allowed_at' => $reiHours !== null ? $appliedAt->addHours($reiHours) : null,
         ]);
         foreach (array_chunk(array_values(array_unique($plantIds)), 1000) as $chunk) {
@@ -64,7 +65,7 @@ class SafetyIntervals
             return;
         }
         $farm = Farm::query()->withoutGlobalScopes()->findOrFail($application->farm_id);
-        $appliedAt = CarbonImmutable::parse($application->applied_on)->setTimeFrom($application->created_at ?? now());
+        $appliedAt = LocalDay::moment($application->applied_on->toDateString(), $farm->timezone);
         foreach ($application->areas()->get() as $area) {
             $this->record($farm, $appliedAt, $item->phi_days, $item->rei_hours, [$item->name], $area->land_unit_id,
                 source: ['fertilizer_application_id' => $application->id]);

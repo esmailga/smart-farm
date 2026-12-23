@@ -23,6 +23,7 @@ use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Weather\Services\WeatherSnapshot;
 use App\Models\User;
+use App\Support\LocalDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,7 +60,7 @@ class Prescriptions
                 ->orderByRaw("CASE WHEN status = 'confirmed' THEN 0 ELSE 1 END")->value('id'),
             'version' => (int) Prescription::query()->withTrashed()->where('health_case_id', $case->id)->max('version') + 1,
             'status' => PrescriptionStatus::Draft,
-            'starts_on' => now()->toDateString(),
+            'starts_on' => $this->farm($case->farm_id)->today()->toDateString(),
             'created_by' => $by->id,
         ]);
     }
@@ -81,7 +82,7 @@ class Prescriptions
                 'supersedes_id' => $signed->id,
                 'status' => PrescriptionStatus::Draft,
                 'created_by' => $by->id,
-                'starts_on' => max(now()->toDateString(), $signed->starts_on->toDateString()),
+                'starts_on' => max($this->farm($signed->farm_id)->today()->toDateString(), $signed->starts_on->toDateString()),
             ])->save();
             foreach ($signed->lines()->get() as $line) {
                 $copy->lines()->create($line->only(['item_id', 'name', 'active_ingredient', 'dose', 'dose_unit', 'method', 'phi_days', 'rei_hours', 'notes', 'sort']));
@@ -115,7 +116,7 @@ class Prescriptions
         if (! $case->status->isActive()) {
             throw ValidationException::withMessages(['prescription' => __('messages.case_is_closed')]);
         }
-        $farm = Farm::query()->withoutGlobalScopes()->findOrFail($case->farm_id);
+        $farm = $this->farm($case->farm_id);
         $items = InventoryItem::query()->withoutGlobalScopes()->where('organization_id', $case->organization_id)
             ->whereIn('id', $lines->pluck('item_id')->filter())->get()->keyBy('id');
 
@@ -201,13 +202,19 @@ class Prescriptions
         }
         /** @var HealthCase $case */
         $case = HealthCase::query()->withoutGlobalScopes()->findOrFail($prescription->health_case_id);
-        $farm = Farm::query()->withoutGlobalScopes()->findOrFail($case->farm_id);
+        $farm = $this->farm($case->farm_id);
 
-        $appliedOn = CarbonImmutable::parse($data['applied_on']);
-        if ($appliedOn->isAfter(now()->endOfDay())) {
+        $appliedOn = CarbonImmutable::parse($data['applied_on'])->toDateString();
+        $today = $farm->today()->toDateString();
+        if ($appliedOn > $today) {
             throw ValidationException::withMessages(['applied_on' => __('messages.date_in_future')]);
         }
-        $appliedAt = $appliedOn->isToday() ? CarbonImmutable::now() : $appliedOn->setTime(12, 0);
+        // Nobody treats plants with a prescription that is not signed yet, and the safety waits count from this day.
+        $signedOn = $prescription->signedOn($farm);
+        if ($signedOn !== null && $appliedOn < $signedOn) {
+            throw ValidationException::withMessages(['applied_on' => __('messages.application_before_signing', ['date' => CarbonImmutable::parse($signedOn)->translatedFormat('j F Y')])]);
+        }
+        $appliedAt = LocalDay::moment($appliedOn, $farm->timezone);
 
         $lines = $prescription->lines()->with('item')->get();
         $stocked = $lines->filter(fn (PrescriptionLine $l) => $l->item_id !== null);
@@ -218,7 +225,7 @@ class Prescriptions
                 ?? throw ValidationException::withMessages(['warehouse_id' => __('messages.warehouse_not_available')]);
         }
 
-        return DB::transaction(function () use ($application, $by, $data, $prescription, $case, $farm, $appliedAt, $appliedOn, $lines, $stocked, $warehouse): PrescriptionApplication {
+        return DB::transaction(function () use ($application, $by, $data, $prescription, $case, $farm, $appliedAt, $appliedOn, $today, $lines, $stocked, $warehouse): PrescriptionApplication {
             foreach ($stocked as $line) {
                 $used = $data['items'][$line->id] ?? null;
                 $quantity = $used['quantity'] ?? null;
@@ -244,7 +251,7 @@ class Prescriptions
                 'warehouse_id' => $warehouse?->id,
                 'recorded_by' => $by->id,
                 'notes' => $data['notes'] ?? null,
-                'weather' => app(WeatherSnapshot::class)->at($farm, $appliedAt, ! $appliedOn->isToday()),
+                'weather' => app(WeatherSnapshot::class)->at($farm, $appliedAt, $appliedOn !== $today),
             ])->save();
 
             $this->safety->record($farm, $appliedAt, $lines->max('phi_days'), $lines->max('rei_hours'),
@@ -260,7 +267,7 @@ class Prescriptions
                 $case->save();
                 Task::query()->withoutGlobalScopes()->where('organization_id', $case->organization_id)
                     ->where('source_key', "prescription_follow_up:{$case->id}")->where('status', TaskStatus::Open->value)
-                    ->update(['due_on' => $appliedAt->addDays($prescription->follow_up_days)->toDateString()]);
+                    ->update(['due_on' => CarbonImmutable::parse($appliedOn)->addDays($prescription->follow_up_days)->toDateString()]);
             }
 
             return $application;
@@ -317,6 +324,11 @@ class Prescriptions
                     ->update(['status' => TaskStatus::Cancelled]);
             }
         }
+    }
+
+    private function farm(string $id): Farm
+    {
+        return Farm::query()->withoutGlobalScopes()->findOrFail($id);
     }
 
     private function longest(?int $a, ?int $b): ?int

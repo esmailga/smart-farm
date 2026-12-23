@@ -40,6 +40,7 @@ class TreatmentController extends Controller
             'case' => ['reference' => $case->reference(), 'url' => route('farms.cases.show', [$farm, $case->id])],
             'prescription' => [
                 'reference' => $prescription->reference($case),
+                'signed_on' => $prescription->signedOn($farm),
                 'signed' => $prescription->signed_at
                     ? __('web.treatment.signed_by', ['name' => $prescription->signed_name, 'time' => $prescription->signed_at->timezone($timezone)->translatedFormat('j M Y H:i')])
                     : null,
@@ -87,7 +88,7 @@ class TreatmentController extends Controller
         [, $case] = $this->load($farm, $application);
         Gate::authorize('apply', $case);
         $data = $request->validate([
-            'applied_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'applied_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'warehouse_id' => ['nullable', 'uuid'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['nullable', 'array', 'max:50'],

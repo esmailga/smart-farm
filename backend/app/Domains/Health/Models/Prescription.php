@@ -63,6 +63,12 @@ class Prescription extends Model
         ];
     }
 
+    /** The date on the farm when it was signed: the first day it may be applied. */
+    public function signedOn(Farm $farm): ?string
+    {
+        return $this->signed_at?->copy()->setTimezone($farm->timezone)->toDateString();
+    }
+
     /** "#12 · v2" */
     public function reference(?HealthCase $case = null): string
     {

@@ -25,6 +25,7 @@ use App\Domains\Tasks\Models\TaskAssignee;
 use App\Domains\Tasks\Notifications\TaskAssigned;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use App\Support\LocalDay;
 use App\Support\Localization\Locales;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -232,7 +233,7 @@ class TaskBoard
         /** @var FertilizationPlan $plan */
         $plan = FertilizationPlan::query()->withoutGlobalScopes()->findOrFail($line->fertilization_plan_id);
         $farm = Farm::query()->withoutGlobalScopes()->findOrFail($plan->farm_id);
-        $today = CarbonImmutable::today();
+        $today = $farm->today();
         $section = $cycle?->section;
         $period = match (true) {
             (bool) $line->every_days => $today->toDateString(),
@@ -274,15 +275,14 @@ class TaskBoard
     public function createDueFertilizationTasks(): int
     {
         $created = 0;
-        $today = CarbonImmutable::today();
         FertilizationPlan::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('is_active', true)->where('auto_tasks', true)
-            ->with(['lines.amounts'])->chunkById(100, function ($plans) use (&$created, $today): void {
+            ->with(['lines.amounts'])->chunkById(100, function ($plans) use (&$created): void {
                 foreach ($plans as $plan) {
                     $farm = Farm::query()->withoutGlobalScopes()->find($plan->farm_id);
                     if (! $farm) {
                         continue;
                     }
-                    foreach ($this->dueLines($plan, $farm, $today) as [$line, $cycle]) {
+                    foreach ($this->dueLines($plan, $farm, $farm->today()) as [$line, $cycle]) {
                         $task = $this->forPlanLine($line, null, [], null, $cycle);
                         $created += $task->wasRecentlyCreated ? 1 : 0;
                     }
@@ -461,7 +461,7 @@ class TaskBoard
                 'description' => __('messages.task_service_body', ['hours' => rtrim(rtrim(number_format($dueHours, 1, '.', ''), '0'), '.')]),
             ],
             'kind' => TaskKind::Maintenance,
-            'due_on' => today()->toDateString(),
+            'due_on' => ($farm?->today() ?? LocalDay::in(null))->toDateString(),
             'equipment_id' => $equipment->id,
         ], [], null, TaskSource::EquipmentService, $key);
     }

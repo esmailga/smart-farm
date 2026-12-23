@@ -12,6 +12,7 @@ use App\Domains\Health\Models\Diagnosis;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Models\SprayRestriction;
 use App\Domains\Inventory\Models\Harvest;
+use App\Support\LocalDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -213,7 +214,7 @@ class HealthReports
                 'reason' => $h->phi_override_reason,
             ])->all(),
             'harvest_blocks' => SprayRestriction::query()->whereIn('farm_id', $farmIds)
-                ->where('harvest_allowed_on', '>', now()->toDateString())->count(),
+                ->where('harvest_allowed_on', '>', LocalDay::in(tenant()?->timezone)->toDateString())->count(),
             'no_entry' => SprayRestriction::query()->whereIn('farm_id', $farmIds)
                 ->where('entry_allowed_at', '>', now())->count(),
             'applications' => (int) ($late->done ?? 0),

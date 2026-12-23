@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import type { CropOption, CropSelection } from '../../types/farm';
 import CropFields from '../CropFields';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
@@ -23,7 +24,6 @@ interface Props {
     onSaved: () => void;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Plans a harvest (or a qat cut) for an area. Leave the expected yield empty to work it
@@ -32,6 +32,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  */
 export default function HarvestPlanForm({ url, options, onClose, onSaved }: Props) {
     const { t } = useTranslation();
+    const today = useToday();
     const [areaId, setAreaId] = useState(options.areas[0]?.value ?? '');
     const [crop, setCrop] = useState<CropSelection>({ crop_id: null, crop_variety_id: null, rootstock_id: null });
     const [date, setDate] = useState(today());

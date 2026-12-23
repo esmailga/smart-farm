@@ -30,7 +30,7 @@ class PlantNoteController extends Controller
         Gate::authorize('create', [PlantNote::class, $farm]);
 
         $data = $request->validate([
-            'observed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'observed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'body' => ['required', 'string', 'max:5000'],
         ]);
 

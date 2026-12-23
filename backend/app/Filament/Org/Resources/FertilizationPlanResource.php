@@ -225,7 +225,7 @@ class FertilizationPlanResource extends Resource
                     ->options($record->lines()->with(['item', 'stage'])->get()->mapWithKeys(fn (FertilizationPlanLine $line) => [
                         $line->id => trim($line->item?->name.' · '.$line->method->getLabel().($line->schedule() !== '' ? ' · '.$line->schedule() : '')),
                     ])->all()),
-                DatePicker::make('due_on')->label(__('fields.due_on'))->native(false)->default(today()),
+                DatePicker::make('due_on')->label(__('fields.due_on'))->native(false)->default(fn () => tenant()->today()),
                 CheckboxList::make('assignees')->label(__('fields.assignees'))->columns(2)
                     ->options(TaskResource::workers($record->farm_id)),
             ])

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import type { Option } from '../../types/farm';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
 
@@ -19,11 +20,11 @@ interface Props {
     onSaved: (recorded: number, nextDue: string | null) => void;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** Records a desuckering round (unwanted suckers cut out) on one mat or many, with an optional next round. */
 export default function DesuckerDialog({ url, plantIds, mats, canPlanNext, workers, units, landUnitId, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
+    const today = useToday();
     const [date, setDate] = useState(today());
     const [removed, setRemoved] = useState('');
     const [notes, setNotes] = useState('');
