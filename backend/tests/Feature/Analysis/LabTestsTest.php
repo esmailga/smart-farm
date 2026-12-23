@@ -44,9 +44,10 @@ class LabTestsTest extends TestCase
     {
         parent::setUp();
         $this->seedReferenceData();
-        $this->organization = Organization::factory()->create(['default_locale' => 'ar']);
-        $this->farm = $this->farmFor($this->organization);
-        $this->owner = $this->memberOf($this->organization, Role::OrgOwner);
+        // Fixed names: a made-up one such as "Lowell" would count as seeing the word "Low" on the page.
+        $this->organization = Organization::factory()->create(['name' => 'Green Farms', 'default_locale' => 'ar']);
+        $this->farm = $this->farmFor($this->organization, ['name' => 'Valley']);
+        $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['name' => 'Amal']);
         tenancy()->initialize($this->organization);
         $this->block = LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'block', 'name' => 'قطعة أ']);
         tenancy()->end();
@@ -54,7 +55,7 @@ class LabTestsTest extends TestCase
 
     private function member(Role $role, bool $onFarm = true): User
     {
-        $user = $this->memberOf($this->organization, $role);
+        $user = $this->memberOf($this->organization, $role, ['name' => 'Salem']);
         if ($onFarm) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
         }
