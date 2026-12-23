@@ -16,6 +16,8 @@ class QueueTimingTest extends TestCase
         $horizon = config('horizon.defaults.supervisor-1.timeout');
         $retryAfter = config('queue.connections.redis.retry_after');
 
+        $this->assertGreaterThan(config('imagery.timeout'), config('imagery.job_seconds'));
+        $this->assertGreaterThan(config('imagery.job_seconds'), $job);
         $this->assertGreaterThan($job, $horizon);
         $this->assertGreaterThan($horizon, $retryAfter);
     }

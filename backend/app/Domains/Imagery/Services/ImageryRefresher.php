@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 class ImageryRefresher
 {
     /** Calls to the worker per farm and run (each handles up to scenes_per_call scenes). */
-    private const MAX_CALLS = 12;
+    private const MAX_CALLS = 48;
 
     public function __construct(
         private readonly ImageryWorker $worker,
@@ -31,10 +31,13 @@ class ImageryRefresher
     ) {}
 
     /**
+     * With $seconds, no further call is started that might end after that time. Finished
+     * calls are stored, so the next run continues where this one stopped.
+     *
      * @return array{scenes: int, usable: int, more: bool}|null null when the farm has no
      *                                                          imagery add-on or no areas drawn
      */
-    public function refresh(Farm $farm): ?array
+    public function refresh(Farm $farm, ?int $seconds = null): ?array
     {
         if (! $this->entitlements->enabled($farm, FeatureCode::SatelliteImagery)) {
             return null;
@@ -72,6 +75,7 @@ class ImageryRefresher
             'weak_spots' => Arr::only(config('imagery.weak_spots'), ['min_difference', 'min_pixels', 'min_area_pixels', 'min_ndvi']),
         ];
 
+        $started = hrtime(true);
         $count = $usable = 0;
         $more = false;
         for ($call = 0; $call < self::MAX_CALLS; $call++) {
@@ -84,6 +88,9 @@ class ImageryRefresher
             }
             $more = (bool) ($result['more'] ?? false);
             if (! $more || $result['scenes'] === []) {
+                break;
+            }
+            if ($seconds !== null && (hrtime(true) - $started) / 1e9 + (int) config('imagery.timeout') > $seconds) {
                 break;
             }
         }

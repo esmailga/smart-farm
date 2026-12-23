@@ -68,9 +68,9 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            // Longer than the longest job (satellite imagery, 3600 s) and Horizon's timeout,
+            // Longer than the longest job (satellite imagery, 540 s) and Horizon's timeout,
             // otherwise a running job is handed to a second worker.
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 3720),
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 600),
             'block_for' => null,
             'after_commit' => false,
         ],
