@@ -1,5 +1,5 @@
 import { usePasskeyVerify } from '@laravel/passkeys/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from '../lib/i18n';
 import { problemOf, reloadIfStale, type PasskeyProblem } from '../lib/passkeys';
 import FingerprintIcon from './FingerprintIcon';
@@ -18,13 +18,17 @@ interface Props {
 export default function PasskeyButton({ label, onDone, autofill = false, remember = false, routes }: Props) {
     const { t } = useTranslation();
     const [problem, setProblem] = useState<PasskeyProblem | null>(null);
+    const tapped = useRef(false);
     const { verify, isLoading, isSupported } = usePasskeyVerify({
         autofill,
         remember,
         routes,
         onSuccess: (response) => onDone(response.redirect),
         onError: (error) => {
-            if (!reloadIfStale(error)) setProblem(problemOf(error));
+            const found = problemOf(error);
+            if (reloadIfStale(error)) return;
+            // The suggestion above the keyboard starts by itself, so when it can't, nobody needs to know.
+            if (tapped.current || found === 'unknown') setProblem(found);
         },
     });
 
@@ -36,6 +40,7 @@ export default function PasskeyButton({ label, onDone, autofill = false, remembe
                 className="w-full"
                 disabled={isLoading}
                 onClick={() => {
+                    tapped.current = true;
                     setProblem(null);
                     void verify();
                 }}
