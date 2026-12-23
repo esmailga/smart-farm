@@ -136,7 +136,7 @@ class FarmDashboard
             'missing' => $pays ? $this->missing($farms) : [],
             'urls' => [
                 'billing' => $pays ? url("/org/{$organization->slug}/billing") : null,
-                'stock' => url("/org/{$organization->slug}/inventory-items"),
+                'stock' => $this->access->opensPanel($user, $organization) ? url("/org/{$organization->slug}/inventory-items") : null,
             ],
         ];
     }

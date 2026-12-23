@@ -58,9 +58,9 @@ export default function TestLayerPanel({ layer, loading, measurement, onMeasurem
                             ))}
                         </div>
                         <ul className="divide-y divide-stone-100 border-t border-stone-100">
-                            {tested.map(({ name, reading }) => (
-                                <li key={reading.url + name}>
-                                    <a href={reading.url} className="block py-1.5 hover:text-green-800">
+                            {tested.map(({ name, reading }, i) => {
+                                const row = (
+                                    <>
                                         <span className="flex items-center gap-2">
                                             <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: reading.color }} />
                                             <bdi className="truncate font-medium">{name}</bdi>
@@ -69,9 +69,20 @@ export default function TestLayerPanel({ layer, loading, measurement, onMeasurem
                                             </bdi>
                                         </span>
                                         <span className="block ps-[1.125rem] text-xs text-stone-500">{[reading.crop, date(reading.date), reading.depth, reading.method].filter(Boolean).join(' · ')}</span>
-                                    </a>
-                                </li>
-                            ))}
+                                    </>
+                                );
+                                return (
+                                    <li key={`${i}-${name}`}>
+                                        {reading.url ? (
+                                            <a href={reading.url} className="block py-1.5 hover:text-green-800">
+                                                {row}
+                                            </a>
+                                        ) : (
+                                            <div className="py-1.5">{row}</div>
+                                        )}
+                                    </li>
+                                );
+                            })}
                         </ul>
                         <p className="text-xs text-stone-500">{t('map.tests.help')}</p>
                     </>

@@ -367,6 +367,7 @@ return [
     'applies_on' => 'Applies on',
     'permission_changes' => 'Permission changes',
     'permission_groups' => [
+        'organization' => 'Organization panel',
         'professionals' => 'Doctors and engineers from the platform',
         'farms' => 'Farms and map',
         'tasks' => 'Tasks',

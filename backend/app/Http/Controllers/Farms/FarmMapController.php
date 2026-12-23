@@ -118,7 +118,7 @@ class FarmMapController extends Controller
                 'cases' => route('farms.cases.index', $farm),
                 'tests_layer' => Gate::allows('viewFarm', [LabTest::class, $farm]) ? route('farms.map.tests', $farm) : null,
                 'health_layer' => route('farms.map.health', $farm),
-                'warehouses_manage' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
+                'warehouses_manage' => Gate::allows('create', Warehouse::class) && app(AccessManager::class)->opensPanel($request->user(), $organization) ? url("/org/{$organization->slug}/warehouses/create") : null,
                 'farms' => route('farms.index'),
             ],
         ]);

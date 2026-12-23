@@ -83,7 +83,7 @@ export interface Figures {
         photos_mb: { limit: number | null; used: number };
     }[];
     missing: { name: string; farms: string[] }[];
-    urls: { billing: string | null; stock: string };
+    urls: { billing: string | null; stock: string | null };
 }
 
 /** What owners and managers see first: the farms' figures from every package, then those of each add-on they have. */

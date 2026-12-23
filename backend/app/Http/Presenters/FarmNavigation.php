@@ -60,7 +60,7 @@ final class FarmNavigation
     }
 
     /**
-     * For pages outside a farm: every farm the person can open with its pages, and their organizations' panels.
+     * For pages outside a farm: every farm the person can open with its pages, and the organization panels they may open.
      * Platform admins reach every farm from the farm list, so only farms of their own organizations are here.
      *
      * @return array{farms: list<array{id: string, name: string, links: list<array{key: string, area: string, url: string}>}>, organizations: list<array{id: string, name: string, url: string}>}
@@ -75,7 +75,8 @@ final class FarmNavigation
         return [
             'farms' => $farms->map(fn (Farm $farm) => ['id' => $farm->id, 'name' => $farm->name, 'links' => $this->links($user, $farm)])
                 ->filter(fn (array $farm) => $farm['links'] !== [])->values()->all(),
-            'organizations' => $organizations->map(fn (Organization $o) => ['id' => $o->id, 'name' => $o->name, 'url' => url('/org/'.$o->slug)])->values()->all(),
+            'organizations' => $organizations->filter(fn (Organization $o) => $this->access->opensPanel($user, $o))
+                ->map(fn (Organization $o) => ['id' => $o->id, 'name' => $o->name, 'url' => url('/org/'.$o->slug)])->values()->all(),
         ];
     }
 

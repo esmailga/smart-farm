@@ -45,6 +45,9 @@ enum Permission: string implements HasLabel
     case KnowledgeBaseManage = 'knowledge_base.manage';
     case SymptomCheckerUse = 'symptom_checker.use';
 
+    // The organization panel itself; each of its pages also asks for its own permission.
+    case OrganizationPanelOpen = 'organization_panel.open';
+
     // One "view" per module, so a module can be switched on or off for one member.
     case MapView = 'map.view';
     case TasksView = 'tasks.view';
@@ -116,6 +119,7 @@ enum Permission: string implements HasLabel
     public static function groups(): array
     {
         return [
+            'organization' => [self::OrganizationPanelOpen],
             'farms' => [self::FarmsView, self::FarmsManage, self::SeasonsManage, self::MapView, self::UnitsManage],
             'tasks' => [self::TasksView, self::TasksManage, self::TasksExecute],
             'health' => [self::HealthCasesView, self::HealthCasesReport, self::HealthCasesManage, self::PrescriptionsSign, self::SymptomCheckerUse, self::KnowledgeBaseManage],

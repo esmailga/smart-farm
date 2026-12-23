@@ -25,11 +25,12 @@ interface Props {
     tasks: DashboardTask[];
     more_tasks: number;
     farms: { id: string; name: string; links: FarmPageLink[] }[];
+    in_organization: boolean;
     organizations: { id: string; name: string; url: string }[];
 }
 
 /** The first page after signing in: the farms in figures for those who run them, what to do today, then the farms and the organizations' panels. */
-export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks, farms, organizations }: Props) {
+export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks, farms, in_organization, organizations }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const { t, locale } = useTranslation();
     const [busy, setBusy] = useState<string | null>(null);
@@ -150,7 +151,7 @@ export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks
             )}
 
             {/* A platform admin works on every organization without belonging to one. */}
-            {(organizations.length > 0 || !auth.user?.is_platform_admin) && (
+            {(organizations.length > 0 || (!in_organization && !auth.user?.is_platform_admin)) && (
                 <section className="mt-8">
                     <h2 className="text-lg font-medium">{t('dashboard.organizations')}</h2>
                     {organizations.length === 0 ? (

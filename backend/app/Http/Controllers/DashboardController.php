@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Analytics\Services\Dashboard\FarmDashboard;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
@@ -25,7 +26,7 @@ class DashboardController extends Controller
     /** Tasks shown here; the rest are on the farms' maps. */
     private const TASKS = 20;
 
-    public function __invoke(Request $request, FarmNavigation $navigation, FarmDashboard $dashboard): Response
+    public function __invoke(Request $request, FarmNavigation $navigation, FarmDashboard $dashboard, AccessManager $access): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -53,7 +54,9 @@ class DashboardController extends Controller
             'tasks' => array_slice($tasks, 0, self::TASKS),
             'more_tasks' => max(0, count($tasks) - self::TASKS),
             'farms' => $farms->values()->map(fn (Farm $farm) => ['id' => $farm->id, 'name' => $farm->name, 'links' => $links[$farm->id]]),
-            'organizations' => $organizations->map(fn (Organization $o) => [
+            'in_organization' => $organizations->isNotEmpty(),
+            // The panels this person may open.
+            'organizations' => $organizations->filter(fn (Organization $o) => $access->opensPanel($user, $o))->values()->map(fn (Organization $o) => [
                 'id' => $o->id,
                 'name' => $o->name,
                 'url' => url('/org/'.$o->slug),

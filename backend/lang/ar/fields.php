@@ -367,6 +367,7 @@ return [
     'applies_on' => 'تنطبق على',
     'permission_changes' => 'تعديلات الصلاحيات',
     'permission_groups' => [
+        'organization' => 'لوحة المؤسسة',
         'professionals' => 'الأطباء والمهندسون من المنصة',
         'farms' => 'المزارع والخريطة',
         'tasks' => 'المهام',
