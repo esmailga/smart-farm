@@ -11,6 +11,7 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Professionals\Models\VettedProfessional;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role as RoleModel;
@@ -24,13 +25,7 @@ use Spatie\Permission\PermissionRegistrar;
  */
 class AccessManager
 {
-    /** @var array<string, array<string, MembershipPermission>> "user|organization" => permission => change */
-    private array $changes = [];
-
-    /** @var array<string, VettedProfessional|false> "user|organization" => the profile the membership came from */
-    private array $professionals = [];
-
-    public function __construct(private readonly PermissionRegistrar $registrar) {}
+    public function __construct(private readonly PermissionRegistrar $registrar, private readonly AccessMemory $memory) {}
 
     /** Creates / updates the global role and permission definitions. Idempotent. */
     public function syncDefinitions(): void
@@ -81,17 +76,13 @@ class AccessManager
 
     /**
      * The vetted profile this member was provided under, or null for members the owner added.
-     * Loaded once per request.
      */
     public function providedAs(User $user, Organization $organization): ?VettedProfessional
     {
-        $key = $user->getKey().'|'.$organization->getKey();
-        $this->professionals[$key] ??= VettedProfessional::query()
+        return $this->memory->remember("professional|{$user->getKey()}|{$organization->getKey()}", fn () => VettedProfessional::query()
             ->whereIn('id', DB::table('organization_user')->select('vetted_professional_id')
                 ->where('organization_id', $organization->getKey())->where('user_id', $user->getKey()))
-            ->first() ?? false;
-
-        return $this->professionals[$key] ?: null;
+            ->first());
     }
 
     /** Whether the organization panel (/org/...) opens for this member; links to it are shown only then. */
@@ -103,7 +94,17 @@ class AccessManager
     /** What the member's role alone gives, before the owner's changes. */
     public function roleCan(User $user, Organization $organization, Permission $permission): bool
     {
-        return $this->inOrganization($organization, fn () => $user->hasPermissionTo($permission->value), $user);
+        return in_array($permission->value, $this->memory->remember("permissions|{$user->getKey()}|{$organization->getKey()}",
+            fn () => $this->inOrganization($organization, fn () => $user->loadMissing(['permissions', 'roles.permissions'])->getAllPermissions()->pluck('name')->all(), $user)), true);
+    }
+
+    /** Whether the member has this role in the organization. */
+    public function hasRole(User $user, Organization $organization, Role ...$roles): bool
+    {
+        $names = $this->memory->remember("roles|{$user->getKey()}|{$organization->getKey()}",
+            fn () => $this->inOrganization($organization, fn () => $user->getRoleNames()->all(), $user));
+
+        return array_intersect(array_map(fn (Role $role) => $role->value, $roles), $names) !== [];
     }
 
     /**
@@ -112,7 +113,7 @@ class AccessManager
      */
     public function canOnFarm(User $user, Farm $farm, Permission $permission): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
+        $organization = $this->organization($farm->organization_id);
         if (! $organization instanceof Organization || ! $this->can($user, $organization, $permission)) {
             return false;
         }
@@ -137,7 +138,7 @@ class AccessManager
         if ($this->canAccessFarm($user, $farm)) {
             return true;
         }
-        $organization = Organization::query()->find($farm->organization_id);
+        $organization = $this->organization($farm->organization_id);
         if (! $organization instanceof Organization || ! $user->canAccessTenant($organization)) {
             return false;
         }
@@ -148,24 +149,21 @@ class AccessManager
     }
 
     /**
-     * The owner's changes to this member's permissions, loaded once per request.
+     * The owner's changes to this member's permissions.
      *
      * @return array<string, MembershipPermission>
      */
     public function changes(User $user, Organization $organization): array
     {
-        $key = $user->getKey().'|'.$organization->getKey();
-
-        return $this->changes[$key] ??= MembershipPermission::query()
+        return $this->memory->remember("changes|{$user->getKey()}|{$organization->getKey()}", fn () => MembershipPermission::query()
             ->where('organization_id', $organization->getKey())->where('user_id', $user->getKey())->get()
-            ->keyBy(fn (MembershipPermission $c) => $c->permission->value)->all();
+            ->keyBy(fn (MembershipPermission $c) => $c->permission->value)->all());
     }
 
-    /** Forget loaded changes, after the owner saved new ones. */
+    /** Forget everything looked up so far. Saving a change does this by itself (AccessMemory). */
     public function flushChanges(): void
     {
-        $this->changes = [];
-        $this->professionals = [];
+        $this->memory->forget();
     }
 
     /**
@@ -174,20 +172,42 @@ class AccessManager
      */
     public function canAccessFarm(User $user, Farm $farm): bool
     {
-        /** @var Organization $organization */
-        $organization = Organization::query()->findOrFail($farm->organization_id);
+        $organization = $this->organizationOrFail($farm->organization_id);
 
         if (! $user->canAccessTenant($organization)) {
             return false;
         }
 
-        $seesAll = $this->inOrganization(
-            $organization,
-            fn () => $user->hasAnyRole([Role::OrgOwner->value, Role::FarmManager->value]),
-            $user,
-        );
+        return $this->hasRole($user, $organization, Role::OrgOwner, Role::FarmManager)
+            || in_array($farm->getKey(), $this->farmIds($user), true);
+    }
 
-        return $seesAll || $user->farms()->whereKey($farm->getKey())->exists();
+    /** @return list<string> the farms this person is assigned to, in every organization */
+    private function farmIds(User $user): array
+    {
+        return $this->memory->remember("farms|{$user->getKey()}", fn () => $user->farms()->pluck('farms.id')->all());
+    }
+
+    /** The organization with this id, read once. For asking about access: load a fresh one to change it. */
+    public function organization(?string $id): ?Organization
+    {
+        return $id === null ? null : $this->memory->remember("organization|{$id}", fn () => Organization::query()->find($id));
+    }
+
+    public function organizationOrFail(string $id): Organization
+    {
+        return $this->organization($id) ?? throw (new ModelNotFoundException)->setModel(Organization::class, [$id]);
+    }
+
+    /** The farm with this id in any organization, read once. For asking about access: load a fresh one to change it. */
+    public function farm(?string $id): ?Farm
+    {
+        return $id === null ? null : $this->memory->remember("farm|{$id}", fn () => Farm::query()->withoutGlobalScopes()->find($id));
+    }
+
+    public function farmOrFail(string $id): Farm
+    {
+        return $this->farm($id) ?? throw (new ModelNotFoundException)->setModel(Farm::class, [$id]);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * Owners, farm managers, supervisors (and others with tasks.manage) create and assign tasks on
@@ -33,12 +34,12 @@ class TaskPolicy
 
     public function view(User $user, Task $task): bool
     {
-        $organization = Organization::query()->find($task->organization_id);
+        $organization = $this->access->organization($task->organization_id);
         if ($organization === null || ! $this->access->can($user, $organization, Permission::TasksView)) {
             return false;
         }
 
-        return $this->manages($user, $task) || $task->assignees()->where('user_id', $user->id)->exists();
+        return $this->manages($user, $task) || $this->assignees($task)->contains($user->id);
     }
 
     /** See the farm's tasks (one's own, or all of them for those who manage tasks). */
@@ -80,11 +81,11 @@ class TaskPolicy
         if ($task->status !== TaskStatus::Open) {
             return false;
         }
-        if ($task->assignees()->where('user_id', $user->id)->exists()) {
+        if ($this->assignees($task)->contains($user->id)) {
             return true;
         }
 
-        return $this->manages($user, $task) && ! $task->assignees()->exists();
+        return $this->manages($user, $task) && $this->assignees($task)->isEmpty();
     }
 
     public function deleteAny(User $user): bool
@@ -92,13 +93,19 @@ class TaskPolicy
         return false;
     }
 
+    /** @return Collection<int, string> ids of the people given this task; lists load them for all their tasks at once */
+    private function assignees(Task $task): Collection
+    {
+        return $task->relationLoaded('assignees') ? $task->assignees->pluck('user_id') : $task->assignees()->pluck('user_id');
+    }
+
     private function manages(User $user, Task $task): bool
     {
-        $organization = Organization::query()->find($task->organization_id);
+        $organization = $this->access->organization($task->organization_id);
         if ($organization === null || ! $this->access->can($user, $organization, Permission::TasksManage)) {
             return false;
         }
-        $farm = $task->farm_id ? Farm::query()->withoutGlobalScopes()->find($task->farm_id) : null;
+        $farm = $this->access->farm($task->farm_id);
 
         return $farm === null || $this->access->canOnFarm($user, $farm, Permission::TasksManage);
     }

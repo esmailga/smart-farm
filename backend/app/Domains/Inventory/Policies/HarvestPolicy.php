@@ -6,7 +6,6 @@ use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Inventory\Models\Harvest;
-use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 
 /** Harvests are logged by anyone with harvests.record who can reach the farm. */
@@ -52,7 +51,7 @@ class HarvestPolicy
     /** Spoil or use a lot from its page. */
     public function adjustLot(User $user, Farm $farm): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
+        $organization = $this->access->organization($farm->organization_id);
 
         return $organization !== null && $this->access->can($user, $organization, Permission::StockAdjust)
             && $this->access->canOpenFarm($user, $farm);
@@ -72,14 +71,14 @@ class HarvestPolicy
 
     private function allowed(User $user, Farm $farm, Permission $permission): bool
     {
-        $organization = Organization::query()->find($farm->organization_id);
+        $organization = $this->access->organization($farm->organization_id);
 
         return $organization !== null && $this->access->canOnFarm($user, $farm, $permission);
     }
 
     public function view(User $user, Harvest $harvest): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($harvest->farm_id);
+        $farm = $this->access->farm($harvest->farm_id);
 
         return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::HarvestsView);
     }

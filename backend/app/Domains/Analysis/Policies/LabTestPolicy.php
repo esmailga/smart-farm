@@ -93,7 +93,7 @@ class LabTestPolicy
 
     private function onFarm(User $user, LabTest $test, Permission $permission): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($test->farm_id);
+        $farm = $this->access->farm($test->farm_id);
 
         return $farm !== null && (! tenancy()->initialized || tenant()->getTenantKey() === $farm->organization_id)
             && $this->access->canOnFarm($user, $farm, $permission);

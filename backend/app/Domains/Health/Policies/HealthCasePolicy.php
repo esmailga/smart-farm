@@ -108,6 +108,6 @@ class HealthCasePolicy
 
     private function farmOf(HealthCase $case): ?Farm
     {
-        return Farm::query()->withoutGlobalScopes()->find($case->farm_id);
+        return $this->access->farm($case->farm_id);
     }
 }
