@@ -140,6 +140,7 @@ Route::middleware('auth')->group(function (): void {
 
             Route::get('/imagery', [ImageryController::class, 'show'])->name('imagery')->middleware(RequireFarmPermission::for(Permission::ImageryView));
             Route::get('/map/imagery', [ImageryController::class, 'layer'])->name('map.imagery')->middleware(RequireFarmPermission::for(Permission::ImageryView));
+            Route::get('/map/imagery/{scene}/weak-spots', [ImageryController::class, 'weakSpots'])->name('map.imagery.weak-spots')->middleware(RequireFarmPermission::for(Permission::ImageryView))->withoutScopedBindings();
             Route::post('/imagery/refresh', [ImageryController::class, 'refresh'])->name('imagery.refresh')->middleware(RequireFarmPermission::for(Permission::ImageryView));
             Route::get('/imagery-overlays/{overlay}', [ImageryController::class, 'overlay'])->name('imagery.overlay')->middleware(RequireFarmPermission::for(Permission::ImageryView))->withoutScopedBindings();
 

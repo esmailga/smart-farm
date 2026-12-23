@@ -23,16 +23,17 @@ use Illuminate\Support\Carbon;
  * @property Carbon $acquired_on
  * @property float|null $scene_cloud_pct
  * @property bool $usable
+ * @property bool $weak_spots_checked
  */
 class ImageryScene extends Model
 {
     use BelongsToOrganization, HasSyncVersion, HasUuids;
 
-    protected $fillable = ['organization_id', 'farm_id', 'scene_key', 'platform', 'acquired_at', 'acquired_on', 'scene_cloud_pct', 'usable'];
+    protected $fillable = ['organization_id', 'farm_id', 'scene_key', 'platform', 'acquired_at', 'acquired_on', 'scene_cloud_pct', 'usable', 'weak_spots_checked'];
 
     protected function casts(): array
     {
-        return ['acquired_at' => 'datetime', 'acquired_on' => 'date', 'scene_cloud_pct' => 'float', 'usable' => 'boolean'];
+        return ['acquired_at' => 'datetime', 'acquired_on' => 'date', 'scene_cloud_pct' => 'float', 'usable' => 'boolean', 'weak_spots_checked' => 'boolean'];
     }
 
     /** @return BelongsTo<Farm, $this> */

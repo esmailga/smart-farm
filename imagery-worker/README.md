@@ -10,6 +10,8 @@ indices for a farm's areas (see `docs/ARCHITECTURE.md` §10).
   shadows with the scene classification layer, and returns per-area statistics of
   NDVI, NDRE, NDWI (leaf water, Gao) and EVI, plus a coloured PNG of each index
   clipped to the farm.
+- When asked (`weak_spots`), it also outlines patches inside each area that are well below the
+  rest of that area (`worker/spots.py`).
 - Reflectance: the items always list an offset of -0.1, but part of the archive was
   reprocessed without it, so the offset is only applied when the data still carries it.
 - Areas with more than `max_area_cloud` % of their pixels under cloud are not used.

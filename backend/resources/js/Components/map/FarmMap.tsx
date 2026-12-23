@@ -34,6 +34,8 @@ export interface MapFocus {
     key: number;
     bounds?: Bounds;
     center?: [number, number];
+    /** Keep clear of the layer panel at the top of the map's start side. */
+    besidePanel?: boolean;
 }
 
 interface Props {
@@ -52,6 +54,9 @@ interface Props {
     preview: [number, number][] | null;
     focus: MapFocus | null;
     overlay?: MapOverlay | null;
+    /** Weak spots of the satellite image, outlined in red. */
+    weakSpots: { id: string; geometry: Geometry }[];
+    activeSpotId: string | null;
     dir: 'rtl' | 'ltr';
     /** The map takes the whole page. */
     expanded: boolean;
@@ -61,6 +66,7 @@ interface Props {
     onPlantClick: (id: string) => void;
     onUnitClick: (id: string) => void;
     onAssetClick: (id: string) => void;
+    onSpotClick: (id: string) => void;
     /** Content of the small box shown while hovering a plant. */
     describePlant: (plant: PlantFeatureProperties) => HTMLElement;
     /** Plants dropped at new positions in "drag" mode. */
@@ -136,6 +142,7 @@ export default function FarmMap(props: Props) {
             map.addSource('outline', { type: 'geojson', data: EMPTY });
             map.addSource('units', { type: 'geojson', data: EMPTY, promoteId: 'id' });
             map.addSource('plants', { type: 'geojson', data: EMPTY });
+            map.addSource('weak-spots', { type: 'geojson', data: EMPTY });
             map.addSource('irrigation', { type: 'geojson', data: EMPTY, promoteId: 'id' });
             map.addSource('selection', { type: 'geojson', data: EMPTY });
             map.addSource('preview', { type: 'geojson', data: EMPTY });
@@ -168,6 +175,25 @@ export default function FarmMap(props: Props) {
                     'line-color': ['get', 'color'],
                     'line-width': ['case', ['boolean', ['feature-state', 'highlight'], false], 4, ['==', ['geometry-type'], 'LineString'], 3, 2],
                 },
+            });
+            // White under red, so the outline also shows on the red colours of a weak image. The fill takes the clicks.
+            map.addLayer({
+                id: 'weak-spots-fill',
+                type: 'fill',
+                source: 'weak-spots',
+                paint: { 'fill-color': '#ffffff', 'fill-opacity': ['case', ['get', 'active'], 0.2, 0] },
+            });
+            map.addLayer({
+                id: 'weak-spots-casing',
+                type: 'line',
+                source: 'weak-spots',
+                paint: { 'line-color': '#ffffff', 'line-width': ['case', ['get', 'active'], 8, 5] },
+            });
+            map.addLayer({
+                id: 'weak-spots-line',
+                type: 'line',
+                source: 'weak-spots',
+                paint: { 'line-color': '#dc2626', 'line-width': ['case', ['get', 'active'], 4, 2.5] },
             });
             map.addLayer({
                 id: 'irrigation-line',
@@ -292,6 +318,11 @@ export default function FarmMap(props: Props) {
             const plant = map.queryRenderedFeatures(box, { layers: ['plants'] })[0];
             if (plant) {
                 latest.current.onPlantClick(String(plant.properties.id));
+                return;
+            }
+            const spot = map.queryRenderedFeatures(event.point, { layers: ['weak-spots-fill', 'weak-spots-line'] })[0];
+            if (spot) {
+                latest.current.onSpotClick(String(spot.properties.id));
                 return;
             }
             const unit = map.queryRenderedFeatures(event.point, { layers: ['units-fill', 'units-line'] })[0];
@@ -432,6 +463,15 @@ export default function FarmMap(props: Props) {
         map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery', paint: { 'raster-opacity': 0.85, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } }, 'outline-casing');
     }, [ready, props.overlay]);
 
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!ready || !map) return;
+        (map.getSource('weak-spots') as GeoJSONSource).setData({
+            type: 'FeatureCollection',
+            features: props.weakSpots.map((s) => ({ type: 'Feature', geometry: s.geometry, properties: { id: s.id, active: s.id === props.activeSpotId } })),
+        });
+    }, [ready, props.weakSpots, props.activeSpotId]);
+
     // Data
     useEffect(() => {
         const map = mapRef.current;
@@ -523,7 +563,14 @@ export default function FarmMap(props: Props) {
         const map = mapRef.current;
         if (!ready || !map || !props.focus) return;
         if (props.focus.bounds) {
-            map.fitBounds(props.focus.bounds, { padding: 60, maxZoom: 20 });
+            const padding = { top: 60, bottom: 60, left: 60, right: 60 };
+            if (props.focus.besidePanel) {
+                const { clientWidth, clientHeight } = map.getContainer();
+                // The panel is 20rem wide on a computer; on phones it covers the upper 55 % of the map.
+                if (clientWidth >= 640) padding[props.dir === 'rtl' ? 'right' : 'left'] = 360;
+                else Object.assign(padding, { top: clientHeight * 0.55 + 24, bottom: 24, left: 24, right: 24 });
+            }
+            map.fitBounds(props.focus.bounds, { padding, maxZoom: 20 });
         } else if (props.focus.center) {
             map.flyTo({ center: props.focus.center, zoom: Math.max(map.getZoom(), 19) });
         }
