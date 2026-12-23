@@ -115,23 +115,45 @@ export default function Dashboard({ tasks, more_tasks, farms, organizations }: P
                 </section>
             )}
 
-            <section className="mt-8">
-                <h2 className="text-lg font-medium">{t('dashboard.organizations')}</h2>
-                {organizations.length === 0 ? (
-                    <p className="mt-2 text-stone-600">{t('dashboard.no_organization')}</p>
-                ) : (
+            {auth.user?.is_platform_admin && (
+                <section className="mt-6">
+                    <p className="text-stone-600">{t('dashboard.admin_intro')}</p>
                     <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                        {organizations.map((organization) => (
-                            <li key={organization.id}>
-                                <a href={organization.url} className="block rounded-lg border border-stone-200 bg-white p-4 hover:border-green-600">
-                                    <span className="font-medium">{organization.name}</span>
-                                    <span className="mt-1 block text-sm text-green-800">{t('nav.organization_panel')}</span>
+                        {[
+                            { href: '/admin', title: t('nav.admin_panel'), text: t('dashboard.admin_panel_text') },
+                            { href: '/farms', title: t('nav.farms'), text: t('dashboard.admin_farms_text') },
+                        ].map((card) => (
+                            <li key={card.href}>
+                                <a href={card.href} className="block h-full rounded-lg border border-stone-200 border-s-4 border-s-green-700 bg-white p-4 hover:border-green-600">
+                                    <span className="font-medium">{card.title}</span>
+                                    <span className="mt-1 block text-sm text-stone-600">{card.text}</span>
                                 </a>
                             </li>
                         ))}
                     </ul>
-                )}
-            </section>
+                </section>
+            )}
+
+            {/* A platform admin works on every organization without belonging to one. */}
+            {(organizations.length > 0 || !auth.user?.is_platform_admin) && (
+                <section className="mt-8">
+                    <h2 className="text-lg font-medium">{t('dashboard.organizations')}</h2>
+                    {organizations.length === 0 ? (
+                        <p className="mt-2 text-stone-600">{t('dashboard.no_organization')}</p>
+                    ) : (
+                        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                            {organizations.map((organization) => (
+                                <li key={organization.id}>
+                                    <a href={organization.url} className="block rounded-lg border border-stone-200 bg-white p-4 hover:border-green-600">
+                                        <span className="font-medium">{organization.name}</span>
+                                        <span className="mt-1 block text-sm text-green-800">{t('nav.organization_panel')}</span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            )}
         </AppLayout>
     );
 }

@@ -163,8 +163,8 @@ class MembershipResource extends Resource
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('user'))
             ->columns([
-                TextColumn::make('user.name')->label(__('fields.name'))->searchable(),
-                TextColumn::make('user.email')->label(__('fields.email'))->searchable(),
+                TextColumn::make('user.name')->label(__('fields.name'))->searchable(['name', 'email'])
+                    ->description(fn (Membership $record) => $record->user?->email),
                 TextColumn::make('role')->label(__('fields.role'))->badge()->color('gray')
                     ->state(fn (Membership $record) => $members->role($record)?->getLabel()),
                 TextColumn::make('farms')->label(__('fields.farms'))->limitList(2)->listWithLineBreaks()
