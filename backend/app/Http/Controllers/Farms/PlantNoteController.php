@@ -44,7 +44,7 @@ class PlantNoteController extends Controller
 
     public function destroy(Farm $farm, Plant $plant, PlantNote $note, PlantTimeline $timeline): JsonResponse
     {
-        abort_unless($note->plant_id === $plant->id, 404);
+        abort_unless($plant->farm_id === $farm->id && $note->plant_id === $plant->id, 404);
         Gate::authorize('delete', $note);
 
         DB::transaction(function () use ($note): void {

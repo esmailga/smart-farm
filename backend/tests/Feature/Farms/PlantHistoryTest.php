@@ -172,6 +172,20 @@ class PlantHistoryTest extends TestCase
     }
 
     #[Test]
+    public function a_note_is_only_deleted_through_its_own_farm(): void
+    {
+        $plant = $this->plant();
+        $this->actingAs($this->worker)->postJson("/farms/{$this->farm->id}/plants/{$plant}/notes", [
+            'observed_on' => now()->toDateString(), 'body' => 'Pruned',
+        ])->assertCreated();
+        $note = PlantNote::query()->withoutGlobalScopes()->firstOrFail();
+        $otherFarm = $this->farmFor($this->organization);
+
+        $this->actingAs($this->owner)->deleteJson("/farms/{$otherFarm->id}/plants/{$plant}/notes/{$note->id}")->assertNotFound();
+        $this->assertNotSoftDeleted($note);
+    }
+
+    #[Test]
     public function the_plant_card_shows_the_history(): void
     {
         $plant = $this->plant();
