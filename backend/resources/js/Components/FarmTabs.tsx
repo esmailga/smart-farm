@@ -10,7 +10,10 @@ export default function FarmTabs({ nav, colors, className = '' }: { nav: FarmNav
     const active = useRef<HTMLAnchorElement>(null);
 
     // Keep the open page's tab in view when the row is wider than the screen.
-    useEffect(() => active.current?.scrollIntoView({ block: 'nearest', inline: 'center' }), [nav.active]);
+    useEffect(() => {
+        // Newer browsers return a promise here, which must not become the effect's clean-up.
+        active.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [nav.active]);
 
     return (
         <nav aria-label={`${t('farm_nav.title')}: ${nav.name}`} className="shrink-0 border-b border-stone-200 bg-white print:hidden">
