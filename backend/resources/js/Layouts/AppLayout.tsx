@@ -12,8 +12,9 @@ export default function AppLayout({ title, children, fullWidth = false }: PropsW
     const { auth, farmBilling, farmNav, areaColors } = usePage<SharedProps>().props;
     const { t } = useTranslation();
     const pages = farmNav && farmNav.links.length > 0 ? farmNav : null;
-    // Farm pages have a side panel on computers, so they get the room for it.
-    const width = fullWidth ? '' : `mx-auto ${pages ? 'max-w-7xl' : 'max-w-6xl'}`;
+    const sidePanel = pages !== null && !pages.always_row;
+    // A side panel needs more room.
+    const width = fullWidth ? '' : `mx-auto ${sidePanel ? 'max-w-7xl' : 'max-w-6xl'}`;
     const area = farmNav?.area ? areaColors[farmNav.area] : undefined;
 
     return (
@@ -47,7 +48,7 @@ export default function AppLayout({ title, children, fullWidth = false }: PropsW
                 </div>
             </header>
             {pages && (
-                <div className={fullWidth ? 'md:hidden' : 'lg:hidden'}>
+                <div className={sidePanel ? 'md:hidden' : ''}>
                     <FarmTabs nav={pages} colors={areaColors} className={width} />
                 </div>
             )}
@@ -71,9 +72,9 @@ export default function AppLayout({ title, children, fullWidth = false }: PropsW
             {fullWidth ? (
                 // The map puts the farm's pages in its own side panel.
                 <main className="min-h-0 flex-1">{children}</main>
-            ) : pages ? (
-                <div className={`gap-8 px-4 lg:flex print:block ${width}`}>
-                    <aside className="hidden w-56 shrink-0 py-8 lg:block print:hidden">
+            ) : pages && sidePanel ? (
+                <div className={`gap-6 px-4 md:flex lg:gap-8 print:block ${width}`}>
+                    <aside className="hidden w-52 shrink-0 py-8 md:block lg:w-56 print:hidden">
                         <div className="sticky top-4 rounded-xl border border-stone-200 bg-white p-3">
                             <p className="px-2 pb-2 font-semibold">
                                 <bdi>{pages.name}</bdi>

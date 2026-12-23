@@ -54,7 +54,7 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
-    /** @return array{name: string, links: list<array{key: string, area: string, url: string}>, active: string|null, area: string|null}|null */
+    /** @return array{name: string, links: list<array{key: string, area: string, url: string}>, always_row: bool, active: string|null, area: string|null}|null */
     private function farmNav(Request $request, ?User $user): ?array
     {
         $farm = $request->route('farm');
@@ -63,7 +63,12 @@ class HandleInertiaRequests extends Middleware
         }
         $navigation = app(FarmNavigation::class);
 
-        return ['name' => $farm->name, 'links' => $navigation->links($user, $farm), ...$navigation->current($request)];
+        return [
+            'name' => $farm->name,
+            'links' => $navigation->links($user, $farm),
+            'always_row' => $navigation->rowOnEveryScreen($user, $farm),
+            ...$navigation->current($request),
+        ];
     }
 
     /**

@@ -672,7 +672,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         <p className="text-xs text-stone-500">
                             <bdi>{farm.organization}</bdi> · {usageText}
                         </p>
-                        {farmNav && (
+                        {farmNav && !farmNav.always_row && (
                             <div className="-mx-2 mt-2">
                                 <FarmSideNav nav={farmNav} colors={areaColors} columns={2} />
                             </div>
