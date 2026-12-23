@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Access\Services\AccessMemory;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
@@ -146,7 +147,8 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             return $organizations->contains('id', $tenant->getKey());
         }
 
-        return $this->usableOrganizations()->whereKey($tenant->getKey())->exists();
+        return in_array($tenant->getKey(), app(AccessMemory::class)->remember("organizations|{$this->getKey()}",
+            fn () => $this->usableOrganizations()->pluck('organizations.id')->all()), true);
     }
 
     /**
@@ -174,9 +176,14 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     /** @return Collection<int, Organization> */
     private function organizationsWorkingAs(Role $role, FeatureCode $addOn): Collection
     {
+        return app(AccessMemory::class)->remember("{$role->value}|{$this->getKey()}", fn () => $this->findOrganizationsWorkingAs($role, $addOn));
+    }
+
+    /** @return Collection<int, Organization> */
+    private function findOrganizationsWorkingAs(Role $role, FeatureCode $addOn): Collection
+    {
         return $this->usableOrganizations()->get()->filter(function (Organization $organization) use ($role, $addOn): bool {
-            $access = app(AccessManager::class);
-            if (! $access->inOrganization($organization, fn () => $this->hasRole($role->value), $this)) {
+            if (! app(AccessManager::class)->hasRole($this, $organization, $role)) {
                 return false;
             }
             $professionalId = $organization->getRelationValue('pivot')?->getAttribute('vetted_professional_id');

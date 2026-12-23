@@ -65,7 +65,7 @@ abstract class OrganizationPermissionPolicy
 
     protected function allowedFor(User $user, Model $record, Permission $permission): bool
     {
-        $organization = Organization::query()->find($record->getAttribute('organization_id'));
+        $organization = $this->access->organization($record->getAttribute('organization_id'));
 
         return $organization instanceof Organization && $this->access->can($user, $organization, $permission);
     }

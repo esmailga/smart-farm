@@ -25,7 +25,7 @@ class FertilizerApplicationPolicy
 
     public function view(User $user, FertilizerApplication $application): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($application->farm_id);
+        $farm = $this->access->farm($application->farm_id);
 
         return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::FertilizationView);
     }

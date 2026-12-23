@@ -7,6 +7,7 @@ use App\Domains\Access\Actions\StoreNewPasskey;
 use App\Domains\Access\Actions\VerifyActivePasskey;
 use App\Domains\Access\Models\Passkey;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Access\Services\AccessMemory;
 use App\Domains\Access\Services\PasskeyOffer;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Policies\LabTestPolicy;
@@ -142,7 +143,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(KnowledgeBase::class);
         $this->app->scoped(SeasonFacts::class);
         $this->app->scoped(PlatformAnalytics::class);
-        $this->app->singleton(AccessManager::class);
+        AccessMemory::register($this->app);
+        $this->app->scoped(AccessManager::class);
         $this->app->bind(GenerateRegistrationOptions::class, PasskeyRegistrationOptions::class);
         $this->app->bind(StorePasskey::class, StoreNewPasskey::class);
         $this->app->bind(VerifyPasskey::class, VerifyActivePasskey::class);
@@ -225,6 +227,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->definePackageFeatures();
         ReadOnlyFarms::register();
+        AccessMemory::watch($this->app);
         $this->followBlueprints();
         $this->addActivityContext();
         $this->logAuthenticationEvents();

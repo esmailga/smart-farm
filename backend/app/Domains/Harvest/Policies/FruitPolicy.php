@@ -42,7 +42,7 @@ class FruitPolicy
 
     public function view(User $user, Fruit $fruit): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($fruit->farm_id);
+        $farm = $this->access->farm($fruit->farm_id);
 
         return $farm !== null && $this->viewFruit($user, $farm);
     }

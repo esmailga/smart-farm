@@ -2,6 +2,7 @@
 
 namespace App\Domains\Irrigation\Policies;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Irrigation\Models\IrrigationAsset;
 use App\Models\User;
@@ -28,6 +29,6 @@ class IrrigationAssetPolicy
     private function farm(IrrigationAsset $asset): Farm
     {
         /** @var Farm */
-        return Farm::query()->withoutGlobalScopes()->findOrFail($asset->farm_id);
+        return app(AccessManager::class)->farmOrFail($asset->farm_id);
     }
 }

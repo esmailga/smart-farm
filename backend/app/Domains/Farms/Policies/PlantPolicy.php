@@ -2,6 +2,7 @@
 
 namespace App\Domains\Farms\Policies;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Plant;
 use App\Models\User;
@@ -28,6 +29,6 @@ class PlantPolicy
     private function farm(Plant $plant): Farm
     {
         /** @var Farm */
-        return Farm::query()->withoutGlobalScopes()->findOrFail($plant->farm_id);
+        return app(AccessManager::class)->farmOrFail($plant->farm_id);
     }
 }

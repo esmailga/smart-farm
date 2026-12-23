@@ -66,8 +66,8 @@ class IrrigationPlanPolicy
 
     private function onFarm(User $user, IrrigationPlan $plan, Permission $permission): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($plan->farm_id);
-        $organization = $farm ? Organization::query()->find($farm->organization_id) : null;
+        $farm = $this->access->farm($plan->farm_id);
+        $organization = $farm ? $this->access->organization($farm->organization_id) : null;
 
         return $farm !== null && $organization !== null
             && (! tenancy()->initialized || tenant()->getTenantKey() === $organization->getKey())

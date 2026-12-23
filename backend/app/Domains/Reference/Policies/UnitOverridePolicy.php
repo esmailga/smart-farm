@@ -41,7 +41,7 @@ class UnitOverridePolicy
 
     public function update(User $user, UnitOverride $override): bool
     {
-        return $this->canSetFor($user, Organization::query()->findOrFail($override->organization_id), $override->farm_id);
+        return $this->canSetFor($user, $this->access->organizationOrFail($override->organization_id), $override->farm_id);
     }
 
     public function delete(User $user, UnitOverride $override): bool

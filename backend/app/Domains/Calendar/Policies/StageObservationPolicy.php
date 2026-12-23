@@ -25,7 +25,7 @@ class StageObservationPolicy
 
     public function view(User $user, StageObservation $observation): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($observation->farm_id);
+        $farm = $this->access->farm($observation->farm_id);
 
         return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::StagesView);
     }

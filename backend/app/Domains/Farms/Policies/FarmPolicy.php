@@ -57,6 +57,6 @@ class FarmPolicy
     private function organizationOf(Farm $farm): Organization
     {
         /** @var Organization */
-        return Organization::query()->findOrFail($farm->organization_id);
+        return $this->access->organizationOrFail($farm->organization_id);
     }
 }

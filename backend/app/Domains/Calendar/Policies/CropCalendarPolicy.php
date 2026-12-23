@@ -48,7 +48,7 @@ class CropCalendarPolicy
         if ($calendar->farm_id === null) {
             return $this->access->inOrganization($organization, fn () => $user->hasRole(Role::OrgOwner->value), $user);
         }
-        $farm = Farm::query()->withoutGlobalScopes()->find($calendar->farm_id);
+        $farm = $this->access->farm($calendar->farm_id);
 
         return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::FarmsManage);
     }

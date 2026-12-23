@@ -2,6 +2,7 @@
 
 namespace App\Domains\Farms\Policies;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\LandUnit;
 use App\Models\User;
@@ -28,6 +29,6 @@ class LandUnitPolicy
     private function farm(LandUnit $unit): Farm
     {
         /** @var Farm */
-        return Farm::query()->withoutGlobalScopes()->findOrFail($unit->farm_id);
+        return app(AccessManager::class)->farmOrFail($unit->farm_id);
     }
 }

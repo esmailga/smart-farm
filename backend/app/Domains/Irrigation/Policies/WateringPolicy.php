@@ -25,7 +25,7 @@ class WateringPolicy
 
     public function view(User $user, Watering $watering): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($watering->farm_id);
+        $farm = $this->access->farm($watering->farm_id);
 
         return $farm !== null && $this->access->canOnFarm($user, $farm, Permission::IrrigationView);
     }

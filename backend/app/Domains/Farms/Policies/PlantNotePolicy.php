@@ -29,14 +29,14 @@ class PlantNotePolicy
 
     public function view(User $user, PlantNote $note): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($note->farm_id);
+        $farm = $this->access->farm($note->farm_id);
 
         return $farm !== null && Gate::forUser($user)->allows('view', $farm);
     }
 
     public function delete(User $user, PlantNote $note): bool
     {
-        $farm = Farm::query()->withoutGlobalScopes()->find($note->farm_id);
+        $farm = $this->access->farm($note->farm_id);
         if ($farm === null || ! $this->access->canOpenFarm($user, $farm)) {
             return false;
         }
