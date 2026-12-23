@@ -414,11 +414,26 @@ class FruitAndHarvestTest extends TestCase
     }
 
     #[Test]
-    public function only_workers_keep_the_row_of_farm_pages_on_computers(): void
+    public function every_page_has_links_for_its_side_panel(): void
     {
-        foreach ([[$this->owner, false], [$this->worker, true], [$this->viewer, false]] as [$user, $row]) {
-            $props = $this->actingAs($user)->get($this->url('map'))->assertOk()->viewData('page')['props'];
-            $this->assertSame($row, $props['farmNav']['always_row']);
+        $this->farmFor($this->farm->organization()->firstOrFail(), ['name' => 'Not theirs']);
+        $foreign = $this->farmFor(Organization::factory()->create());
+        foreach ([$this->owner, $this->worker, $this->viewer] as $user) {
+            $this->actingAs($user);
+            $props = $this->get($this->url('map'))->assertOk()->viewData('page')['props'];
+            $this->assertSame('map', $props['farmNav']['active']);
+            $this->assertNull($props['homeNav']);
+            foreach (['/dashboard', '/farms'] as $page) {
+                $props = $this->get($page)->assertOk()->viewData('page')['props'];
+                $this->assertNull($props['farmNav']);
+                $farms = collect($props['homeNav']['farms'])->keyBy('id');
+                $this->assertContains('map', array_column($farms[$this->farm->id]['links'], 'key'));
+                $this->assertFalse($farms->has($foreign->id));
+                $this->assertCount($user->is($this->owner) ? 2 : 1, $farms);
+            }
         }
+        $this->actingAs(User::factory()->platformAdmin()->create())->get('/farms')->assertInertia(fn ($page) => $page->has('homeNav.farms', 0));
+        auth()->logout();
+        $this->get('/login')->assertInertia(fn ($page) => $page->where('homeNav', null));
     }
 }

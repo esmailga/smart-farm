@@ -3,7 +3,6 @@
 namespace App\Http\Presenters;
 
 use App\Domains\Access\Enums\Permission;
-use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
@@ -60,13 +59,24 @@ final class FarmNavigation
         return ['active' => $page, 'area' => $area];
     }
 
-    /** Workers keep the row of pages across the top on every screen; everyone else has it only on phones. */
-    public function rowOnEveryScreen(User $user, Farm $farm): bool
+    /**
+     * For pages outside a farm: every farm the person can open with its pages, and their organizations' panels.
+     * Platform admins reach every farm from the farm list, so only farms of their own organizations are here.
+     *
+     * @return array{farms: list<array{id: string, name: string, links: list<array{key: string, area: string, url: string}>}>, organizations: list<array{id: string, name: string, url: string}>}
+     */
+    public function home(User $user): array
     {
-        $organization = Organization::query()->find($farm->organization_id);
+        $organizations = $user->usableOrganizations()->orderBy('name')->get();
+        $farms = Farm::query()->withoutGlobalScopes()->whereNull('deleted_at')
+            ->whereIn('organization_id', $organizations->modelKeys())->orderBy('name')->get()
+            ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('view', $farm));
 
-        return $organization instanceof Organization
-            && $this->access->inOrganization($organization, fn () => $user->hasRole(Role::Worker->value), $user);
+        return [
+            'farms' => $farms->map(fn (Farm $farm) => ['id' => $farm->id, 'name' => $farm->name, 'links' => $this->links($user, $farm)])
+                ->filter(fn (array $farm) => $farm['links'] !== [])->values()->all(),
+            'organizations' => $organizations->map(fn (Organization $o) => ['id' => $o->id, 'name' => $o->name, 'url' => url('/org/'.$o->slug)])->values()->all(),
+        ];
     }
 
     private function allows(User $user, Farm $farm, string $page): bool

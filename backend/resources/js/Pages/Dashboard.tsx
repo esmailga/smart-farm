@@ -48,6 +48,27 @@ export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks
         }
     };
 
+    // On computers the side panel lists the farms.
+    const farmList = farms.length > 0 && (
+        <section className="mt-6 md:hidden">
+            <h2 className="text-lg font-medium">{t('dashboard.my_farms')}</h2>
+            <ul className="mt-3 space-y-3">
+                {farms.map((farm) => (
+                    <li key={farm.id}>
+                        <details open={farms.length === 1} className="rounded-lg border border-stone-200 bg-white px-4">
+                            <summary className="cursor-pointer font-medium">
+                                <bdi>{farm.name}</bdi>
+                            </summary>
+                            <div className="pb-4 pt-1">
+                                <FarmLinks links={farm.links} />
+                            </div>
+                        </details>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+
     return (
         <AppLayout title={t('dashboard.title')}>
             <h1 className="text-2xl font-semibold">{t('dashboard.welcome', { name: auth.user?.name ?? '' })}</h1>
@@ -58,6 +79,7 @@ export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks
                 </div>
             )}
 
+            {chosen && farmList}
             {chosen && <FarmFigures scopes={scopes} chosen={chosen} data={analytics ?? null} links={farms.find((f) => f.id === chosen.farm)?.links ?? []} />}
 
             {farms.length > 0 && (
@@ -106,21 +128,7 @@ export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks
                 </section>
             )}
 
-            {farms.length > 0 && (
-                <section className="mt-8">
-                    <h2 className="text-lg font-medium">{t('dashboard.my_farms')}</h2>
-                    <ul className="mt-3 grid gap-3 md:grid-cols-2">
-                        {farms.map((farm) => (
-                            <li key={farm.id} className="rounded-lg border border-stone-200 bg-white p-4">
-                                <p className="mb-3 font-medium">
-                                    <bdi>{farm.name}</bdi>
-                                </p>
-                                <FarmLinks links={farm.links} />
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
+            {!chosen && farmList}
 
             {auth.user?.is_platform_admin && (
                 <section className="mt-6">

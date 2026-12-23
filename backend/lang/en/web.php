@@ -19,6 +19,7 @@ return [
         'submit' => 'Sign in',
     ],
     'farm_nav' => [
+        'home' => 'Main pages',
         'title' => 'Farm pages',
         'map' => 'Map',
         'harvests' => 'Harvests',

@@ -413,7 +413,7 @@ function Blocks({ data, links }: { data: Figures; links: FarmPageLink[] }) {
                 )}
             </div>
 
-            <div className="mt-3 lg:mt-0">
+            <div className="mt-3">
                 <Card title={t('dashboard.figures.plan')} aside={<Open url={data.urls.billing} outside />}>
                     <DataTable
                         rows={data.plans}
