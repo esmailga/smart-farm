@@ -34,6 +34,14 @@ class Unit extends Model
         'organization_id', 'code', 'dimension', 'name', 'symbol', 'to_base_factor', 'to_base_offset', 'is_base', 'is_adjustable',
     ];
 
+    /** How a unit's code is written in the reader's language, such as "كغ" for "kg". */
+    public static function symbolOf(string $code): string
+    {
+        static $symbols = [];
+
+        return $symbols[$code.app()->getLocale()] ??= (string) (self::query()->withoutGlobalScopes()->whereNull('organization_id')->where('code', $code)->first()?->symbol ?? $code);
+    }
+
     protected function casts(): array
     {
         return [

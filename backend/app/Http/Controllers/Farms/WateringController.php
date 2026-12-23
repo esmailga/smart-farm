@@ -16,8 +16,10 @@ use App\Domains\Irrigation\Services\IrrigationSchedule;
 use App\Domains\Irrigation\Services\WateringRecorder;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /** Waterings recorded from the farm map (on the web and on the phone). */
@@ -55,9 +57,10 @@ class WateringController extends Controller
         $cycles = app(CropCycles::class);
         $today = CarbonImmutable::now($farm->timezone ?: config('app.timezone'))->startOfDay();
 
+        $areas = self::cropAreas($farm);
         $plans = IrrigationPlan::query()->where('farm_id', $farm->id)->where('is_active', true)
             ->with(['lines.stage', 'lines.source', 'landUnit'])->orderBy('name')->get()
-            ->map(function (IrrigationPlan $plan) use ($farm, $crops, $schedule, $calendars, $cycles, $today) {
+            ->map(function (IrrigationPlan $plan) use ($farm, $areas, $crops, $schedule, $calendars, $cycles, $today) {
                 $units = $plan->land_unit_id ? $schedule->below([$plan->land_unit_id]) : null;
                 $calendar = $calendars->for($farm, $plan->crop_id, $plan->crop_variety_id);
                 $current = [];
@@ -72,6 +75,7 @@ class WateringController extends Controller
                     'name' => $plan->name,
                     'crop' => $crops[$plan->crop_id]['name'] ?? null,
                     'land_unit_id' => $plan->land_unit_id,
+                    'area_id' => $plan->land_unit_id ?? $areas($plan->crop_id, $plan->crop_variety_id),
                     'lines' => $plan->lines->map(fn (IrrigationPlanLine $line) => [
                         'id' => $line->id,
                         'method' => $line->method->value,
@@ -90,5 +94,33 @@ class WateringController extends Controller
             'sources' => IrrigationAsset::query()->where('farm_id', $farm->id)->whereIn('type', ['well', 'pump', 'tank'])->orderBy('name')->get()
                 ->map(fn (IrrigationAsset $a) => ['value' => $a->id, 'label' => $a->name])->all(),
         ];
+    }
+
+    /**
+     * Finds the smallest area that holds all of a crop on the farm, for plans without an area of
+     * their own. Null when the crop grows in separate places, or outside every area.
+     *
+     * @return Closure(string, ?string): ?string
+     */
+    private static function cropAreas(Farm $farm): Closure
+    {
+        $parents = DB::table('land_units')->where('farm_id', $farm->id)->whereNull('deleted_at')->pluck('parent_id', 'id');
+        $placed = DB::table('plants')->where('farm_id', $farm->id)->whereNull('deleted_at')->whereNotIn('status', ['dead', 'removed'])
+            ->distinct()->get(['crop_id', 'crop_variety_id', 'land_unit_id'])
+            ->concat(DB::table('land_units')->where('farm_id', $farm->id)->whereNull('deleted_at')->whereNotNull('crop_id')->get(['crop_id', 'crop_variety_id', 'id as land_unit_id']));
+        $path = function (?string $id) use ($parents): array {
+            for ($path = []; $id !== null && $parents->has($id) && ! in_array($id, $path, true); $id = $parents[$id]) {
+                $path[] = $id;
+            }
+
+            return $path;
+        };
+
+        return function (string $cropId, ?string $varietyId) use ($placed, $path): ?string {
+            $paths = $placed->where('crop_id', $cropId)->when($varietyId, fn ($p) => $p->where('crop_variety_id', $varietyId))
+                ->pluck('land_unit_id')->unique()->map($path)->values()->all();
+
+            return $paths === [] ? null : (array_values(count($paths) === 1 ? $paths[0] : array_intersect(...$paths))[0] ?? null);
+        };
     }
 }

@@ -291,6 +291,8 @@ export interface IrrigationOptions {
         name: string;
         crop: string | null;
         land_unit_id: string | null;
+        /** The plan's own area, or the one that holds all of its crop. */
+        area_id: string | null;
         lines: { id: string; method: string; stage: string | null; summary: string; irrigation_asset_id: string | null; hours: number | null; due_now: boolean }[];
     }[];
     methods: Option[];

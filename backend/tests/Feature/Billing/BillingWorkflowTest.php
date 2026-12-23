@@ -24,6 +24,7 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Tenancy\Services\Members;
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -377,5 +378,31 @@ class BillingWorkflowTest extends TestCase
         $this->actingAs($worker)->get(route('billing.invoices.pdf', $invoice))->assertForbidden();
         $stranger = $this->memberOf(Organization::factory()->create(), Role::OrgOwner);
         $this->actingAs($stranger)->get(route('billing.payments.receipt', $payment))->assertForbidden();
+    }
+
+    #[Test]
+    public function next_to_a_payment_still_waiting_only_the_missing_amount_can_be_paid(): void
+    {
+        $invoice = $this->billing()->order($this->farm, $this->basic, [], BillingCycle::Monthly, $this->owner);
+        $cash = fn (int $amount) => app(Payments::class)->submit($invoice, ['amount' => $amount, 'method' => 'cash', 'paid_on' => now()->toDateString()], $this->owner);
+        $refused = function (int $amount) use ($cash): string {
+            try {
+                $cash($amount);
+            } catch (ValidationException $e) {
+                return $e->errors()['amount'][0];
+            }
+            $this->fail("A second payment of {$amount} was accepted.");
+        };
+
+        $cash(20000);
+        $this->assertSame('10000.00', $invoice->missing());
+        $this->assertSame(__('messages.billing_payment_above_missing', ['amount' => Money::format('10000.00')]), $refused(30000));
+        $rest = $cash(10000);
+        $this->assertSame(__('messages.billing_payment_waiting'), $refused(1));
+
+        // A rejected payment is missing again.
+        app(Payments::class)->reject($rest, $this->admin, 'No money arrived');
+        $this->assertSame('10000.00', $invoice->missing());
+        $cash(10000);
     }
 }

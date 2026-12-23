@@ -48,9 +48,9 @@ class ViewInvoice extends ViewRecord
                 ->label(__('billing.record_payment'))
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('success')
-                ->visible(fn () => $this->record->status === InvoiceStatus::Unpaid)
-                ->modalDescription(fn () => __('billing.record_payment_help'))
-                ->fillForm(fn () => ['amount' => $this->record->balance(), 'method' => PaymentMethod::BankTransfer->value, 'paid_on' => tenant()->today()->toDateString()])
+                ->visible(fn () => $this->record->status === InvoiceStatus::Unpaid && (float) $this->record->missing() > 0)
+                ->modalDescription(fn () => __($this->record->hasPendingPayment() ? 'billing.record_missing_help' : 'billing.record_payment_help'))
+                ->fillForm(fn () => ['amount' => $this->record->missing(), 'method' => PaymentMethod::BankTransfer->value, 'paid_on' => tenant()->today()->toDateString()])
                 ->schema([
                     TextInput::make('amount')->label(__('fields.amount'))->numeric()->minValue(1)->required()->suffix(__('billing.currency')),
                     Select::make('method')->label(__('fields.payment_method'))->options(PaymentMethod::class)->required()->live(),

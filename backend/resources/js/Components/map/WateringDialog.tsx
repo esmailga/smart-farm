@@ -5,6 +5,8 @@ import { useToday } from '../../lib/today';
 import type { IrrigationOptions, LandUnit } from '../../types/farm';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
 
+const WHOLE_FARM = 'farm';
+
 interface Props {
     /** The area the dialog was opened from, if any. */
     landUnitId: string | null;
@@ -18,23 +20,32 @@ interface Props {
 
 /**
  * Records a watering: an area (or the whole farm), optionally from an irrigation plan line
- * (its method, source and hours are filled in), with how long or how much was given.
+ * (its area, method, source and hours are filled in), with how long or how much was given.
  */
 export default function WateringDialog({ landUnitId, units, options, url, onClose, onSaved }: Props) {
     const { t } = useTranslation();
     const today = useToday();
+    // The opened area with the areas around and inside it.
+    const related = useMemo(() => {
+        const parent = new Map(units.map((u) => [u.id, u.parent_id]));
+        const inside = (id: string | null, outer: string) => {
+            for (let at = id; at; at = parent.get(at) ?? null) if (at === outer) return true;
+            return false;
+        };
+        return (areaId: string | null) => landUnitId === null || areaId === null || inside(areaId, landUnitId) || inside(landUnitId, areaId);
+    }, [units, landUnitId]);
     const lines = useMemo(
         () =>
             options.plans
                 .flatMap((plan) => plan.lines.map((line) => ({ ...line, plan })))
                 // Plans for the opened area first, then today's lines.
-                .sort((a, b) => Number(b.plan.land_unit_id === landUnitId) - Number(a.plan.land_unit_id === landUnitId) || Number(b.due_now) - Number(a.due_now)),
-        [options.plans, landUnitId],
+                .sort((a, b) => Number(related(b.plan.area_id)) - Number(related(a.plan.area_id)) || Number(b.due_now) - Number(a.due_now)),
+        [options.plans, related],
     );
-    const first = lines.find((l) => l.due_now && (l.plan.land_unit_id === null || l.plan.land_unit_id === landUnitId)) ?? null;
+    const first = lines.find((l) => l.due_now && related(l.plan.area_id)) ?? null;
 
     const [lineId, setLineId] = useState(first?.id ?? '');
-    const [unitId, setUnitId] = useState(landUnitId ?? first?.plan.land_unit_id ?? '');
+    const [unitId, setUnitId] = useState(landUnitId ?? first?.plan.area_id ?? '');
     const [method, setMethod] = useState(first?.method ?? options.methods[0]?.value ?? '');
     const [sourceId, setSourceId] = useState(first?.irrigation_asset_id ?? '');
     const [date, setDate] = useState(today());
@@ -52,17 +63,21 @@ export default function WateringDialog({ landUnitId, units, options, url, onClos
         setMethod(line.method);
         setSourceId(line.irrigation_asset_id ?? '');
         if (line.hours != null) setHours(String(line.hours));
-        if (line.plan.land_unit_id && !landUnitId) setUnitId(line.plan.land_unit_id);
+        if (!landUnitId) setUnitId(line.plan.area_id ?? '');
     };
 
     const save = async () => {
+        if (unitId === '') {
+            setErrors({ land_unit_id: t('watering.choose_area') });
+            return;
+        }
         setBusy(true);
         setErrors({});
         setFailed(null);
         try {
             const response = await http.post<{ watering: { id: string } }>(url, {
                 irrigation_plan_line_id: lineId || null,
-                land_unit_id: unitId || null,
+                land_unit_id: unitId === WHOLE_FARM ? null : unitId,
                 method,
                 irrigation_asset_id: sourceId || null,
                 watered_on: date,
@@ -106,7 +121,11 @@ export default function WateringDialog({ landUnitId, units, options, url, onClos
             </SelectField>
             <div className="grid gap-3 sm:grid-cols-2">
                 <SelectField label={t('watering.area')} value={unitId} onChange={(e) => setUnitId(e.target.value)} error={errors.land_unit_id}>
-                    <option value="">{t('watering.whole_farm')}</option>
+                    {/* Never the whole farm by itself: it would count as watering every crop. */}
+                    <option value="" disabled>
+                        {t('watering.choose_area')}
+                    </option>
+                    <option value={WHOLE_FARM}>{t('watering.whole_farm')}</option>
                     {units.map((u) => (
                         <option key={u.id} value={u.id}>
                             {u.name}

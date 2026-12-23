@@ -17,9 +17,14 @@ use App\Domains\Inventory\Models\StockMovement;
 use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Inventory\Services\InventoryLedger;
 use App\Domains\Tenancy\Models\Organization;
+use App\Filament\Concerns\InventorySchema;
+use App\Filament\Org\Resources\FarmResource;
 use App\Filament\Org\Resources\HarvestGradeResource\Pages\ListHarvestGrades;
+use App\Filament\Org\Resources\InventoryBalanceResource;
 use App\Filament\Org\Resources\InventoryItemResource\Pages\EditInventoryItem;
+use App\Filament\Org\Resources\StockMovementResource;
 use App\Filament\Org\Resources\StockMovementResource\Pages\CreateStockMovement;
+use App\Filament\Org\Resources\WarehouseResource;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Str;
@@ -330,5 +335,37 @@ class InventoryTest extends TestCase
 
         $pesticide = $this->item(['type' => ItemType::Pesticide, 'name' => 'مبيد']);
         Livewire::test(EditInventoryItem::class, ['record' => $pesticide->id])->assertDontSee(__('sections.fertilizer_contents'));
+    }
+
+    #[Test]
+    public function members_see_only_the_farms_and_stores_they_work_on(): void
+    {
+        $other = $this->farmFor($this->organization, ['name' => 'Other farm']);
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $this->farm->users()->attach($supervisor->id, ['id' => (string) Str::uuid7()]);
+        tenancy()->initialize($this->organization);
+        $hidden = Warehouse::query()->create(['name' => 'Other store', 'farm_id' => $other->id]);
+        $item = $this->item();
+        foreach ([$this->store, $this->shared, $hidden] as $store) {
+            $this->ledger()->record($store, $item, MovementType::Purchase, ['quantity' => 5, 'unit' => 'kg', 'total_cost' => 10]);
+        }
+        $open = function (User $user): void {
+            $this->actingAs($user);
+            Filament::setCurrentPanel(Filament::getPanel('org'));
+            Filament::setTenant($this->organization);
+            app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        };
+
+        $open($supervisor);
+        $this->assertEqualsCanonicalizing([$this->store->id, $this->shared->id], WarehouseResource::getEloquentQuery()->pluck('id')->all());
+        $this->assertSame([$this->farm->id], FarmResource::getEloquentQuery()->pluck('id')->all());
+        $this->assertSame(2, InventoryBalanceResource::getEloquentQuery()->count());
+        $this->assertSame(2, StockMovementResource::getEloquentQuery()->count());
+        $this->assertArrayNotHasKey($hidden->id, InventorySchema::warehouses());
+
+        $open($this->owner);
+        $this->assertSame(3, WarehouseResource::getEloquentQuery()->count());
+        $this->assertSame(2, FarmResource::getEloquentQuery()->count());
+        $this->assertSame(3, StockMovementResource::getEloquentQuery()->count());
     }
 }

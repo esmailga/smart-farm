@@ -121,6 +121,15 @@ class Invoice extends Model
         return $this->status === InvoiceStatus::Unpaid;
     }
 
+    /** What is left to pay after the payments still waiting for the platform's check. */
+    public function missing(): string
+    {
+        $waiting = (string) $this->payments()->where('status', PaymentStatus::Pending->value)->sum('amount');
+        $missing = BigDecimal::of($this->balance())->minus($waiting ?: '0')->toScale(2);
+
+        return (string) ($missing->isNegative() ? BigDecimal::zero()->toScale(2) : $missing);
+    }
+
     public function hasPendingPayment(): bool
     {
         return $this->payments()->where('status', PaymentStatus::Pending->value)->exists();

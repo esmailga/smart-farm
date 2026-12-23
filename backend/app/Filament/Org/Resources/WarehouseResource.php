@@ -6,6 +6,7 @@ use App\Domains\Inventory\Models\Warehouse;
 use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\WarehouseResource\Pages;
+use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -36,6 +37,11 @@ class WarehouseResource extends Resource
 
     protected static ?int $navigationSort = 5;
 
+    public static function getEloquentQuery(): Builder
+    {
+        return PanelFarms::limit(parent::getEloquentQuery(), 'warehouses.farm_id');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
@@ -43,7 +49,7 @@ class WarehouseResource extends Resource
             TextInput::make('code')->label(__('fields.code'))->maxLength(32)
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->where('organization_id', tenant()?->getTenantKey())->whereNull('deleted_at')),
             Select::make('farm_id')->label(__('fields.farm'))
-                ->relationship('farm', 'name')
+                ->relationship('farm', 'name', fn (Builder $query) => PanelFarms::limit($query, 'farms.id'))
                 ->placeholder(__('fields.whole_organization'))
                 ->helperText(__('fields.warehouse_farm_help')),
             Toggle::make('is_active')->label(__('fields.is_active'))->default(true),
@@ -64,7 +70,7 @@ class WarehouseResource extends Resource
                 TextColumn::make('stock_value')->label(__('fields.stock_value'))->formatStateUsing(fn ($state) => InventorySchema::money($state)),
                 IconColumn::make('is_active')->label(__('fields.is_active'))->boolean(),
             ])
-            ->filters([SelectFilter::make('farm_id')->label(__('fields.farm'))->relationship('farm', 'name')])
+            ->filters([SelectFilter::make('farm_id')->label(__('fields.farm'))->relationship('farm', 'name', fn (Builder $query) => PanelFarms::limit($query, 'farms.id'))])
             ->recordActions([EditAction::make()])
             ->defaultSort('name');
     }

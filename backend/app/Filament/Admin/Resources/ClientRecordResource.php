@@ -108,7 +108,7 @@ class ClientRecordResource extends Resource
                 TextEntry::make('changed_at')->label(__('fields.updated_at'))->dateTime(),
             ]),
             Section::make(__('sections.blueprint_comparison'))->schema([
-                RepeatableEntry::make('comparison')->hiddenLabel()->state(fn (ClientRecord $record) => app(ClientRecords::class)->compare($record))
+                RepeatableEntry::make('comparison')->label(__('sections.blueprint_comparison'))->hiddenLabel()->state(fn (ClientRecord $record) => app(ClientRecords::class)->compare($record))
                     ->table([
                         TableColumn::make(__('fields.plan_line')),
                         TableColumn::make(__('fields.blueprint_version')),
@@ -126,7 +126,7 @@ class ClientRecordResource extends Resource
                     ]),
             ]),
             Section::make(__('sections.blueprint_history'))->schema([
-                RepeatableEntry::make('history')->hiddenLabel()->placeholder(__('blueprints.no_history'))
+                RepeatableEntry::make('history')->label(__('sections.blueprint_history'))->hiddenLabel()->placeholder(__('blueprints.no_history'))
                     ->state(fn (ClientRecord $record) => app(ClientRecords::class)->history($record)->map(fn (Activity $activity) => [
                         'at' => $activity->created_at, 'user' => $activity->causer?->getAttribute('name'), 'event' => $activity->event,
                         'part' => $activity->subject_id === $record->id ? 'record' : 'line',

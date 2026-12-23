@@ -19,11 +19,12 @@ interface Props {
 }
 
 function Photos({ photos, onZoom }: { photos: CasePhoto[]; onZoom: (url: string) => void }) {
+    const { t } = useTranslation();
     if (photos.length === 0) return null;
     return (
         <div className="mt-2 flex flex-wrap gap-2">
-            {photos.map((p) => (
-                <button key={p.id} type="button" onClick={() => onZoom(p.url)} className="overflow-hidden rounded-md border border-stone-200">
+            {photos.map((p, i) => (
+                <button key={p.id} type="button" aria-label={`${t('history.open_photo')} ${i + 1}`} onClick={() => onZoom(p.url)} className="overflow-hidden rounded-md border border-stone-200">
                     <img src={p.url} alt="" loading="lazy" className="h-20 w-20 object-cover" />
                 </button>
             ))}

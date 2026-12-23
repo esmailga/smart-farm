@@ -141,7 +141,11 @@ function Blocks({ data, links }: { data: Figures; links: FarmPageLink[] }) {
     const kg = (value: number) => t('dashboard.figures.kg', { value: number(value, value < 100 ? 1 : 0) });
     const amount = (value: number | null) => (value === null ? t('common.none') : `\u2066${number(value)}\u2069 ${data.currency}`);
     const list = (names: string[]) => names.join(t('analytics.list_separator'));
-    const percent = (part: number, whole: number) => (whole > 0 ? number((part / whole) * 100) : '0');
+    const percent = (part: number, whole: number) => {
+        const share = whole > 0 ? (part / whole) * 100 : 0;
+        // A few sick plants among thousands must not read as "100% healthy".
+        return part < whole && share >= 99.5 ? number(Math.min(share, 99.9), 1) : number(share);
+    };
     const link = (key: FarmPageLink['key']) => links.find((l) => l.key === key)?.url ?? null;
     const note = (block: Counted, text?: string, join = ' ') => [text, block.partial ? t('dashboard.figures.only_farms', { farms: list(block.farms) }) : null].filter(Boolean).join(join) || undefined;
 

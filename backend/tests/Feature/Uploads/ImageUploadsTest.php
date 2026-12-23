@@ -246,8 +246,8 @@ class ImageUploadsTest extends TestCase
         $payments = app(Payments::class);
 
         [$first, $second] = [$order(), $order()];
-        $this->assertFalse($payments->submit($first, $data, $this->owner, $receipt())->refresh()->receipt_duplicate);
-        $this->assertTrue($payments->submit($first, $data, $this->owner, $receipt())->refresh()->receipt_duplicate, 'one receipt for two payments of one invoice');
+        $this->assertFalse($payments->submit($first, [...$data, 'amount' => 20000], $this->owner, $receipt())->refresh()->receipt_duplicate);
+        $this->assertTrue($payments->submit($first, [...$data, 'amount' => 10000], $this->owner, $receipt())->refresh()->receipt_duplicate, 'one receipt for two payments of one invoice');
         $this->assertTrue($payments->submit($second, $data, $this->owner, $receipt())->refresh()->receipt_duplicate);
 
         // Cancelled in the meantime: nothing is kept.

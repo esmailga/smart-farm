@@ -5,6 +5,7 @@ namespace App\Filament\Org\Resources;
 use App\Domains\Farms\Models\Farm;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\FarmResource\Pages;
+use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -21,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rules\Unique;
 
 class FarmResource extends Resource
@@ -36,6 +38,11 @@ class FarmResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
     protected static ?int $navigationSort = 1;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->whereKey(PanelFarms::ids(withTrashed: true));
+    }
 
     public static function form(Schema $schema): Schema
     {

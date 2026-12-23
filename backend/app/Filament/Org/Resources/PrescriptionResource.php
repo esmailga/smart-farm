@@ -158,12 +158,12 @@ class PrescriptionResource extends Resource
                 TextEntry::make('safety_notes')->label(__('fields.safety_notes'))->placeholder('—')->columnSpanFull(),
             ]),
             Section::make(__('sections.applications'))->columnSpan(1)->schema([
-                RepeatableEntry::make('applicationRuns')->hiddenLabel()->contained(false)->placeholder(__('fields.applications_after_signing'))
+                RepeatableEntry::make('applicationRuns')->label(__('sections.applications'))->hiddenLabel()->contained(false)->placeholder(__('fields.applications_after_signing'))
                     ->schema([
-                        TextEntry::make('sequence')->hiddenLabel()->weight('bold')
+                        TextEntry::make('sequence')->label(__('fields.applications'))->hiddenLabel()->weight('bold')
                             ->formatStateUsing(fn (int $state, PrescriptionApplication $record) => __('fields.application_n', ['n' => $state, 'date' => $record->due_on->translatedFormat('j M Y')])),
-                        TextEntry::make('status')->hiddenLabel()->badge(),
-                        TextEntry::make('applied_at')->hiddenLabel()->placeholder(null)
+                        TextEntry::make('status')->label(__('fields.status'))->hiddenLabel()->badge(),
+                        TextEntry::make('applied_at')->label(__('fields.status'))->hiddenLabel()->placeholder(null)
                             ->visible(fn (PrescriptionApplication $record) => $record->applied_at !== null)
                             ->formatStateUsing(fn ($state, PrescriptionApplication $record) => __('fields.applied_by_at', [
                                 'name' => $record->recorder?->name ?? '—', 'time' => $record->applied_at->translatedFormat('j M Y H:i'),
@@ -171,7 +171,7 @@ class PrescriptionResource extends Resource
                     ]),
             ]),
             Section::make(__('fields.prescription_lines'))->columnSpanFull()->schema([
-                RepeatableEntry::make('lines')->hiddenLabel()->columns(5)->schema([
+                RepeatableEntry::make('lines')->label(__('fields.prescription_lines'))->hiddenLabel()->columns(5)->schema([
                     TextEntry::make('name')->label(__('fields.product_or_practice'))->weight('bold')
                         ->belowContent(fn (PrescriptionLine $record) => $record->active_ingredient),
                     TextEntry::make('dose')->label(__('fields.dose'))->placeholder('—')

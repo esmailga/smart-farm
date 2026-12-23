@@ -29,6 +29,7 @@ use App\Domains\Irrigation\Models\IrrigationAsset;
 use App\Domains\Irrigation\Models\IrrigationPlanLine;
 use App\Domains\Irrigation\Models\Watering;
 use App\Domains\Irrigation\Services\IrrigationSchedule;
+use App\Domains\Reference\Models\Unit;
 use App\Domains\Tasks\Models\Task;
 use App\Support\Localization\Locales;
 use Carbon\CarbonImmutable;
@@ -207,7 +208,7 @@ class FieldHistory
                             ->map(fn (FertilizationPlanLine $line) => implode(' · ', array_filter([
                                 $line->item?->name,
                                 $line->method->getLabel(),
-                                $line->amounts->filter($covers)->map(fn (FertilizationPlanAmount $a) => $this->number((float) $a->quantity).' '.$a->unit)->implode(' + '),
+                                $line->amounts->filter($covers)->map(fn (FertilizationPlanAmount $a) => $this->number((float) $a->quantity).' '.Unit::symbolOf((string) $a->unit))->implode(' + '),
                                 $line->schedule(),
                             ])))->values()->all(),
                     ],
@@ -235,7 +236,7 @@ class FieldHistory
                 'title' => $a->application->item?->name ?? $a->application->plan?->name ?? '—',
                 'details' => array_values(array_filter([
                     $a->application->method->getLabel(),
-                    (float) $a->quantity > 0 ? $this->number((float) $a->quantity).' '.$a->unit : null,
+                    (float) $a->quantity > 0 ? $this->number((float) $a->quantity).' '.Unit::symbolOf((string) $a->unit) : null,
                     $a->application->plan ? __('history.plan', ['name' => $a->application->plan->name]) : null,
                 ])),
                 'area' => $a->land_unit_id ? ($s['names'][$a->land_unit_id] ?? null) : __('history.whole_farm'),

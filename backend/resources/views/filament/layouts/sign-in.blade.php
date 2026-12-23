@@ -26,7 +26,7 @@
                 @endforeach
             </nav>
             <main class="sf-sign-in-card">{{ $slot }}</main>
-            <p class="sf-sign-in-foot">{{ __('web.auth.forgot') }}</p>
+            <p class="sf-sign-in-foot"><a href="{{ route('password.request') }}" style="text-decoration: underline">{{ __('web.auth.forgot') }}</a></p>
         </div>
         {{ FilamentView::renderHook(PanelsRenderHook::SIMPLE_LAYOUT_END, scopes: $scopes) }}
     </div>

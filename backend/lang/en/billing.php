@@ -27,6 +27,7 @@ return [
     'invoice_cancelled' => 'The invoice was cancelled.',
     'download_pdf' => 'Download PDF',
     'record_payment' => 'Record payment',
+    'record_missing_help' => 'A payment for this invoice is waiting to be checked. Here you can only record the amount still missing.',
     'record_payment_help' => 'Record a payment you made by bank transfer, exchange office or cash. The platform team checks it and activates the farm.',
     'reference_help' => 'The transfer or receipt number.',
     'receipt_help' => 'A photo of the receipt. Not needed for cash.',
@@ -73,6 +74,8 @@ return [
         'expired' => 'This farm is read-only because its subscription has ended. You can still view everything and export reports.',
         'pending' => 'The plan for this farm starts when its invoice is paid.',
         'renew' => 'Go to billing',
+        'view_only' => 'This farm can only be viewed for now. Ask the farm\'s owner about it.',
+        'several' => 'Farms that need attention in billing: :count',
     ],
     'notify' => [
         'payment_submitted' => ':organization recorded a payment for invoice :number',

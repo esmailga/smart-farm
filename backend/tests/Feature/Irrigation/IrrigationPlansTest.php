@@ -19,6 +19,7 @@ use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\IrrigationPlanResource\Pages\CreateIrrigationPlan;
 use App\Filament\Org\Resources\IrrigationPlanResource\Pages\ListIrrigationPlans;
+use App\Http\Controllers\Farms\WateringController;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
@@ -270,5 +271,22 @@ class IrrigationPlansTest extends TestCase
         $this->assertCount(3, $waterings, 'block B\'s watering is not this tree\'s');
         $this->assertSame([true, false, false], $waterings->pluck('warning')->all(), 'the 10-day gap is flagged');
         $this->assertNull($irrigation->firstWhere('kind', 'equipment'), 'the well is linked to no area');
+    }
+
+    #[Test]
+    public function a_plan_without_an_area_suggests_the_area_that_holds_its_crop(): void
+    {
+        $this->plan('Mango');
+        $area = fn () => WateringController::options($this->farm)['plans'][0]['area_id'];
+
+        $this->assertNull($area(), 'nothing planted yet');
+        $this->plant($this->blockA);
+        $this->assertSame($this->blockA->id, $area());
+        $this->plant($this->blockB, 44.21);
+        $this->assertSame($this->field->id, $area(), 'both blocks are in the field');
+        tenancy()->initialize($this->organization);
+        LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'field', 'name' => 'Field 2', 'crop_id' => $this->mango()]);
+        tenancy()->end();
+        $this->assertNull($area(), 'the crop grows in separate fields, so the person chooses');
     }
 }

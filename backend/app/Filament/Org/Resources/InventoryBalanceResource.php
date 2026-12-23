@@ -39,10 +39,7 @@ class InventoryBalanceResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
-
-        return PanelFarms::requiredFeature() === null ? $query
-            : $query->whereHas('warehouse', fn (Builder $q) => PanelFarms::limit($q));
+        return parent::getEloquentQuery()->whereHas('warehouse', fn (Builder $q) => PanelFarms::limit($q));
     }
 
     public static function canCreate(): bool

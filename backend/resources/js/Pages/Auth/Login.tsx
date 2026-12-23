@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import PasskeyButton from '../../Components/PasskeyButton';
 import SignInLayout from '../../Components/SignInLayout';
@@ -18,7 +18,7 @@ function Icon({ path }: { path: string }) {
     );
 }
 
-export default function Login() {
+export default function Login({ password_changed }: { password_changed: boolean }) {
     const { t } = useTranslation();
     const [revealed, setRevealed] = useState(false);
     const form = useForm({ email: '', password: '', remember: false });
@@ -29,9 +29,14 @@ export default function Login() {
     };
 
     return (
-        <SignInLayout title={t('auth.title')} footer={t('auth.forgot')}>
+        <SignInLayout title={t('auth.title')}>
             <h1 className="text-2xl font-extrabold">{t('auth.title')}</h1>
             <p className="mt-1.5 text-stone-600">{t('auth.hint')}</p>
+            {password_changed && (
+                <p role="status" className="mt-3 rounded-lg border border-green-200 bg-green-50 p-3 text-green-900">
+                    {t('auth.password_changed')}
+                </p>
+            )}
 
             <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
                 <div>
@@ -83,10 +88,15 @@ export default function Login() {
                         </p>
                     )}
                 </div>
-                <label className="flex min-h-11 w-fit items-center gap-2.5">
-                    <input type="checkbox" className="h-5 w-5 accent-green-700" checked={form.data.remember} onChange={(e) => form.setData('remember', e.target.checked)} />
-                    {t('auth.remember')}
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-x-4">
+                    <label className="flex min-h-11 w-fit items-center gap-2.5">
+                        <input type="checkbox" className="h-5 w-5 accent-green-700" checked={form.data.remember} onChange={(e) => form.setData('remember', e.target.checked)} />
+                        {t('auth.remember')}
+                    </label>
+                    <Link href="/forgot-password" className="inline-flex min-h-11 items-center font-medium text-green-800 underline">
+                        {t('auth.forgot')}
+                    </Link>
+                </div>
                 <button type="submit" disabled={form.processing} className="min-h-13 w-full rounded-xl bg-green-700 px-4 font-bold text-white transition hover:bg-green-800 disabled:opacity-50">
                     {t('auth.submit')}
                 </button>
