@@ -18,6 +18,7 @@ use App\Domains\Billing\Enums\FeatureType;
 use App\Domains\Billing\Services\BillingSettings;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Billing\Services\FarmBillingStatus;
+use App\Domains\Billing\Services\PlatformAnalytics;
 use App\Domains\Billing\Support\ReadOnlyFarms;
 use App\Domains\Blueprints\Enums\BlueprintKind;
 use App\Domains\Blueprints\Models\BlueprintLink;
@@ -140,6 +141,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CropCatalogue::class);
         $this->app->scoped(KnowledgeBase::class);
         $this->app->scoped(SeasonFacts::class);
+        $this->app->scoped(PlatformAnalytics::class);
         $this->app->singleton(AccessManager::class);
         $this->app->bind(GenerateRegistrationOptions::class, PasskeyRegistrationOptions::class);
         $this->app->bind(StorePasskey::class, StoreNewPasskey::class);

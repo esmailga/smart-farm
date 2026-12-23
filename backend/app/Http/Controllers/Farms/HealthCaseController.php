@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Services\CropCatalogue;
@@ -198,7 +199,7 @@ class HealthCaseController extends Controller
             return HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()], panel: 'engineer');
         }
 
-        return Gate::allows('update', $case) ? HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()]) : null;
+        return Gate::allows('update', $case) && app(AccessManager::class)->opensPanel($user, tenant()) ? HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()]) : null;
     }
 
     /** @return array<string, string> */

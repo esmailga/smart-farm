@@ -31,10 +31,14 @@ export interface FarmPageLink {
 export interface FarmNav {
     name: string;
     links: FarmPageLink[];
-    /** Workers have the row of pages across the top on computers too, instead of the side panel. */
-    always_row: boolean;
     active: FarmPageLink['key'] | null;
     area: string | null;
+}
+
+/** All the person's farms and their organizations' panels, on pages that belong to no farm. */
+export interface HomeNav {
+    farms: { id: string; name: string; links: FarmPageLink[] }[];
+    organizations: { id: string; name: string; url: string }[];
 }
 
 export type TranslationTree = { [key: string]: string | TranslationTree };
@@ -49,5 +53,6 @@ export interface SharedProps {
     /** One colour per area of the farm's work, shared with the panels. */
     areaColors: Record<string, string>;
     farmNav?: FarmNav | null;
+    homeNav?: HomeNav | null;
     [key: string]: unknown;
 }

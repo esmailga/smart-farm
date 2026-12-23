@@ -345,7 +345,8 @@ export interface TestReading {
     /** Leaves: the crop they were taken from. */
     crop: string | null;
     date: string;
-    url: string;
+    /** The test in the organization panel, for those who may open it. */
+    url: string | null;
 }
 
 export interface TestLayerMeasurement {

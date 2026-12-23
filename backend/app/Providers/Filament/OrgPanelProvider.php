@@ -8,6 +8,7 @@ use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Auth\SignIn;
 use App\Filament\Org\Pages\OrgDashboard;
 use App\Http\Middleware\InitializeTenancyFromFilament;
+use App\Http\Middleware\RequireOrganizationPanel;
 use App\Http\Middleware\SetLocale;
 use App\Support\Filament\LanguageSwitcher;
 use App\Support\Filament\PanelAppearance;
@@ -72,6 +73,7 @@ class OrgPanelProvider extends PanelProvider
             ->tenant(Organization::class, slugAttribute: 'slug')
             ->tenantMiddleware([
                 InitializeTenancyFromFilament::class,
+                RequireOrganizationPanel::class,
             ], isPersistent: true)
             ->discoverResources(in: app_path('Filament/Org/Resources'), for: 'App\Filament\Org\Resources')
             ->discoverPages(in: app_path('Filament/Org/Pages'), for: 'App\Filament\Org\Pages')

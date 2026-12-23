@@ -55,6 +55,9 @@ class SeasonFacts
     /** @var array<string, SeasonFact> */
     private array $rows = [];
 
+    /** @var array<string, array<string, float>> farm => period => costs of places where nothing grows or was picked */
+    private array $unplaced = [];
+
     public function __construct(
         private readonly CropCycles $cycles,
         private readonly CropCatalogue $catalogue,
@@ -89,7 +92,15 @@ class SeasonFacts
 
     public function flush(): void
     {
-        $this->facts = [];
+        $this->facts = $this->unplaced = [];
+    }
+
+    /** Costs of a season that belong to no crop, so they are in none of its rows. */
+    public function unplacedCost(Farm $farm, string $periodId): float
+    {
+        $this->for($farm);
+
+        return $this->unplaced[$farm->id][$periodId] ?? 0.0;
     }
 
     /**
@@ -451,10 +462,15 @@ class SeasonFacts
 
     private function addCosts(): void
     {
+        $this->unplaced[$this->farm->id] = [];
         foreach ($this->costs->entries($this->farm) as $cost) {
             // A cost that covers a longer time (a year's rent) counts in each season for its days there.
             foreach ($this->periodsBetween($cost['from'], $cost['to']) as [$period, $time]) {
-                foreach ($this->share($cost['land_unit_id'], $period['id'], $cost['crop_id']) as [$plot, $crop, $part]) {
+                $shares = $this->share($cost['land_unit_id'], $period['id'], $cost['crop_id']);
+                if ($shares === []) {
+                    $this->unplaced[$this->farm->id][$period['id']] = ($this->unplaced[$this->farm->id][$period['id']] ?? 0.0) + $cost['amount'] * $time;
+                }
+                foreach ($shares as [$plot, $crop, $part]) {
                     $row = $this->row($period, $plot, $crop);
                     $row->costs[$cost['category']] = ($row->costs[$cost['category']] ?? 0.0) + $cost['amount'] * $time * $part;
                 }

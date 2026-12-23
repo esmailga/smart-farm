@@ -101,7 +101,7 @@ class CostAnalysis
      * @param  Collection<int, SeasonFact>  $facts
      * @return list<array{id: string, name: string, amount: float}>
      */
-    private static function categories(Collection $facts): array
+    public static function categories(Collection $facts): array
     {
         $sums = [];
         foreach ($facts as $f) {

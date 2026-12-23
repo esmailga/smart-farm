@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import FarmFigures, { type Chosen, type Figures, type Scope } from '../Components/dashboard/FarmFigures';
 import FarmLinks from '../Components/FarmLinks';
 import TaskCard, { canFinishHere, taskPageLabel } from '../Components/TaskCard';
 import { Alert, Button, buttonClass } from '../Components/ui';
@@ -17,14 +18,19 @@ interface DashboardTask extends MapTask {
 }
 
 interface Props {
+    /** Organizations the person runs as an owner or manager; the figures are shown to them only. */
+    scopes: Scope[];
+    chosen: Chosen | null;
+    analytics?: Figures | null;
     tasks: DashboardTask[];
     more_tasks: number;
     farms: { id: string; name: string; links: FarmPageLink[] }[];
+    in_organization: boolean;
     organizations: { id: string; name: string; url: string }[];
 }
 
-/** The first page after signing in: what to do today, then the farms and the organizations' panels. */
-export default function Dashboard({ tasks, more_tasks, farms, organizations }: Props) {
+/** The first page after signing in: the farms in figures for those who run them, what to do today, then the farms and the organizations' panels. */
+export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks, farms, in_organization, organizations }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const { t, locale } = useTranslation();
     const [busy, setBusy] = useState<string | null>(null);
@@ -35,13 +41,34 @@ export default function Dashboard({ tasks, more_tasks, farms, organizations }: P
         try {
             await http.post(task.complete_url);
             setNotice({ tone: 'success', text: t('dashboard.task_done', { title: task.title }) });
-            router.reload();
+            router.reload({ only: ['tasks', 'more_tasks', 'analytics'] });
         } catch {
             setNotice({ tone: 'error', text: t('dashboard.task_failed') });
         } finally {
             setBusy(null);
         }
     };
+
+    // On computers the side panel lists the farms.
+    const farmList = farms.length > 0 && (
+        <section className="mt-6 md:hidden">
+            <h2 className="text-lg font-medium">{t('dashboard.my_farms')}</h2>
+            <ul className="mt-3 space-y-3">
+                {farms.map((farm) => (
+                    <li key={farm.id}>
+                        <details open={farms.length === 1} className="rounded-lg border border-stone-200 bg-white px-4">
+                            <summary className="cursor-pointer font-medium">
+                                <bdi>{farm.name}</bdi>
+                            </summary>
+                            <div className="pb-4 pt-1">
+                                <FarmLinks links={farm.links} />
+                            </div>
+                        </details>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
 
     return (
         <AppLayout title={t('dashboard.title')}>
@@ -53,8 +80,11 @@ export default function Dashboard({ tasks, more_tasks, farms, organizations }: P
                 </div>
             )}
 
+            {chosen && farmList}
+            {chosen && <FarmFigures scopes={scopes} chosen={chosen} data={analytics ?? null} links={farms.find((f) => f.id === chosen.farm)?.links ?? []} />}
+
             {farms.length > 0 && (
-                <section className="mt-6">
+                <section className="mt-8">
                     <h2 className="text-lg font-medium">{t('dashboard.my_tasks')}</h2>
                     {tasks.length === 0 ? (
                         <p className="mt-2 rounded-lg border border-dashed border-stone-300 p-5 text-center text-stone-600">{t('dashboard.no_tasks')}</p>
@@ -99,21 +129,7 @@ export default function Dashboard({ tasks, more_tasks, farms, organizations }: P
                 </section>
             )}
 
-            {farms.length > 0 && (
-                <section className="mt-8">
-                    <h2 className="text-lg font-medium">{t('dashboard.my_farms')}</h2>
-                    <ul className="mt-3 grid gap-3 md:grid-cols-2">
-                        {farms.map((farm) => (
-                            <li key={farm.id} className="rounded-lg border border-stone-200 bg-white p-4">
-                                <p className="mb-3 font-medium">
-                                    <bdi>{farm.name}</bdi>
-                                </p>
-                                <FarmLinks links={farm.links} />
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
+            {!chosen && farmList}
 
             {auth.user?.is_platform_admin && (
                 <section className="mt-6">
@@ -135,7 +151,7 @@ export default function Dashboard({ tasks, more_tasks, farms, organizations }: P
             )}
 
             {/* A platform admin works on every organization without belonging to one. */}
-            {(organizations.length > 0 || !auth.user?.is_platform_admin) && (
+            {(organizations.length > 0 || (!in_organization && !auth.user?.is_platform_admin)) && (
                 <section className="mt-8">
                     <h2 className="text-lg font-medium">{t('dashboard.organizations')}</h2>
                     {organizations.length === 0 ? (

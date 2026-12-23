@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Auth\SignIn;
 use App\Filament\Engineer\Pages\EngineerDashboard;
@@ -94,7 +95,8 @@ class EngineerPanelProvider extends PanelProvider
                 'organization' => Action::make('organization')
                     ->label(fn () => __('app.organization_panel'))
                     ->icon(Heroicon::OutlinedBuildingOffice2)
-                    ->url(fn () => filament()->getTenant() ? route('filament.org.tenant', ['tenant' => filament()->getTenant()]) : url('/org')),
+                    ->visible(fn () => ($organization = filament()->getTenant()) instanceof Organization && app(AccessManager::class)->opensPanel(auth()->user(), $organization))
+                    ->url(fn () => route('filament.org.tenant', ['tenant' => filament()->getTenant()])),
             ])
             ->middleware([
                 DisableBladeIconComponents::class,

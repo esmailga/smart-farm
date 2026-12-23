@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Analysis\Enums\AnalysisKind;
 use App\Domains\Analysis\Enums\FieldCheck;
 use App\Domains\Analysis\Models\LabTest;
@@ -23,7 +24,7 @@ use Inertia\Response;
 /** Taking a sample in the field: the steps, the spots on the map, and recording that it was taken. */
 class SampleController extends Controller
 {
-    public function show(Farm $farm, LabTest $test, SampleRequests $requests, MapPresenter $map): Response
+    public function show(Request $request, Farm $farm, LabTest $test, SampleRequests $requests, MapPresenter $map): Response
     {
         abort_unless($test->farm_id === $farm->id, 404);
         Gate::authorize('viewSample', $test);
@@ -63,17 +64,17 @@ class SampleController extends Controller
             'can_record' => Gate::allows('collect', $test),
             'urls' => [
                 'store' => route('farms.samples.store', [$farm, $test->id]),
-                'test' => Gate::allows('view', $test) ? LabTestResource::getUrl('view', ['record' => $test->id, 'tenant' => tenant()], panel: 'org') : null,
+                'test' => Gate::allows('view', $test) && app(AccessManager::class)->opensPanel($request->user(), tenant()) ? LabTestResource::getUrl('view', ['record' => $test->id, 'tenant' => tenant()], panel: 'org') : null,
             ],
         ]);
     }
 
     /** The soil and leaf tests layer of the farm's map. */
-    public function map(Farm $farm, TestMap $layer): JsonResponse
+    public function map(Request $request, Farm $farm, TestMap $layer): JsonResponse
     {
         Gate::authorize('viewFarm', [LabTest::class, $farm]);
 
-        return response()->json($layer->layer($farm));
+        return response()->json($layer->layer($farm, app(AccessManager::class)->opensPanel($request->user(), tenant())));
     }
 
     public function store(Request $request, Farm $farm, LabTest $test, SampleRequests $requests): RedirectResponse

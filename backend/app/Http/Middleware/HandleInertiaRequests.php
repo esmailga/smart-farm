@@ -51,10 +51,12 @@ class HandleInertiaRequests extends Middleware
             'farmBilling' => fn () => $this->farmBilling($request, $user),
             'areaColors' => AreaColors::COLORS,
             'farmNav' => fn () => $this->farmNav($request, $user),
+            // Pages outside a farm have a side panel too, with all of the person's farms.
+            'homeNav' => fn () => $user !== null && $this->farmNav($request, $user) === null ? app(FarmNavigation::class)->home($user) : null,
         ];
     }
 
-    /** @return array{name: string, links: list<array{key: string, area: string, url: string}>, always_row: bool, active: string|null, area: string|null}|null */
+    /** @return array{name: string, links: list<array{key: string, area: string, url: string}>, active: string|null, area: string|null}|null */
     private function farmNav(Request $request, ?User $user): ?array
     {
         $farm = $request->route('farm');
@@ -62,11 +64,11 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
         $navigation = app(FarmNavigation::class);
+        $links = $navigation->links($user, $farm);
 
-        return [
+        return $links === [] ? null : [
             'name' => $farm->name,
-            'links' => $navigation->links($user, $farm),
-            'always_row' => $navigation->rowOnEveryScreen($user, $farm),
+            'links' => $links,
             ...$navigation->current($request),
         ];
     }
