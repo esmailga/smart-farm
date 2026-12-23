@@ -104,6 +104,8 @@ jobs:
       - name: Build development image
         run: docker build -f backend/docker/Dockerfile backend
       - name: Build imagery worker image
-        run: docker build imagery-worker
+        run: docker build -t imagery-worker imagery-worker
+      - name: Imagery worker starts from its image
+        run: docker run --rm imagery-worker python -c "import worker.app"
       - name: Validate docker-compose file
         run: docker compose config -q
