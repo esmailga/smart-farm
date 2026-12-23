@@ -1,6 +1,6 @@
-import { usePage } from '@inertiajs/react';
 import { useCallback, useEffect } from 'react';
-import type { SharedProps, TranslationTree } from '../types';
+import type { TranslationTree } from '../types';
+import { useShared } from './shared';
 
 /**
  * Looks up a dotted key ("auth.title") in the shared `web` translations and
@@ -25,7 +25,7 @@ export function translate(tree: TranslationTree, key: string, replacements: Reco
 }
 
 export function useTranslation() {
-    const { translations, locale, dir } = usePage<SharedProps>().props;
+    const { translations, locale, dir } = useShared();
 
     // Keep <html lang/dir> in sync after client-side language changes.
     useEffect(() => {

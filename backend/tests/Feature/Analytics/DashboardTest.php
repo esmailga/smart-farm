@@ -27,11 +27,15 @@ use App\Domains\Inventory\Services\InventoryLedger;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Tenancy\Services\Members;
+use App\Filament\Org\Widgets\FarmFigures;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /** The figures on the first page of owners and managers, each worked out by hand from the test's records. */
@@ -399,5 +403,53 @@ class DashboardTest extends TestCase
 
         $worker = $this->memberOf($this->organization, Role::Worker, ['locale' => $locale]);
         $this->actingAs($worker)->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page->where('chosen', null)->where('analytics', null)->has('scopes', 0));
+    }
+
+    #[Test]
+    #[DataProvider('locales')]
+    public function the_organization_panel_shows_the_same_figures(string $locale): void
+    {
+        $this->harvest($this->field, '2026-06-15', 100);
+        $this->harvest($this->yard, '2026-06-15', 30);
+        $foreign = $this->farmFor(Organization::factory()->create());
+        app()->setLocale($locale);
+        $expected = [null => $this->figures(), $this->north->id => $this->figures(only: $this->north), $this->south->id => $this->figures(only: $this->south)];
+
+        $this->onPanel($this->owner);
+        $widget = Livewire::test(FarmFigures::class)->assertOk()->assertSee('Al Shamal')->assertSee('Janub');
+        foreach ($expected as $farm => $figures) {
+            $answer = $widget->call('figures', $farm ?: null)->effects['returns'][0];
+            $this->assertEquals(json_decode(json_encode($figures), true), json_decode(json_encode($answer['data']), true));
+            $this->assertSame($farm ?: null, $answer['chosen']['farm']);
+            $this->assertSame($farm !== '', $answer['links'] !== []);
+        }
+        // Farms with different add-ons: a block adds up only those that have its add-on, and names them.
+        $this->assertSame([['Al Shamal'], true], [$expected['']['blocks']['money']['farms'], $expected['']['blocks']['money']['partial']]);
+        $this->assertSame([['Al Shamal', 'Janub'], false], [$expected['']['blocks']['harvest']['farms'], $expected['']['blocks']['harvest']['partial']]);
+        // Another organization's farm is not opened.
+        $widget->call('figures', $foreign->id)->assertNotFound();
+    }
+
+    #[Test]
+    public function only_owners_and_managers_see_the_figures_in_the_panel(): void
+    {
+        foreach (Role::cases() as $role) {
+            $user = $this->memberOf($this->organization, $role);
+            $this->north->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
+            $this->onPanel($user);
+            $sees = in_array($role, [Role::OrgOwner, Role::FarmManager], true);
+            $this->assertSame($sees, FarmFigures::canView(), $role->value);
+            $page = $this->get("/org/{$this->organization->slug}")->assertOk();
+            $sees ? $page->assertSee('data-farm-figures', false) : $page->assertDontSee('data-farm-figures', false);
+        }
+    }
+
+    private function onPanel(User $user): void
+    {
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('org'));
+        Filament::setTenant($this->organization);
+        tenancy()->initialize($this->organization);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
     }
 }
