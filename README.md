@@ -35,7 +35,9 @@ Open:
 | http://localhost:8000/engineer | Engineer panel |
 | http://localhost:8025 | Mailpit (outgoing emails) |
 
-Demo accounts (local only, created by `DemoSeeder`): `admin@example.test` / `password` (platform admin), `owner@example.test` / `password` (owner of the demo organization), `doctor@example.test` / `password` (agricultural doctor) and `engineer@example.test` / `password` (agricultural engineer).
+Demo accounts (local only, created by `DemoSeeder`): `admin@example.test` / `password` (platform admin), `owner@example.test` / `password` (owner of the demo organization), `doctor@example.test` / `password` (agricultural doctor) and `engineer@example.test` / `password` (agricultural engineer). The platform provides the doctor and the engineer to the demo organization, so the doctor and engineer panels open for them.
+
+To fill every module with sample data, run `docker compose exec app php artisan db:seed --class=SampleDataSeeder`.
 
 Switch language with the link in the page, or add `?lang=en` / `?lang=ar` to any URL. Arabic is the default.
 

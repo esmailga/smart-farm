@@ -70,7 +70,7 @@ class AnalyticsController extends Controller
             'data' => $data,
             'urls' => [
                 'export' => $included && $this->access->can($user, $farm, Permission::ReportsExport) ? route('farms.analytics.export', [$farm, $tab]) : null,
-                'upgrade' => $organization instanceof Organization && $this->access->can($user, $farm, Permission::BillingManage) ? url("/org/{$organization->slug}/billing") : null,
+                'upgrade' => $organization instanceof Organization && $this->access->can($user, $farm, Permission::BillingManage) && $user->canAccessTenant($organization) ? url("/org/{$organization->slug}/billing") : null,
                 'costs' => $organization instanceof Organization && $this->access->can($user, $farm, Permission::CostsManage) && app(AccessManager::class)->opensPanel($user, $organization) ? url("/org/{$organization->slug}/farm-costs") : null,
             ],
         ]);

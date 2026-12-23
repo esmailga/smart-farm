@@ -604,6 +604,25 @@ class AnalyticsTest extends TestCase
         $this->assertStringNotContainsString('web.analytics', json_encode($sheet));
     }
 
+    /** A new trial farm: advanced analytics, but nothing drawn or recorded yet. */
+    #[Test]
+    #[DataProvider('locales')]
+    public function every_page_opens_for_a_farm_with_nothing_in_it(string $locale): void
+    {
+        $this->farm = $this->farmFor($this->organization);
+        $this->addon('advanced_analytics');
+        foreach (['fertilizer', 'costs', 'yield', 'conditions', 'soil', 'disease', 'compare', 'reports'] as $tab) {
+            $this->visit($this->owner, $tab, $locale)->assertOk()->assertInertia(fn ($page) => $page->where('included', true));
+        }
+    }
+
+    #[Test]
+    public function a_platform_admin_outside_the_organization_gets_no_link_to_its_billing(): void
+    {
+        $this->assertNotNull($this->visit($this->owner, 'yield')->inertiaProps('urls.upgrade'));
+        $this->assertNull($this->visit(User::factory()->platformAdmin()->create(), 'yield')->inertiaProps('urls.upgrade'));
+    }
+
     #[Test]
     public function names_never_become_formulas_in_excel(): void
     {

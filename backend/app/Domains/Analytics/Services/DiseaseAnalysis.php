@@ -107,13 +107,14 @@ class DiseaseAnalysis
             SQL, ['{'.implode(',', $open->modelKeys()).'}', $distance, $farm->id]));
 
         $units = LandUnit::query()->where('farm_id', $farm->id)->get()->keyBy('id');
-        $shapes = $units->map(fn (LandUnit $u) => ['name' => $u->name, 'geometry' => $this->presenter->geometry($u->geometry)])
+        // A plain collection: with no areas, map() would keep it a model collection, whose only() expects ids.
+        $shapes = $units->toBase()->map(fn (LandUnit $u) => ['name' => $u->name, 'geometry' => $this->presenter->geometry($u->geometry)])
             ->filter(fn (array $s) => in_array($s['geometry']['type'] ?? null, ['Polygon', 'MultiPolygon'], true));
         // Only the areas involved, unless a case is for an area without marked trees.
         $involved = $sick->pluck('land_unit_id')->concat($risk->pluck('land_unit_id'))->concat($cases->pluck('land_unit_id'))->filter()->unique();
 
         return [
-            'shapes' => $shapes->only($involved)->values()->all(),
+            'shapes' => $shapes->only($involved->all())->values()->all(),
             'sick' => $sick->map(fn (object $p) => [
                 'id' => $p->id, 'tag' => $p->tag_code, 'on' => substr($p->opened_at, 0, 10), 'closed' => $p->closed_at !== null ? substr($p->closed_at, 0, 10) : null,
                 'at' => [(float) $p->lon, (float) $p->lat], 'url' => route('farms.plants.show', [$farm->id, $p->id]),

@@ -14,6 +14,9 @@ use App\Domains\Farms\Models\LandUnit;
 use App\Domains\Farms\Services\GeoJson;
 use App\Domains\Farms\Services\GridGenerator;
 use App\Domains\Farms\Services\PlantPlacement;
+use App\Domains\Professionals\Enums\ProfessionalStatus;
+use App\Domains\Professionals\Enums\ProfessionalType;
+use App\Domains\Professionals\Models\VettedProfessional;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Presenters\MapPresenter;
 use App\Models\User;
@@ -24,8 +27,8 @@ use Illuminate\Support\Str;
  * Local development data only (never runs in production):
  *   admin@example.test / password  -> platform administrator
  *   owner@example.test / password  -> owner of the "demo-farm" organization
- *   doctor@example.test / password -> agricultural doctor of the demo farm
- *   engineer@example.test / password -> agricultural engineer of the demo farm
+ *   doctor@example.test / password -> agricultural doctor the platform provides to the demo farm
+ *   engineer@example.test / password -> agricultural engineer the platform provides to the demo farm
  * plus a demo field with two blocks and an orchard grid on the farm map.
  */
 class DemoSeeder extends Seeder
@@ -59,7 +62,7 @@ class DemoSeeder extends Seeder
         $doctor = User::query()->firstOrCreate(['email' => 'doctor@example.test'], [
             'name' => 'د. الطبيب الزراعي', 'password' => 'password', 'locale' => 'ar',
         ]);
-        $doctor->organizations()->syncWithoutDetaching([$organization->id => ['membership_type' => 'member', 'status' => 'active']]);
+        $this->provide($doctor, ProfessionalType::Doctor, $organization, $admin);
         $doctor->forceFill(['current_organization_id' => $organization->id])->save();
         $access->assignRole($doctor, $organization, Role::AgriDoctor);
         $farm->users()->syncWithoutDetaching([$doctor->id => ['id' => (string) Str::uuid7()]]);
@@ -67,10 +70,22 @@ class DemoSeeder extends Seeder
         $engineer = User::query()->firstOrCreate(['email' => 'engineer@example.test'], [
             'name' => 'م. المهندس الزراعي', 'password' => 'password', 'locale' => 'ar',
         ]);
-        $engineer->organizations()->syncWithoutDetaching([$organization->id => ['membership_type' => 'member', 'status' => 'active']]);
+        $this->provide($engineer, ProfessionalType::Engineer, $organization, $admin);
         $engineer->forceFill(['current_organization_id' => $organization->id])->save();
         $access->assignRole($engineer, $organization, Role::AgriEngineer);
         $farm->users()->syncWithoutDetaching([$engineer->id => ['id' => (string) Str::uuid7()]]);
+    }
+
+    /** The doctor and engineer panels open only for people the platform vetted and provided. */
+    private function provide(User $user, ProfessionalType $type, Organization $organization, User $admin): void
+    {
+        $professional = VettedProfessional::query()->firstOrCreate(['user_id' => $user->id], [
+            'type' => $type, 'status' => ProfessionalStatus::Active, 'permissions' => VettedProfessional::defaultPermissions($type),
+            'vetted_by' => $admin->id, 'vetted_at' => now(),
+        ]);
+        $user->organizations()->syncWithoutDetaching([$organization->id => [
+            'membership_type' => 'consultant', 'status' => 'active', 'vetted_professional_id' => $professional->id,
+        ]]);
     }
 
     /** Basic package with the Agricultural doctor, Agricultural engineer and Fruit tracking add-ons, so every module can be tried. */

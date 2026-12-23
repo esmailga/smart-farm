@@ -32,6 +32,8 @@ return [
     'is_active' => 'Active',
     'is_base' => 'Base unit',
     'is_platform_admin' => 'Platform administrator',
+    'user_is_active_help' => 'Turn off to block this person. They are signed out and can\'t sign in again.',
+    'own_account_help' => 'You can\'t block your own account or remove your own admin access.',
     'is_platform_admin_help' => 'Full access to the administration panel and all organizations.',
     'language' => 'Language',
     'last_login_at' => 'Last sign-in',
