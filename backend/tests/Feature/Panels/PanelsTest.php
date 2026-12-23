@@ -170,6 +170,7 @@ class PanelsTest extends TestCase
             "{$base}/stock-movements", "{$base}/stock-movements/create",
             "{$base}/inventory-balances",
             "{$base}/harvest-grades", "{$base}/harvest-grades/create",
+            "{$base}/farm-costs", "{$base}/farm-costs/create",
             "{$base}/equipment", "{$base}/equipment/create",
             "{$base}/equipment/{$equipment->id}", "{$base}/equipment/{$equipment->id}/edit",
             "{$base}/equipment-types", "{$base}/equipment-types/create",

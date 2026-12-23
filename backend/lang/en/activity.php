@@ -34,6 +34,7 @@ return [
     ],
     // By model name.
     'subjects' => [
+        'AnalyticsReport' => 'Analytics report',
         'Addon' => 'Add-on',
         'AddonFeature' => 'Add-on feature',
         'Crop' => 'Crop',
@@ -46,6 +47,7 @@ return [
         'EquipmentHourReading' => 'Hour reading',
         'EquipmentType' => 'Equipment type',
         'Farm' => 'Farm',
+        'FarmCost' => 'Cost',
         'FarmWeatherSetting' => 'Weather settings',
         'Feature' => 'Feature',
         'FertilizationPlan' => 'Fertilization plan',

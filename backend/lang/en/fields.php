@@ -522,4 +522,10 @@ return [
     'months_unit' => 'months',
     'overdue_request' => 'Requested, was due on :date',
     'overdue_interval' => 'Last tested on :last, was due again on :date',
+    'cost_category' => 'Type of cost',
+    'cost_area_help' => 'Leave it empty for a cost of the whole farm. It is then divided between the areas by their size.',
+    'spent_on' => 'Date',
+    'covers_until' => 'Covers until (optional)',
+    'covers_until_help' => 'For a cost that covers a longer time, such as a year of rent. It is spread over the days from the date to this day.',
+    'cost_total' => 'Total',
 ];

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Analytics\Services\ScheduledReports;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\BillingLifecycle;
 use App\Domains\Billing\Services\Entitlements;
@@ -91,6 +92,11 @@ Artisan::command('billing:check', function (BillingLifecycle $lifecycle) {
     $this->info(__('messages.billing_checked', $lifecycle->run()));
 })->purpose('Free trials for new farms, reminders before the end date, grace period, then read-only');
 
+Artisan::command('analytics:send-reports', function (ScheduledReports $reports) {
+    $this->info(__('messages.reports_sent', ['count' => $reports->send()]));
+})->purpose('Email the saved analytics reports that are due (weekly on Sundays, monthly on the first)');
+
+Schedule::command('analytics:send-reports')->dailyAt('06:00')->withoutOverlapping();
 Schedule::command('billing:check')->hourlyAt(3)->withoutOverlapping();
 Schedule::command('weather:forecast')->hourlyAt(7)->withoutOverlapping();
 Schedule::command('weather:history')->dailyAt('04:30')->withoutOverlapping();

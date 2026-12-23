@@ -145,6 +145,11 @@
     .sf-chip:hover {
         background: color-mix(in srgb, var(--area) 17%, white);
     }
+    .sf-chip-on,
+    .sf-chip-on:hover {
+        background: var(--area);
+        color: white;
+    }
     /* A text link that stands on its own: easy to press, small enough to sit beside text. */
     .sf-link {
         display: inline-flex;

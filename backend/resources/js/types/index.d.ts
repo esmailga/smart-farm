@@ -22,7 +22,7 @@ export interface FarmBilling {
 }
 
 export interface FarmPageLink {
-    key: 'map' | 'harvests' | 'fruit' | 'cases' | 'weather' | 'imagery';
+    key: 'map' | 'harvests' | 'fruit' | 'cases' | 'weather' | 'imagery' | 'analytics';
     area: string;
     url: string;
 }

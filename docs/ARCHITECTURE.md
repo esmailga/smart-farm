@@ -89,7 +89,7 @@ A modular monolith: one Laravel app split into domain modules (`app/Domains/<Dom
 
 Permissions via `spatie/laravel-permission` with teams = organisation, plus Laravel Policies scoping by farm/section assignment. Custom roles per organisation are allowed on higher packages.
 
-**Per-member permissions.** The owner can add or remove single permissions for one member on top of their role (Organization → Members → Edit, "Permissions"), in every package. Changes are stored per membership (`membership_permissions`), so they never reach the person's other organisations, and a role change clears them. Each module has its own "view" permission (map, tasks, harvests, fruit, fertilization, irrigation, weather, imagery, growth stages, catalogue), and stock transactions are split into purchases, sales, sale prices and adjustments. An added farm permission applies either on the member's assigned farms or on every farm of the organisation (`AccessManager::canOnFarm()`). Manage members and manage billing stay owner-only. The doctor and engineer workspaces offer the same pages, and each page shows only when the person's permissions allow it, so the owner decides how far a doctor's and an engineer's work overlap.
+**Per-member permissions.** The owner can add or remove single permissions for one member on top of their role (Organization → Members → Edit, "Permissions"), in every package. Changes are stored per membership (`membership_permissions`), so they never reach the person's other organisations, and a role change clears them. Each module has its own "view" permission (map, tasks, harvests, fruit, fertilization, irrigation, weather, imagery, growth stages, catalogue), and stock transactions are split into purchases, sales, sale prices and adjustments. An added farm permission applies either on the member's assigned farms or on every farm of the organisation (`AccessManager::canOnFarm()`). Manage members and manage billing stay owner-only. **Costs and profit** have two permissions of their own, see and record (`costs.view`, `costs.manage`), held by the owner and farm managers by default; the other analyses open to everyone who can see reports, and each analysis also follows the module's own view permission (no harvests, no yield figures). The doctor and engineer workspaces offer the same pages, and each page shows only when the person's permissions allow it, so the owner decides how far a doctor's and an engineer's work overlap.
 
 **Doctors and engineers provided by the platform.** Outside doctors and engineers are vetted by the platform admin (Admin → Vetted doctors and engineers), each with a permission limit: the most they may do in any organisation. Owners can't add consultants by email any more. Members with "Request a doctor" or "Request an engineer" (owner and farm managers by default) press the matching button on the farm page or under Organization → Doctor and engineer requests. If no farm has a package or add-on that includes the doctor (or engineer), the owner is sent to the plans on the billing page and anyone else is told the owner was asked. Otherwise the request goes to the admin, who assigns a vetted person of the matching kind; they join the organisation on the requested farms with their vetted role (`organization_user.vetted_professional_id`). For them `AccessManager::can()` applies the platform limit after the owner's changes, so the owner can only narrow it. Only people provided this way open the doctor and engineer workspaces; staff the owner makes doctors or engineers work in the organisation panel. Replacing or releasing someone is asked for by the organisation and done by the admin; withdrawing a vetted person ends their access everywhere (`Professionals` service).
 
@@ -167,7 +167,7 @@ Three levels so it scales (a tree can have thousands of fruits):
 - `equipment`, `maintenance_logs`.
 - **Irrigation assets** (the only asset type beyond equipment; vehicles, buildings and other fixed assets are out of scope): `irrigation_systems` (`farm_id, type (drip | sprinkler | flood | furrow | manual | other), name, water_source_id, installed_on, status, notes`), `irrigation_components` (pumps, tanks, valves, lines, emitters, wells; optional geometry Point/LineString on the farm map), `water_sources` (well, tank, network, rain harvesting; capacity). Components share `maintenance_logs` with equipment. `land_units.irrigation_system_id` links blocks to the system that waters them; `irrigation` plant events can name the system used.
 - `workers` labour/time logs (optional module).
-- `seasons`, `costs` (per land unit, per activity) for cost-per-kg reporting.
+- `seasons`, `farm_costs` for cost per kg: wages, water, diesel, rent and other costs typed in by hand, each with a type, date and amount, for one area or the whole farm, and optionally the last day it covers (a year's rent counts in each season for its days there). Everything else comes from stock, treatment and maintenance records.
 
 ### 6.10 Environment & integrations
 - Weather (built in Phase 5): `weather_locations` (rounded coordinates shared by nearby farms), `weather_hours` (forecast), `weather_days` (measured history and forecast days, with ET0), `farm_weather_settings` (a farm's own alert limits, base temperature and Kc per crop), `weather_alerts` (frost, heat, wind, heavy rain, fungal disease risk), and a `weather` snapshot on fertilizer and treatment records.
@@ -282,46 +282,40 @@ Reports and analytics are a main selling point, so data is captured from day one
 | **Standard reports** | Every base package | **Fertilizer effect on yield (limited, see 12.3)**; **disease spread (limited to 2 diseases)**; plant/land-unit history; tasks done vs planned; fertilizer & pesticide applications (incl. PHI/REI compliance); inventory stock & consumption; health cases by status/condition; harvest by block/variety/season; costs by activity; weather summary; worker activity. Date/farm/section filters, charts, PDF & Excel export, Arabic & English. |
 | **Advanced Analytics add-on** (per farm) | Paid add-on | Everything in standard, with higher limits, plus: full fertilizer **effect analysis** (application → growth, health, fruit count, yield, per plant/row/variety, with control groups); yield per tree and per hectare, variance maps; **cost per kg** and profitability per block/crop; disease spread over time on the map and treatment effectiveness; NDVI vs yield and vs inputs; weather impact (GDD, chill hours, heat/frost) on yield; **yield forecasting**; water use efficiency; cross-farm **benchmarking** within an organisation; custom report builder; scheduled reports by email/WhatsApp-friendly PDF; raw data export / API. |
 
-### 12.2 Architecture
+### 12.2 Architecture (as built in Phase 7)
 
 ```
- OLTP tables (plants, events, applications, harvests, cases, costs, weather, imagery)
-        │  change events (sync_version / model events)
+ Farm records (harvests, sales, fertilizer, waterings, cases, costs, stock, weather, imagery)
         ▼
- Queued ETL jobs (Horizon, incremental)
+ SeasonFacts: one row per season, area and crop, worked out when a page is opened
         ▼
- `analytics` schema in the same PostgreSQL (star schema)
-   facts: fact_applications, fact_measurements, fact_fruit_counts, fact_harvests,
-          fact_costs, fact_health_cases, fact_tasks, fact_weather_daily, fact_imagery_indices
-   dims:  dim_date, dim_season, dim_farm, dim_land_unit, dim_plant, dim_crop_variety,
-          dim_product, dim_condition, dim_user
-   + materialized views / summary tables (daily, per land unit, per season)
+ One service per analysis (fertilizer effect, costs, yield, conditions, disease, farms, reports)
         ▼
- Report engine (Laravel)              Compute worker (Python: pandas, statsmodels, scikit-learn)
-   standard reports, caching,           effect analysis, forecasting, correlations,
-   exports, scheduling                  writes results back to analytics.* tables
-        ▼
- Web app dashboards (React + Apache ECharts, RTL-capable) · Filament widgets · PDF/Excel
+ Web pages with charts · PDF and Excel · scheduled emails
 ```
 
-- **Same database first**: a separate `analytics` schema keeps reports fast and off the operational tables, with no extra infrastructure. Large tables (events, measurements, weather) are partitioned by month. A dedicated analytics store (e.g. TimescaleDB, ClickHouse or DuckDB) is only added if volume demands it; compatibility will be checked then.
-- **Python compute worker**: shares the service with the Sentinel-2 imagery worker (§10). Jobs are queued per farm, results stored and versioned so reports are reproducible.
-- **Report definitions** live in code (`app/Domains/Reports/...`), each with parameters, permissions, required feature flag, and output formats. `report_runs` caches results; heavy reports run in the background and notify when ready.
-- **Exports**: Excel via `openspout`; PDF rendered by headless Chromium (Gotenberg or Browsershot) because it handles Arabic shaping and RTL correctly. Exact packages are version-checked at implementation.
-- **Tenancy**: every fact row carries `organization_id` and `farm_id`; the same scoping and policies apply as in the app.
+- **No separate analytics tables and no Python worker.** The plan had an ETL into a star schema and a Python service. A farm has a few seasons, areas and crops, so the figures are worked out from the farm's own records in SQL and PHP each time. They are never out of date and there is nothing to rebuild or keep running. The empty `analytics` schema stays for a later store if volume asks for it.
+- **Areas**: an analysis compares the areas harvests were recorded for. Harvests of trees go to the area the trees stand in. What was recorded for a larger place (fertilizer for a field, a cost of the whole farm) is divided by size, or by trees when a size is missing.
+- **Fertilizer effect**: areas with the fertilizer against areas without it in the same season, so a good year does not pass for a good fertilizer. Given after the area's previous harvest (at most a year earlier) and up to the season's last. The add-on shows the likely range (95 %) and whether the difference may be chance, warns when two fertilizers always went to the same areas, and looks at whether more of it helped.
+- **Soil and leaf tests**: each harvest is matched with the newest sample of the year before it, from the area itself or the closest place around it. The page compares areas within one season and shows which numbers go with more or less yield, and the yield where a number was low, suitable or high by the platform's ranges. The numbers can also be picked in own reports.
+- **Forecast**: from the latest fruit count and measured fruit weight, else from earlier seasons with the newest counting most. The page says how far the same method was off in past seasons.
+- **What Phase 7 uses from later changes**: per-member permissions, trees' own ages and sections sown with a crop and date of their own, qat cuts, doctors and engineers provided by the platform (they see only what their limit allows).
+- **Exports**: Excel with `openspout`, PDF with mPDF, both in the reader's language.
+- **Scheduled reports**: a saved report is emailed as a PDF on Sundays or on the first of the month. Each person gets it in their own language and with only the figures they may see.
+- **Tenancy**: the same scoping and policies as the rest of the app.
 
 ### 12.3 Gating
 
-- Laravel Pennant features: `reports.standard` (all packages), `analytics.advanced` (add-on), plus limits (history depth, number of scheduled reports, forecast runs per month).
+- Laravel Pennant features: `reports.standard` (all packages), `analytics.advanced` (add-on), plus limits (fertilizers at a time, seasons back, diseases at a time).
 - **Limits are data, not code**: each limit is a row in `package_features` / `addon_features`, so the platform admin can change them per package in the admin panel without a release.
 
 | Feature | Base packages | Advanced Analytics add-on |
 |---|---|---|
-| Fertilizer effect on yield | Proposed: yield only (no growth/health metrics), block level (not per tree/row), current + previous season, up to 3 fertilizer products compared at a time | Yield + growth + health + fruit count, down to single tree/row, full history, unlimited products, control groups, statistical significance |
-| Disease spread | Up to **2 diseases** tracked over time on the map | Unlimited diseases, plus treatment-effectiveness analysis and spread forecasting |
-| Other add-on analyses | Not included (preview only) | All features in 12.1 |
+| Fertilizer effect on yield | Yield only (no growth/health metrics), block level (not per tree/row), current + previous season, up to 3 fertilizer products compared at a time | Yield + growth + health + fruit count, down to single tree/row, full history, unlimited products, control groups, statistical significance |
+| Disease spread | Up to **2 diseases** at a time by week, which the farm can switch at any time | Unlimited diseases, the spread on the map week by week, healthy trees close to sick ones, and how cases ended after each treatment |
+| Other add-on analyses | Not included (the page says what it would show) | All features in 12.1, except the public API, which comes with API access |
 
-- Without the add-on, advanced screens show a preview with a call to upgrade, so the add-on sells itself.
+- Without the add-on, advanced pages say what they would show and link to the plans.
 - Data is collected for every farm regardless of package, so a farm that buys the add-on later gets analysis on its full history immediately.
 
 ### 12.4 Data-quality rules that make analytics possible (enforced from Phase 0)
@@ -360,7 +354,7 @@ Reports and analytics are a main selling point, so data is captured from day one
 | **4. Fruit & harvest** | Fruit counts, sample fruit tracking, full harvest workflow on top of the Phase 2 harvest logging, yield reports. |
 | **5. Weather & imagery** | Weather provider, alerts, GDD/ET0; satellite indices, map overlays, alerts. |
 | **6. Billing & packages** | Packages, feature gating, per-farm subscriptions, invoices, manual payment approval. |
-| **7. Advanced Analytics add-on** | Python compute worker, effect analysis, cost per kg, forecasting, benchmarking, custom report builder, scheduled reports. |
+| **7. Advanced Analytics add-on** | Farm → Analytics: fertilizer effect, costs and profit, yield and forecast, weather and water, soil and leaf tests, disease, farm comparison, own reports with scheduled emails; PDF and Excel; a costs page in the organization panel; costs permissions. Worked out in the app itself, without the planned Python worker (12.2). |
 | **8. Mobile app** | Flutter app: login, offline DB, sync engine, map with offline tiles, tasks, observations with photos, QR scan. |
 
 **Standard reports ship with each phase** (e.g. Phase 2 ships inventory (including harvested-crop stock) and application reports, Phase 3 health reports, Phase 4 harvest reports), not all at the end.
@@ -397,10 +391,9 @@ Reports and analytics are a main selling point, so data is captured from day one
 | Crops at launch | 7 fruits + 5 vegetables + coffee and qat, more by package. |
 | Tenancy | One shared database for all customers. |
 | Repository | `smart-farm`, private, monorepo. |
+| Advanced Analytics | All proposed analyses are in the add-on. Wages, water and diesel are typed in on a costs page; no wage calculation. Costs and profit are seen by the owner and farm managers unless the owner changes it for a member. Base packages: fertilizer effect on yield by area for the current and previous season with 3 fertilizers at a time, and 2 diseases at a time that can be switched at any time. |
 | Market / hosting | Yemen, no data residency requirement. |
 
 ## 17. Open questions
 
-1. Which analyses matter most to you first in the Advanced Analytics add-on (e.g. fertilizer effect, cost per kg, yield forecast)?
-2. Confirm the proposed base limit for fertilizer effect on yield (12.3).
-3. Disease spread in base: 2 diseases at a time (can switch which 2), or 2 diseases fixed per season?
+None at the moment. The questions about Advanced Analytics were answered before Phase 7 (see 16).

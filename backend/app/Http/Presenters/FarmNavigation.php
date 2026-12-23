@@ -26,6 +26,7 @@ final class FarmNavigation
         'cases' => ['health', 'farms.cases.index'],
         'weather' => ['water', 'farms.weather'],
         'imagery' => ['system', 'farms.imagery'],
+        'analytics' => ['analytics', 'farms.analytics'],
     ];
 
     /** Pages opened from another one, by the part of the route name after "farms.": [page, area]. */
@@ -86,6 +87,7 @@ final class FarmNavigation
             'harvests' => Permission::HarvestsView,
             'weather' => Permission::WeatherView,
             'imagery' => Permission::ImageryView,
+            'analytics' => Permission::ReportsView,
         });
     }
 }

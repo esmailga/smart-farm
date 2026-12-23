@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Policies\LabTestPolicy;
+use App\Domains\Analytics\Models\FarmCost;
+use App\Domains\Analytics\Policies\FarmCostPolicy;
+use App\Domains\Analytics\Services\SeasonFacts;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Enums\FeatureType;
 use App\Domains\Billing\Services\BillingSettings;
@@ -120,6 +123,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(UnitConverter::class);
         $this->app->scoped(CropCatalogue::class);
         $this->app->scoped(KnowledgeBase::class);
+        $this->app->scoped(SeasonFacts::class);
         $this->app->singleton(AccessManager::class);
         $this->app->bind(ForecastProvider::class, MetNorwayClient::class);
         $this->app->bind(HistoryProvider::class, NasaPowerClient::class);
@@ -174,6 +178,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(HealthCondition::class, KnowledgeItemPolicy::class);
         Gate::policy(HealthCase::class, HealthCasePolicy::class);
         Gate::policy(LabTest::class, LabTestPolicy::class);
+        Gate::policy(FarmCost::class, FarmCostPolicy::class);
         Gate::policy(BlueprintLink::class, BlueprintLinkPolicy::class);
 
         // UUID route parameters: a malformed id is a 404, not a database error.

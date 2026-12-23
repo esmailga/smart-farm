@@ -46,6 +46,10 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'costs' => [
+            'view' => 'عرض التكاليف وتكلفة الكيلو والربح',
+            'manage' => 'تسجيل التكاليف وتعديلها',
+        ],
         'professionals' => [
             'request_doctor' => 'طلب طبيب من المنصة',
             'request_engineer' => 'طلب مهندس من المنصة',
@@ -594,4 +598,19 @@ return [
         'b_pct' => 'البورون (B)',
     ],
     'suggestion_status' => ['pending' => 'بانتظار القرار', 'accepted' => 'مقبولة', 'left' => 'تُركت كما هي'],
+    'cost_category' => [
+        'labour' => 'العمالة',
+        'water' => 'المياه',
+        'fuel' => 'الديزل والوقود',
+        'electricity' => 'الكهرباء',
+        'rent' => 'الإيجار',
+        'transport' => 'النقل',
+        'machinery' => 'الآلات والإصلاحات',
+        'packing' => 'التعبئة',
+        'seeds' => 'البذور والشتلات',
+        'other' => 'أخرى',
+        'fertilizer' => 'الأسمدة',
+        'treatment' => 'الرش والعلاج',
+        'supplies' => 'مستلزمات أخرى',
+    ],
 ];

@@ -71,6 +71,7 @@ enum Role: string implements HasLabel
                 Permission::IrrigationManage, Permission::IrrigationRecord,
                 Permission::KnowledgeBaseManage, Permission::SymptomCheckerUse,
                 Permission::LabTestsView, Permission::LabTestsCollect, Permission::LabTestsManage,
+                Permission::CostsView, Permission::CostsManage,
             ],
             self::AgriDoctor => [
                 Permission::FarmsView, Permission::ReportsView, Permission::HealthCasesReport, Permission::HealthCasesView,

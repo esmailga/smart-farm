@@ -28,6 +28,7 @@ final class AreaColors
         'stock' => '#6d28d9',
         'equipment' => '#c2410c',
         'money' => '#0f766e',
+        'analytics' => '#1d4ed8',
         'crops' => '#3f6212',
         'people' => '#a21caf',
         'system' => '#475569',
@@ -36,7 +37,7 @@ final class AreaColors
     /** Menu groups, for pages without an entry of their own below. */
     private const GROUPS = [
         'farms' => 'farms', 'operations' => 'tasks', 'health' => 'health', 'inventory' => 'stock',
-        'equipment' => 'equipment', 'billing' => 'money', 'catalogue' => 'crops',
+        'equipment' => 'equipment', 'billing' => 'money', 'money' => 'money', 'catalogue' => 'crops',
         'organization' => 'people', 'customers' => 'people', 'professionals' => 'people', 'system' => 'system',
     ];
 

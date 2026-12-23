@@ -1,9 +1,11 @@
 <?php
 
 use App\Domains\Access\Enums\Permission;
+use App\Domains\Analytics\Services\AnalyticsAccess;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Billing\BillingFileController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Farms\AnalyticsController;
 use App\Http\Controllers\Farms\FarmController;
 use App\Http\Controllers\Farms\FarmMapController;
 use App\Http\Controllers\Farms\FarmOutlineController;
@@ -129,6 +131,12 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/lots/{lot}', [HarvestController::class, 'lot'])->name('lots.show')->middleware(RequireFarmPermission::for(Permission::HarvestsView))->withoutScopedBindings();
             Route::post('/lots/{lot}/out', [HarvestController::class, 'lotOut'])->name('lots.out')->withoutScopedBindings();
             Route::post('/lots/{lot}/correct', [HarvestController::class, 'correctLot'])->name('lots.correct')->withoutScopedBindings();
+
+            Route::post('/analytics/reports', [AnalyticsController::class, 'store'])->name('analytics.reports.store');
+            Route::put('/analytics/reports/{report}', [AnalyticsController::class, 'update'])->name('analytics.reports.update')->whereUuid('report')->withoutScopedBindings();
+            Route::delete('/analytics/reports/{report}', [AnalyticsController::class, 'destroy'])->name('analytics.reports.destroy')->whereUuid('report')->withoutScopedBindings();
+            Route::get('/analytics/{tab}/export', [AnalyticsController::class, 'export'])->name('analytics.export')->whereIn('tab', AnalyticsAccess::TABS_ORDER)->middleware(RequireFarmPermission::for(Permission::ReportsExport));
+            Route::get('/analytics/{tab?}', [AnalyticsController::class, 'show'])->name('analytics')->whereIn('tab', AnalyticsAccess::TABS_ORDER)->middleware(RequireFarmPermission::for(Permission::ReportsView));
 
             Route::post('/harvest-plans', [HarvestPlanController::class, 'store'])->name('harvest-plans.store');
             Route::post('/harvest-plans/{plan}/task', [HarvestPlanController::class, 'task'])->name('harvest-plans.task')->withoutScopedBindings();

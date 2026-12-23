@@ -75,4 +75,9 @@ return [
         'needs_add_on_doctor' => ':member wants to request an agricultural doctor, but no farm has a package or add-on that includes one',
         'needs_add_on_engineer' => ':member wants to request an agricultural engineer, but no farm has a package or add-on that includes one',
     ],
+    'report_ready' => [
+        'title' => 'Report: :report, :farm',
+        'body' => 'Your report ":report" for :farm is attached.',
+        'open' => 'Open the report',
+    ],
 ];

@@ -34,6 +34,7 @@ return [
     ],
     // By model name.
     'subjects' => [
+        'AnalyticsReport' => 'تقرير تحليلات',
         'Addon' => 'إضافة',
         'AddonFeature' => 'ميزة إضافة',
         'Crop' => 'محصول',
@@ -46,6 +47,7 @@ return [
         'EquipmentHourReading' => 'قراءة ساعات',
         'EquipmentType' => 'نوع معدة',
         'Farm' => 'مزرعة',
+        'FarmCost' => 'تكلفة',
         'FarmWeatherSetting' => 'إعدادات الطقس',
         'Feature' => 'ميزة',
         'FertilizationPlan' => 'خطة تسميد',

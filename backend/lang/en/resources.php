@@ -12,6 +12,7 @@ return [
         'catalogue' => 'Catalogue',
         'equipment' => 'Equipment',
         'inventory' => 'Inventory',
+        'money' => 'Money',
         'system' => 'System',
     ],
     'image_upload' => ['singular' => 'Repeated image', 'plural' => 'Repeated images'],
@@ -137,4 +138,8 @@ return [
     'lab_test' => ['singular' => 'Soil, water or leaf test', 'plural' => 'Soil, water and leaf tests'],
     'measurement_range' => ['singular' => 'Test range', 'plural' => 'Low and high ranges for tests'],
     'test_interval' => ['singular' => 'Test repeat time', 'plural' => 'How often to repeat tests'],
+    'farm_cost' => [
+        'singular' => 'Cost',
+        'plural' => 'Costs',
+    ],
 ];
