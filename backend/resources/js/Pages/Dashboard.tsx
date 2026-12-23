@@ -34,6 +34,7 @@ export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks
     const { auth } = usePage<SharedProps>().props;
     const { t, locale } = useTranslation();
     const [busy, setBusy] = useState<string | null>(null);
+    const [choosing, setChoosing] = useState(false);
     const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
     const finish = async (task: DashboardTask) => {
@@ -81,7 +82,22 @@ export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks
             )}
 
             {chosen && farmList}
-            {chosen && <FarmFigures scopes={scopes} chosen={chosen} data={analytics ?? null} links={farms.find((f) => f.id === chosen.farm)?.links ?? []} />}
+            {chosen && (
+                <FarmFigures
+                    scopes={scopes}
+                    chosen={chosen}
+                    data={analytics ?? null}
+                    links={farms.find((f) => f.id === chosen.farm)?.links ?? []}
+                    busy={choosing}
+                    onChoose={(kind, id) =>
+                        router.get(
+                            window.location.pathname,
+                            { [kind]: id },
+                            { only: ['chosen', 'analytics'], preserveScroll: true, preserveState: true, onStart: () => setChoosing(true), onFinish: () => setChoosing(false) },
+                        )
+                    }
+                />
+            )}
 
             {farms.length > 0 && (
                 <section className="mt-8">

@@ -61,19 +61,29 @@ class FarmDashboard
     {
         $scopes = [];
         foreach ($user->usableOrganizations()->orderBy('name')->get() as $organization) {
-            $runs = $this->access->inOrganization($organization, fn () => $user->hasAnyRole([Role::OrgOwner->value, Role::FarmManager->value]), $user);
-            if (! $runs) {
-                continue;
-            }
-            $farms = Farm::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('is_active', true)
-                ->where('organization_id', $organization->id)->orderBy('name')->get()
-                ->filter(fn (Farm $farm) => $this->analytics->can($user, $farm, Permission::ReportsView))->values();
+            $farms = $this->farms($user, $organization);
             if ($farms->isNotEmpty()) {
                 $scopes[] = ['organization' => $organization, 'farms' => $farms];
             }
         }
 
         return $scopes;
+    }
+
+    /**
+     * The organization's farms in use, if this person runs it as an owner or manager; else none.
+     *
+     * @return Collection<int, Farm>
+     */
+    public function farms(User $user, Organization $organization): Collection
+    {
+        if (! $this->access->inOrganization($organization, fn () => $user->hasAnyRole([Role::OrgOwner->value, Role::FarmManager->value]), $user)) {
+            return collect();
+        }
+
+        return Farm::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('is_active', true)
+            ->where('organization_id', $organization->id)->orderBy('name')->get()
+            ->filter(fn (Farm $farm) => $this->analytics->can($user, $farm, Permission::ReportsView))->values();
     }
 
     /**

@@ -1,10 +1,11 @@
-import { Link, router, usePage } from '@inertiajs/react';
-import { useState, type PropsWithChildren, type ReactNode } from 'react';
+import { Link } from '@inertiajs/react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { formatDate, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
-import type { FarmPageLink, SharedProps } from '../../types';
-import { Card, DataTable } from '../analytics/AnalyticsPage';
+import { useOnPanel, useShared } from '../../lib/shared';
+import type { FarmPageLink } from '../../types';
 import { Columns, HBars, INK, PairBars, Spark, SplitBar } from '../analytics/charts';
+import { Card, DataTable } from '../analytics/parts';
 import { SelectField } from '../ui';
 
 export interface Scope {
@@ -87,14 +88,27 @@ export interface Figures {
 }
 
 /** What owners and managers see first: the farms' figures from every package, then those of each add-on they have. */
-export default function FarmFigures({ scopes, chosen, data, links }: { scopes: Scope[]; chosen: Chosen; data: Figures | null; links: FarmPageLink[] }) {
+export default function FarmFigures({
+    scopes,
+    chosen,
+    data,
+    links,
+    busy,
+    onChoose,
+}: {
+    scopes: Scope[];
+    chosen: Chosen;
+    data: Figures | null;
+    links: FarmPageLink[];
+    /** Another choice is being loaded. */
+    busy: boolean;
+    onChoose: (kind: 'organization' | 'farm', id: string) => void;
+}) {
     const { t } = useTranslation();
-    const [busy, setBusy] = useState(false);
     const several = scopes.length > 1 || (scopes[0]?.farms.length ?? 0) > 1;
     const choose = (value: string) => {
         const [kind, id] = value.split(':');
-        if (!kind || !id) return;
-        router.get(window.location.pathname, { [kind]: id }, { only: ['chosen', 'analytics'], preserveScroll: true, preserveState: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
+        if (id && (kind === 'organization' || kind === 'farm')) onChoose(kind, id);
     };
 
     return (
@@ -448,7 +462,7 @@ function Blocks({ data, links }: { data: Figures; links: FarmPageLink[] }) {
 }
 
 function Tile({ area, label, value, note, warn = false }: { area: string; label: string; value: string; note?: string; warn?: boolean }) {
-    const { areaColors } = usePage<SharedProps>().props;
+    const { areaColors } = useShared();
     return (
         <li className="rounded-lg border border-s-4 border-stone-200 bg-white p-3 sm:p-4" style={{ borderInlineStartColor: areaColors[area] }}>
             <p className="text-sm text-stone-600">{label}</p>
@@ -496,11 +510,13 @@ function Use({ limit, used, number }: { limit: number | null; used: number; numb
     return <span className={used >= limit * 0.9 ? 'font-medium text-red-700' : ''}>{t('dashboard.figures.of_limit', { used: number(used), limit: number(limit) })}</span>;
 }
 
+/** `outside`: the page is not one of the web app's own. */
 function Open({ url, outside = false }: { url: string | null; outside?: boolean }) {
     const { t } = useTranslation();
+    const onPanel = useOnPanel();
     if (!url) return null;
     const look = 'text-sm font-medium text-green-800 hover:underline';
-    return outside ? (
+    return outside || onPanel ? (
         <a href={url} className={look}>
             {t('dashboard.figures.open')}
         </a>

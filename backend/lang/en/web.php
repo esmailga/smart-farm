@@ -116,6 +116,7 @@ return [
             'show' => 'Show figures for',
             'all_farms' => 'All farms (:count)',
             'loading' => 'Working out the figures…',
+            'failed' => 'The figures could not be loaded. Check your connection and reload the page.',
             'open' => 'Open',
             'only_farms' => 'Counts only: :farms.',
             'kg' => ':value kg',

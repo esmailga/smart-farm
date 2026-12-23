@@ -1,0 +1,32 @@
+/*
+ * The farms' figures on a Filament panel page (js/panel-figures.tsx): only the classes that
+ * component uses, and none of Tailwind's page-wide rules, which Filament brings itself.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './cards.css';
+
+@source '../js/panel-figures.tsx';
+@source '../js/Components/dashboard/FarmFigures.tsx';
+@source '../js/Components/analytics/charts.tsx';
+@source '../js/Components/analytics/parts.tsx';
+@source '../js/Components/ui.tsx';
+
+/* The component is drawn for a light page; on a dark one its greys change places. */
+.dark .sf-figures {
+    --color-white: #18181b;
+    --color-stone-50: #27272a;
+    --color-stone-100: #27272a;
+    --color-stone-200: #3f3f46;
+    --color-stone-300: #52525b;
+    --color-stone-500: #a1a1aa;
+    --color-stone-600: #a1a1aa;
+    --color-stone-700: #d4d4d8;
+    --color-stone-800: #e4e4e7;
+    --color-stone-900: #f4f4f5;
+    --color-green-800: #4ade80;
+    --color-red-700: #f87171;
+    color: #f4f4f5;
+    color-scheme: dark;
+}

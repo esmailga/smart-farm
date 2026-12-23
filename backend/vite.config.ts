@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/css/fonts.css', 'resources/css/panels.css', 'resources/js/app.tsx', 'resources/js/panel-passkeys.ts'],
+            input: ['resources/css/app.css', 'resources/css/fonts.css', 'resources/css/panels.css', 'resources/js/app.tsx', 'resources/js/panel-passkeys.ts', 'resources/css/panel-figures.css', 'resources/js/panel-figures.tsx'],
             refresh: true,
         }),
         react(),
