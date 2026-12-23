@@ -34,6 +34,17 @@ return [
     'lookback_days' => 10,    // later runs look this far back (scenes can arrive a few days late)
     'scenes_per_call' => 20,
 
+    // Weak spots: patches inside an area that are well below the rest of that area in the same image.
+    'weak_spots' => [
+        // How far below the area's middle value a pixel must be. Patchy areas need more (see imagery-worker/worker/spots.py).
+        'min_difference' => ['ndvi' => 0.10, 'ndre' => 0.05, 'ndwi' => 0.08, 'evi' => 0.08],
+        'min_pixels' => 4,         // 400 m²; anything smaller is too little to trust
+        'min_area_pixels' => 20,   // areas under about 2,000 m² have no reliable "rest of the area"
+        'min_ndvi' => 0.2,         // mostly bare areas are not checked
+        'history_days' => 60,      // earlier images a spot is compared with, and how far back stored images are checked
+        'history_images' => 5,
+    ],
+
     // NDVI drop alert: the newest value against the average of earlier clear scenes.
     'alert' => [
         'index' => 'ndvi',

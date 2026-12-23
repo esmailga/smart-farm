@@ -16,7 +16,7 @@ class FarmImagery
     /**
      * Clear scenes, newest first, with the overlay of each index.
      *
-     * @return list<array{id: string, date: string, platform: string|null, cloud: float|null, overlays: array<string, array{url: string, coordinates: list<array{0: float, 1: float}>}>}>
+     * @return list<array{id: string, date: string, platform: string|null, cloud: float|null, weak_spots_url: string|null, overlays: array<string, array{url: string, coordinates: list<array{0: float, 1: float}>}>}>
      */
     public function scenes(Farm $farm): array
     {
@@ -29,6 +29,8 @@ class FarmImagery
             'date' => $s->acquired_on->toDateString(),
             'platform' => $s->platform,
             'cloud' => $s->scene_cloud_pct,
+            // Null for older images that were not checked for weak spots.
+            'weak_spots_url' => $s->weak_spots_checked ? route('farms.map.imagery.weak-spots', ['farm' => $farm->id, 'scene' => $s->id]) : null,
             'overlays' => $overlays->get($s->id, collect())->mapWithKeys(fn (ImageryOverlay $o) => [$o->index => [
                 'url' => route('farms.imagery.overlay', ['farm' => $farm->id, 'overlay' => $o->id]),
                 'coordinates' => $o->coordinates,

@@ -14,6 +14,7 @@ import DesuckerDialog from '../../Components/plant/DesuckerDialog';
 import TestLayerPanel from '../../Components/map/TestLayerPanel';
 import HealthLayerPanel from '../../Components/map/HealthLayerPanel';
 import ImageryLayerPanel from '../../Components/imagery/ImageryLayerPanel';
+import { useWeakSpots } from '../../Components/imagery/useWeakSpots';
 import type { ImageryLayer, VegetationIndex } from '../../Components/imagery/types';
 import ImportDialog from '../../Components/map/ImportDialog';
 import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
@@ -73,6 +74,9 @@ type Task =
 
 /** Tasks that draw an area, which can be drawn point by point or freehand. */
 const AREA_TASKS: Task['kind'][] = ['draw-unit', 'draw-shape', 'grid-area', 'select', 'draw-outline'];
+
+/** Degrees shown around a weak spot (about 80 m). */
+const SPOT_MARGIN = 0.0007;
 
 function geometryBounds(geometry: Geometry): Bounds {
     const coords: number[][] = [];
@@ -251,12 +255,23 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
             current = false;
         };
     }, [imageryOn, imagery, urls.imagery_layer, t]);
-    const imageryOverlay = useMemo(() => {
+    const imageryScene = useMemo(() => {
         if (!imageryOn || !imagery) return null;
         const withIndex = imagery.scenes.filter((s) => s.overlays[imageryIndex]);
-        const scene = withIndex.find((s) => s.id === imagerySceneId) ?? withIndex[0];
-        return scene?.overlays[imageryIndex] ?? null;
+        return withIndex.find((s) => s.id === imagerySceneId) ?? withIndex[0] ?? null;
     }, [imageryOn, imagery, imageryIndex, imagerySceneId]);
+    const imageryOverlay = imageryScene?.overlays[imageryIndex] ?? null;
+    const [weakSpotsOn, setWeakSpotsOn] = useState(true);
+    const weakSpots = useWeakSpots(weakSpotsOn, imageryScene?.weak_spots_url, imageryIndex);
+    const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
+    const openWeakSpot = (id: string) => {
+        const spot = weakSpots.spots.find((s) => s.id === id);
+        if (!spot) return;
+        setActiveSpotId(id);
+        // With some of the area around it: a spot can be only 20 m wide.
+        const [w, s, e, n] = geometryBounds(spot.geometry);
+        setFocus({ key: Date.now(), bounds: [w - SPOT_MARGIN, s - SPOT_MARGIN, e + SPOT_MARGIN, n + SPOT_MARGIN], besidePanel: true });
+    };
 
     // Soil and leaf tests layer: areas coloured by the latest number of one measurement.
     const [testsOn, setTestsOn] = useState(false);
@@ -1070,6 +1085,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         preview={preview}
                         focus={focus}
                         overlay={imageryOverlay}
+                        weakSpots={weakSpots.spots}
+                        activeSpotId={activeSpotId}
                         dir={dir}
                         expanded={expanded}
                         onToggleExpanded={toggleExpanded}
@@ -1078,6 +1095,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         onPlantClick={openPlant}
                         onUnitClick={selectUnit}
                         onAssetClick={selectAsset}
+                        onSpotClick={setActiveSpotId}
                         describePlant={describePlant}
                         onPlantsMoved={onPlantsMoved}
                     />
@@ -1189,6 +1207,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             index={imageryIndex}
                             sceneId={imagerySceneId}
                             pageUrl={urls.imagery}
+                            weakSpots={weakSpots}
+                            weakSpotsOn={weakSpotsOn}
+                            activeSpotId={activeSpotId}
+                            onWeakSpots={setWeakSpotsOn}
+                            onSpot={openWeakSpot}
                             onIndex={setImageryIndex}
                             onScene={setImagerySceneId}
                             onClose={() => setImageryOn(false)}

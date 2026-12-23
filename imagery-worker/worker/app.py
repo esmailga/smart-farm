@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
@@ -17,6 +17,17 @@ class Area(BaseModel):
     geometry: dict[str, Any]
 
 
+class WeakSpotRules(BaseModel):
+    """How far below the rest of its area a patch must be (see worker/spots.py)."""
+
+    min_difference: dict[Literal["ndvi", "ndre", "ndwi", "evi"], float]
+    min_ndvi: float = 0.2
+    spread: float = 1.5
+    min_pixels: int = Field(default=4, ge=1)
+    min_area_pixels: int = Field(default=20, ge=1)
+    limit: int = Field(default=30, ge=1)
+
+
 class ProcessRequest(BaseModel):
     bbox: list[float] = Field(min_length=4, max_length=4)
     from_: str = Field(alias="from")
@@ -28,6 +39,7 @@ class ProcessRequest(BaseModel):
     max_area_cloud: float = 20
     max_scenes: int = Field(default=20, ge=1, le=100)
     ramps: dict[str, list[list[Any]]] = {}
+    weak_spots: WeakSpotRules | None = None
 
 
 @app.get("/health")
