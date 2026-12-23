@@ -211,6 +211,28 @@ class ImageryTest extends TestCase
     }
 
     #[Test]
+    public function a_long_download_continues_in_further_turns_of_the_job(): void
+    {
+        $this->withImagery();
+        config(['imagery.timeout' => config('imagery.job_seconds')]);   // no time left for a second call
+        Http::fakeSequence('imagery-worker:8001/process')
+            ->push(['scenes' => [self::scene('S2A_1', '2026-09-01T07:40:00Z', [$this->block->id => 0.5])], 'more' => true])
+            ->push(['scenes' => [self::scene('S2A_2', '2026-09-06T07:40:00Z', [$this->block->id => 0.52])], 'more' => false]);
+
+        $first = (new RefreshFarmImagery($this->farm->id))->withFakeQueueInteractions();
+        app()->call([$first, 'handle']);
+        $first->assertReleased();
+        Http::assertSentCount(1);
+        $this->assertNull($this->farm->fresh()->imagery_checked_at);
+
+        $second = (new RefreshFarmImagery($this->farm->id))->withFakeQueueInteractions();
+        app()->call([$second, 'handle']);
+        $second->assertNotReleased();
+        Http::assertSent(fn (Request $request) => $request['skip_scenes'] === ['S2A_1']);
+        $this->assertNotNull($this->farm->fresh()->imagery_checked_at);
+    }
+
+    #[Test]
     public function a_clear_ndvi_drop_raises_one_alert_for_managers_and_doctors(): void
     {
         Notification::fake();
