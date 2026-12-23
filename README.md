@@ -22,7 +22,10 @@ docker compose run --rm app composer install
 docker compose run --rm app php artisan key:generate
 docker compose up -d
 docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan storage:link
 ```
+
+`storage:link` makes the uploaded pictures of crops, symptoms and diseases show in the browser. A live server needs it once too: `php artisan storage:link` in `backend/`.
 
 Open:
 
