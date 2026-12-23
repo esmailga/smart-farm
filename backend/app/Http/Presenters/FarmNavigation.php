@@ -3,12 +3,14 @@
 namespace App\Http\Presenters;
 
 use App\Domains\Access\Enums\Permission;
+use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Harvest\Models\Fruit;
 use App\Domains\Health\Models\HealthCase;
+use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -55,6 +57,15 @@ final class FarmNavigation
         [$page, $area] = self::INNER[$part] ?? [isset(self::PAGES[$part]) ? $part : null, self::PAGES[$part][0] ?? null];
 
         return ['active' => $page, 'area' => $area];
+    }
+
+    /** Workers keep the row of pages across the top on every screen; everyone else has it only on phones. */
+    public function rowOnEveryScreen(User $user, Farm $farm): bool
+    {
+        $organization = Organization::query()->find($farm->organization_id);
+
+        return $organization instanceof Organization
+            && $this->access->inOrganization($organization, fn () => $user->hasRole(Role::Worker->value), $user);
     }
 
     private function allows(User $user, Farm $farm, string $page): bool
