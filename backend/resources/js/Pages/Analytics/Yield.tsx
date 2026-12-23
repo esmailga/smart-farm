@@ -133,7 +133,7 @@ export default function YieldPage(props: AnalyticsProps<Data>) {
                 />
             </Card>
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid items-start gap-6 lg:grid-cols-2">
                 <Card title={t('analytics.yield.trend')} note={unit}>
                     <Columns label={t('analytics.yield.trend')} rows={data.trend.map((s) => ({ key: s.name, label: s.name, value: s.rate, display: s.rate === null ? '—' : number(s.rate, s.rate < 100 ? 1 : 0) }))} />
                 </Card>

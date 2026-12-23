@@ -64,7 +64,7 @@ class FarmCostResource extends Resource
                 Select::make('category')->label(__('fields.cost_category'))->options(CostCategory::manual())->required()
                     ->in(array_keys(CostCategory::manual())),
                 TextInput::make('amount')->label(__('fields.amount'))->required()->numeric()->minValue(0.01)->maxValue(999999999999)
-                    ->suffix(fn (?FarmCost $record) => $record->currency ?? tenant()?->currency ?? 'YER'),
+                    ->suffix(fn (?FarmCost $record) => __('billing.currencies.'.($record->currency ?? tenant()?->currency ?? 'YER'))),
                 Select::make('land_unit_id')->label(__('fields.section'))->placeholder(__('fields.whole_farm'))->searchable()
                     ->options(fn (Get $get) => FertilizationPlanResource::sections($get('farm_id')))
                     ->in(fn (Get $get) => array_keys(FertilizationPlanResource::sections($get('farm_id'))))

@@ -41,11 +41,12 @@ class AnalyticsExport
             'organization' => $organization?->name,
             'farm' => $farm->name,
             'made' => now($farm->timezone ?: config('app.timezone'))->translatedFormat('j M Y'),
-            'currency' => $organization?->currency ?? 'YER',
+            'currency' => __('billing.currencies.'.($organization?->currency ?? 'YER')),
             'format' => fn (mixed $value, string $type) => match (true) {
                 $value === null => '—',
                 is_string($value) => $value,
                 $type === 'percent' => ($value > 0 ? '+' : '').Number::format($value, maxPrecision: 1, locale: 'en').'%',
+                $type === 'money' && abs($value) >= 1000 => Number::format($value, maxPrecision: 0, locale: 'en'),
                 default => Number::format($value, maxPrecision: 2, locale: 'en'),
             },
         ])->render());
@@ -63,7 +64,7 @@ class AnalyticsExport
         $sheet->setName(trim(mb_substr(preg_replace('#[\\\\/?*:\[\]\']#u', ' ', $table->title), 0, 31)) ?: 'Report');
         $sheet->setSheetView((new SheetView)->setRightToLeft(app()->getLocale() === 'ar')->setFreezeRow(2));
         $sheet->setColumnWidthForRange(20, 1, max(1, count($table->columns)));
-        $currency = Organization::query()->find($farm->organization_id)?->currency ?? 'YER';
+        $currency = __('billing.currencies.'.(Organization::query()->find($farm->organization_id)?->currency ?? 'YER'));
 
         $bold = (new Style)->setFontBold();
         $writer->addRow(new Row(array_map(fn (array $c) => new StringCell($c['label'].($c['type'] === 'money' ? " ({$currency})" : ''), $bold), $table->columns)));

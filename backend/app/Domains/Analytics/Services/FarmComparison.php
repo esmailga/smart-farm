@@ -61,7 +61,7 @@ class FarmComparison
             // Only figures at least one farm has.
             'measures' => array_values(array_filter(self::MEASURES, fn (string $m) => $rows->whereNotNull($m)->isNotEmpty())),
             'without_addon' => $visible->reject(fn (Farm $f) => $this->access->advanced($f))->pluck('name')->values()->all(),
-            'currency' => tenant()?->currency ?? 'YER',
+            'currency' => __('billing.currencies.'.(tenant()?->currency ?? 'YER')),
         ];
     }
 

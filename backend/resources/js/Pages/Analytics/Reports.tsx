@@ -182,7 +182,7 @@ function Builder({ page, data }: { page: AnalyticsProps<Data>; data: Data }) {
                                 label: c.type === 'money' ? `${c.label} (${data.currency})` : c.label,
                                 cell: (row: (string | number | null)[]) => {
                                     const value = row[i];
-                                    return value === null || value === undefined ? '—' : typeof value === 'number' ? <span dir="ltr">{formatNumber(value, locale, 2)}</span> : <bdi>{value}</bdi>;
+                                    return value === null || value === undefined ? '—' : typeof value === 'number' ? <span dir="ltr">{formatNumber(value, locale, c.type === 'money' && Math.abs(value) >= 1000 ? 0 : 2)}</span> : <bdi>{value}</bdi>;
                                 },
                             }))}
                         />

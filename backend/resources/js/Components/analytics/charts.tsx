@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Colours of the charts: with a fertilizer (or the only series), without it, and below or above the average. */
 export const INK = { main: '#1d4ed8', other: '#a8a29e', grid: '#e7e5e4', text: '#57534e', low: '#b45309', high: '#15803d', sick: '#dc2626', risk: '#d97706' };
@@ -53,21 +53,21 @@ export function HBars({ rows, color = INK.main }: { rows: { key: string; label: 
 export function Columns({ rows, label, color = INK.main, everyLabel = true }: { rows: { key: string; label: string; value: number | null; display: string }[]; label: string; color?: string; everyLabel?: boolean }) {
     const { box, mark, node } = useTip();
     const max = Math.max(...rows.map((r) => r.value ?? 0), 0);
-    const step = everyLabel ? 1 : Math.ceil(rows.length / 6);
+    const step = everyLabel ? 1 : Math.ceil(rows.length / 4);
     return (
         <div ref={box} className="relative" dir="ltr" role="group" aria-label={label}>
             <div className="flex h-36 items-end gap-0.5 border-b border-stone-300">
                 {rows.map((r) => (
                     <div key={r.key} {...mark(<bdi>{`${r.label}: ${r.display}`}</bdi>)} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-                        {everyLabel && <span className="mb-1 text-xs font-medium tabular-nums">{r.display}</span>}
+                        {(everyLabel || (!!r.value && rows.length <= 30)) && <span className="mb-1 text-xs font-medium tabular-nums">{r.display}</span>}
                         <div className="w-full max-w-6 rounded-t" style={{ height: `${max > 0 ? ((r.value ?? 0) / max) * 80 : 0}%`, background: color }} />
                     </div>
                 ))}
             </div>
             <div className="mt-1 flex gap-0.5 text-xs text-stone-600">
                 {rows.map((r, i) => (
-                    <div key={r.key} className="min-w-0 flex-1 text-center">
-                        {i % step === 0 && <bdi className={everyLabel ? 'block truncate' : 'block whitespace-nowrap'}>{r.label}</bdi>}
+                    <div key={r.key} className={everyLabel ? 'min-w-0 flex-1 text-center' : 'flex min-w-0 flex-1 justify-start'}>
+                        {i % step === 0 && <bdi className={everyLabel ? 'block truncate' : 'shrink-0 whitespace-nowrap'}>{r.label}</bdi>}
                     </div>
                 ))}
             </div>
@@ -205,6 +205,13 @@ export interface MapDot {
 /** Areas and trees drawn to scale without a background map, so it also works on slow connections. */
 export function PlanMap({ areas, dots = [], label }: { areas: { key: string; name: string; shape: Shape; fill: string; text?: string; tip?: ReactNode }[]; dots?: MapDot[]; label: string }) {
     const { box, mark, node } = useTip();
+    const [room, setRoom] = useState(0);
+    useEffect(() => {
+        if (!box.current) return;
+        const watch = new ResizeObserver(([entry]) => setRoom(entry?.contentRect.width ?? 0));
+        watch.observe(box.current);
+        return () => watch.disconnect();
+    }, [box]);
     const rings = (s: Shape): Position[][] => (s.type === 'Polygon' ? s.coordinates : s.coordinates.flat());
     const all = [...areas.flatMap((a) => rings(a.shape).flat()), ...dots.map((d) => d.at)];
     if (all.length === 0) return null;
@@ -226,6 +233,13 @@ export function PlanMap({ areas, dots = [], label }: { areas: { key: string; nam
         const ring = (rings(s)[0] ?? []).slice(0, -1).map(xy);
         return [ring.reduce((sum, p) => sum + p[0], 0) / (ring.length || 1), ring.reduce((sum, p) => sum + p[1], 0) / (ring.length || 1)];
     };
+    // The drawing shrinks on a phone; its writing keeps its size.
+    const grow = room > 0 ? Math.max(1, W / room) : 1;
+    // Names only where they fit; the tip has them all.
+    const fits = (s: Shape, text: string, size: number) => {
+        const across = (rings(s)[0] ?? []).map((p) => xy(p)[0]);
+        return Math.max(...across) - Math.min(...across) > text.length * size * grow * 0.55;
+    };
     return (
         <div ref={box} className="relative">
             <svg viewBox={`0 0 ${W.toFixed(0)} ${H.toFixed(0)}`} className="mx-auto max-h-[28rem] w-full" role="group" aria-label={label} style={{ direction: 'ltr' }}>
@@ -234,8 +248,13 @@ export function PlanMap({ areas, dots = [], label }: { areas: { key: string; nam
                     return (
                         <g key={a.key} {...(a.tip ? mark(a.tip) : {})}>
                             <path d={path(a.shape)} fill={a.fill} fillRule="evenodd" stroke="#78716c" strokeWidth="1.5" />
+                            {a.text && fits(a.shape, a.name, 13) && (
+                                <text x={cx} y={cy - 9 * grow} textAnchor="middle" fontSize={13 * grow} fill="#44403c" style={{ unicodeBidi: 'plaintext' }}>
+                                    {a.name}
+                                </text>
+                            )}
                             {a.text && (
-                                <text x={cx} y={cy + 5} textAnchor="middle" fontSize="15" fontWeight="600" fill="#1c1917" stroke="#fff" strokeWidth="3" paintOrder="stroke">
+                                <text x={cx} y={cy + (fits(a.shape, a.name, 13) ? 13 : 5) * grow} textAnchor="middle" fontSize={15 * grow} fontWeight="600" fill="#1c1917" stroke="#fff" strokeWidth="3" paintOrder="stroke">
                                     {a.text}
                                 </text>
                             )}

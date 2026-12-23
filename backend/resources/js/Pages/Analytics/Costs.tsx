@@ -89,7 +89,7 @@ export default function CostsPage(props: AnalyticsProps<Data>) {
 
             {missing.length > 0 && (
                 <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                    <h2 className="font-semibold">{t('analytics.costs.missing')}</h2>
+                    <h2 className="font-semibold text-amber-900">{t('analytics.costs.missing')}</h2>
                     <ul className="mt-1 list-disc space-y-1 ps-5">
                         {missing.map((m) => (
                             <li key={m}>{m}</li>

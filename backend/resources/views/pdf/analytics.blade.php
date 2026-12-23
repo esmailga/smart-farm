@@ -6,9 +6,9 @@
     body { font-family: dejavusans; font-size: 9.5pt; color: #1c1917; }
     h1 { font-size: 15pt; margin: 0 0 2pt 0; color: #166534; }
     .muted { color: #57534e; font-size: 9pt; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10pt; }
-    th { background: #f0fdf4; color: #166534; font-size: 8.5pt; padding: 5pt; border: 0.6pt solid #d6d3d1; text-align: {{ $rtl ? 'right' : 'left' }}; }
-    td { padding: 5pt; border: 0.6pt solid #d6d3d1; vertical-align: top; }
+    table.data { width: 100%; border-collapse: collapse; margin-top: 10pt; }
+    .data th { background: #f0fdf4; color: #166534; font-size: 8.5pt; padding: 5pt; border: 0.6pt solid #d6d3d1; text-align: {{ $rtl ? 'right' : 'left' }}; }
+    .data td { padding: 5pt; border: 0.6pt solid #d6d3d1; vertical-align: top; }
     .notes { margin-top: 10pt; }
     .notes p { margin: 0 0 4pt 0; }
 </style>
@@ -19,7 +19,7 @@
     @if ($table->rows === [])
         <p>{{ __('web.analytics.empty') }}</p>
     @else
-        <table>
+        <table class="data">
             <thead>
                 <tr>
                     @foreach ($table->columns as $column)

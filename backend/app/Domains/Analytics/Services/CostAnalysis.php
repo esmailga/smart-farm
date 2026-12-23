@@ -31,7 +31,7 @@ class CostAnalysis
         $rows = $ofCrop->where('periodId', $period?->periodId);
 
         return [
-            'currency' => $this->currency(),
+            'currency' => __('billing.currencies.'.$this->currency()),
             'period_id' => $period?->periodId,
             'crop_id' => $cropId,
             'periods' => $periods->map(fn (SeasonFact $f) => ['id' => $f->periodId, 'name' => $f->period])->all(),

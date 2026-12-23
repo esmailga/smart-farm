@@ -208,7 +208,7 @@ class AnalyticsController extends Controller
             'open_id' => $open?->id,
             'query' => $wanted ? $this->definition($request, $open) : null,
             'table' => $table === null ? null : ['title' => $table->title, 'columns' => $table->columns, 'rows' => $table->rows, 'notes' => $table->notes],
-            'currency' => tenant()?->currency ?? 'YER',
+            'currency' => __('billing.currencies.'.(tenant()?->currency ?? 'YER')),
             'store_url' => route('farms.analytics.reports.store', $farm),
         ];
     }
