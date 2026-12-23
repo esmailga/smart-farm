@@ -8,6 +8,7 @@ use App\Domains\Inventory\Models\StockMovement;
 use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\StockMovementResource\Pages;
+use App\Support\LocalDay;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
@@ -66,7 +67,8 @@ class StockMovementResource extends Resource
         return $schema->columns(2)->components([
             Select::make('type')->label(__('fields.movement_type'))->options(fn () => static::entryTypes())->in(fn () => array_keys(static::entryTypes()))->required()->live()
                 ->default(fn () => array_key_first(static::entryTypes())),
-            DateTimePicker::make('occurred_at')->label(__('fields.occurred_at'))->required()->default(now())->maxDate(now()->addDay()),
+            DateTimePicker::make('occurred_at')->label(__('fields.occurred_at'))->required()->default(fn () => now())
+                ->maxDate(fn () => LocalDay::clock(now()->addDay(), tenant()->timezone)),
             Select::make('item_id')->label(__('resources.inventory_item.singular'))->options(fn () => InventorySchema::items())->required()->searchable()->live()
                 ->afterStateUpdated(fn ($set, $state) => $set('unit', InventoryItem::query()->find($state)?->default_unit)),
             Select::make('warehouse_id')->label(fn (Get $get) => $type($get) === self::TRANSFER ? __('fields.from_warehouse') : __('resources.warehouse.singular'))

@@ -52,7 +52,7 @@ class ViewHealthCase extends ViewRecord
                 ->visible(fn (HealthCase $record) => Gate::allows('examine', $record))
                 ->modalWidth('2xl')
                 ->schema(fn (HealthCase $record) => [
-                    DatePicker::make('examined_on')->label(__('fields.examined_on'))->default(now())->maxDate(now())->required(),
+                    DatePicker::make('examined_on')->label(__('fields.examined_on'))->default(fn () => static::farm($record)->today())->maxDate(fn () => static::farm($record)->today())->required(),
                     Select::make('severity')->label(__('fields.severity'))->options(CaseSeverity::class)
                         ->default($record->severity)->required(),
                     TextInput::make('percent_affected')->label(__('fields.percent_affected'))->integer()->minValue(0)->maxValue(100)->suffix('%'),

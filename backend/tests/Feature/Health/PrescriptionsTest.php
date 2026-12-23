@@ -222,6 +222,46 @@ class PrescriptionsTest extends TestCase
     }
 
     #[Test]
+    public function a_treatment_cannot_be_dated_before_the_prescription_was_signed(): void
+    {
+        $prescription = $this->signed([$this->worker->id]);
+        $first = $prescription->applicationRuns()->firstOrFail();
+        $apply = fn (string $day) => $this->actingAs($this->worker)->post(route('farms.treatments.store', [$this->farm, $first->id]), [
+            'applied_on' => $day, 'warehouse_id' => $this->store->id,
+            'items' => [$prescription->lines()->value('id') => ['quantity' => 500, 'unit' => 'g']],
+        ]);
+        $this->travel(3)->days();
+
+        $this->actingAs($this->worker)->get(route('farms.treatments.show', [$this->farm, $first->id]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('prescription.signed_on', $prescription->signedOn($this->farm)));
+        $apply($this->farm->today()->subDays(4)->toDateString())->assertSessionHasErrors('applied_on');
+        $this->assertSame(ApplicationStatus::Pending, $first->refresh()->status);
+        $this->assertSame(0, SprayRestriction::query()->withoutGlobalScopes()->count());
+
+        $apply($this->farm->today()->subDays(3)->toDateString())->assertSessionHasNoErrors();
+        $this->assertSame(ApplicationStatus::Done, $first->refresh()->status);
+    }
+
+    #[Test]
+    public function the_days_to_wait_before_harvest_count_from_the_day_on_the_farm(): void
+    {
+        // 1:30 AM in Yemen is still the day before on the server's clock.
+        $this->travelTo($this->farm->today()->addDays(2)->subHours(3)->addMinutes(90));
+        $today = $this->farm->today();
+        $this->assertNotSame(now()->toDateString(), $today->toDateString());
+        $prescription = $this->signed([$this->worker->id]);
+
+        $this->actingAs($this->worker)->post(route('farms.treatments.store', [$this->farm, $prescription->applicationRuns()->firstOrFail()->id]), [
+            'applied_on' => $today->toDateString(), 'warehouse_id' => $this->store->id,
+            'items' => [$prescription->lines()->value('id') => ['quantity' => 500, 'unit' => 'g']],
+        ])->assertSessionHasNoErrors();
+
+        $restriction = SprayRestriction::query()->withoutGlobalScopes()->firstOrFail();
+        $this->assertSame($today->addDays(14)->toDateString(), $restriction->harvest_allowed_on->toDateString());
+        $this->assertSame(now()->addHours(24)->format('Y-m-d H:i'), $restriction->entry_allowed_at->format('Y-m-d H:i'));
+    }
+
+    #[Test]
     public function harvest_is_blocked_during_the_pre_harvest_interval_unless_the_owner_gives_a_reason(): void
     {
         $prescription = $this->signed();

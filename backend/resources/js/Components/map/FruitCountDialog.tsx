@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
 
 export const FRUIT_STAGES = ['flower', 'fruit_set', 'young', 'mature', 'ripe'] as const;
@@ -20,7 +21,6 @@ interface Props {
     onSaved: (estimate: number) => void;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Records a fruit count. For one plant: the count. For an area: counts on a spread of
@@ -28,6 +28,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  */
 export default function FruitCountDialog({ source, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
+    const today = useToday();
     const isArea = 'landUnitId' in source;
     const [stage, setStage] = useState<string>('fruit_set');
     const [method, setMethod] = useState<string>(isArea ? 'sampled' : 'full');

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { formatDate, formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import type { Option } from '../../types/farm';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
 
@@ -56,7 +57,6 @@ const STAGE_TONE: Record<string, string> = {
     harvested: 'bg-stone-100 text-stone-700',
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 type Editing = { mode: 'add' } | { mode: 'edit'; stem: StemRow } | { mode: 'remove'; stem: StemRow };
 
@@ -196,6 +196,7 @@ export default function PlantStems({ data, canRecord, onHarvest, onDesucker }: P
 /** Adds a sucker kept on the mat, or changes a stem (place, stage, bunch). */
 function StemForm({ data, stem, onClose, onSaved }: { data: PlantStemsData; stem: StemRow | null; onClose: () => void; onSaved: () => void }) {
     const { t } = useTranslation();
+    const today = useToday();
     const [role, setRole] = useState(stem?.role ?? '');
     const [suckerType, setSuckerType] = useState(stem?.sucker_type ?? '');
     const [appeared, setAppeared] = useState(stem?.appeared_on ?? (stem ? '' : today()));
@@ -288,6 +289,7 @@ function StemForm({ data, stem, onClose, onSaved }: { data: PlantStemsData; stem
 /** Takes a stem off the mat: cut out, died or blew over. */
 function RemoveForm({ data, stem, onClose, onSaved }: { data: PlantStemsData; stem: StemRow; onClose: () => void; onSaved: () => void }) {
     const { t } = useTranslation();
+    const today = useToday();
     const [reason, setReason] = useState(data.options.removal_reasons[0]?.value ?? 'desuckered');
     const [date, setDate] = useState(today());
     const [notes, setNotes] = useState('');

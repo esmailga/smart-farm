@@ -298,7 +298,7 @@ class PlantController extends Controller
             'land_unit_id' => ['sometimes', 'nullable', 'uuid', $this->unitOfFarm($farm)],
             'row_no' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999999'],
             'position_no' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999999'],
-            'planted_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'planted_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'source' => ['sometimes', 'nullable', 'string', 'max:255'],
             'status' => ['sometimes', 'required', Rule::enum(PlantStatus::class)],
             'health_score' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],

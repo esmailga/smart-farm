@@ -23,7 +23,7 @@ class TasksDue extends TableWidget
     public static function tasks(): Builder
     {
         return TaskResource::getEloquentQuery()->where('status', TaskStatus::Open->value)
-            ->where('due_on', '<=', today()->addDays(7)->toDateString());
+            ->where('due_on', '<=', tenant()->today()->addDays(7)->toDateString());
     }
 
     public function table(Table $table): Table

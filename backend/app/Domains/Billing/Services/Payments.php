@@ -53,7 +53,7 @@ class Payments
         if ($method !== PaymentMethod::Cash && $receipt === null) {
             throw ValidationException::withMessages(['receipt' => __('messages.billing_receipt_required')]);
         }
-        if (now()->startOfDay()->lt(Carbon::parse($data['paid_on'])->startOfDay())) {
+        if (Carbon::parse($data['paid_on'])->startOfDay()->isAfter(Organization::query()->findOrFail($invoice->organization_id)->today())) {
             throw ValidationException::withMessages(['paid_on' => __('messages.billing_paid_on_future')]);
         }
 

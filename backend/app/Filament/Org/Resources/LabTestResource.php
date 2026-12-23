@@ -78,8 +78,11 @@ class LabTestResource extends Resource
                         $set('land_unit_id', null);
                         $set('irrigation_asset_id', null);
                     }),
-                DatePicker::make('sampled_on')->label(__('fields.sampled_on'))->default(today())->required()
-                    ->maxDate(fn (Get $get) => now(Farm::query()->find($get('farm_id'))?->timezone)->toDateString()),
+                DatePicker::make('sampled_on')->label(__('fields.sampled_on'))->default(fn () => tenant()->today())
+                    // A test that was only asked for has no sample yet, unless its results are typed in.
+                    ->required(fn (?LabTest $record, Get $get) => $record === null || $record->sampled_on !== null
+                        || collect((array) $get('results'))->flatten(1)->contains(fn ($row) => filled($row['value'] ?? null)))
+                    ->maxDate(fn (Get $get) => (Farm::query()->find($get('farm_id')) ?? tenant())->today()),
                 Select::make('land_unit_id')->label(__('fields.section'))->placeholder(__('fields.whole_farm'))->searchable()
                     ->options(fn (Get $get) => FertilizationPlanResource::sections($get('farm_id')))->hidden($water),
                 Select::make('irrigation_asset_id')->label(__('fields.water_source'))->placeholder(__('fields.water_source_unknown'))

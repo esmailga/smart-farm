@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import type { CropOption, CropSelection, HarvestOptions } from '../../types/farm';
 import CropFields from '../CropFields';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
@@ -32,11 +33,11 @@ interface LotRow {
     sale_price: string;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** Logs a harvest; each line (grade and quantity) goes into a warehouse as harvested-crop stock. */
 export default function HarvestDialog({ source, crop, crops, options, url, manageUrl, stems = [], mats = 0, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
+    const today = useToday();
     const firstWarehouse = options.warehouses[0]?.value ?? '';
     const newLot = (grade = ''): LotRow => ({ harvest_grade_id: grade, quantity: '', unit: 'kg', warehouse_id: firstWarehouse, sold_to: '', sale_price: '' });
     const [date, setDate] = useState(today());

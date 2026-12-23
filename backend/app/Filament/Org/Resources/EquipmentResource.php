@@ -15,6 +15,7 @@ use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\EquipmentResource\Pages;
 use App\Filament\Org\Resources\EquipmentResource\RelationManagers;
 use App\Support\Filament\PanelFarms;
+use App\Support\LocalDay;
 use App\Support\Localization\Locales;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -85,7 +86,7 @@ class EquipmentResource extends Resource
                 TextInput::make('model')->label(__('fields.equipment_model'))->maxLength(255),
                 TextInput::make('serial_number')->label(__('fields.serial_number'))->maxLength(255),
                 TextInput::make('year')->label(__('fields.year'))->integer()->minValue(1950)->maxValue((int) date('Y') + 1),
-                DatePicker::make('purchased_on')->label(__('fields.purchased_on'))->maxDate(now()),
+                DatePicker::make('purchased_on')->label(__('fields.purchased_on'))->maxDate(fn () => tenant()->today()),
                 TextInput::make('purchase_cost')->label(__('fields.purchase_cost'))->numeric()->minValue(0)
                     ->suffix(fn () => __('billing.currencies.'.(tenant()?->currency ?? 'YER'))),
             ]),
@@ -219,7 +220,8 @@ class EquipmentResource extends Resource
             ->schema(fn (Equipment $record) => [
                 TextInput::make('hours')->label(__('fields.hour_meter'))->numeric()->required()
                     ->minValue((float) $record->current_hours)->helperText(__('fields.hour_meter_help', ['hours' => static::hours($record->current_hours)])),
-                DateTimePicker::make('read_at')->label(__('fields.read_at'))->required()->default(now())->maxDate(now()->addHour()),
+                DateTimePicker::make('read_at')->label(__('fields.read_at'))->required()->default(fn () => now())
+                    ->maxDate(fn () => LocalDay::clock(now()->addHour(), tenant()->timezone)),
                 Textarea::make('notes')->label(__('fields.notes'))->maxLength(1000),
             ])
             ->action(function (Equipment $record, array $data, Action $action) {
@@ -240,7 +242,7 @@ class EquipmentResource extends Resource
                     Select::make('kind')->label(__('fields.maintenance_kind'))->options(MaintenanceKind::class)->required()
                         ->default(MaintenanceKind::Service->value)->live()
                         ->afterStateUpdated(fn ($set, $state) => $set('resets_service', $state === MaintenanceKind::Service->value)),
-                    DatePicker::make('performed_on')->label(__('fields.performed_on'))->required()->default(now())->maxDate(now()),
+                    DatePicker::make('performed_on')->label(__('fields.performed_on'))->required()->default(fn () => tenant()->today())->maxDate(fn () => tenant()->today()),
                     TextInput::make('hours')->label(__('fields.hour_meter'))->numeric()->minValue(0)
                         ->visible($record->tracks_hours)->default((float) $record->current_hours),
                     Toggle::make('resets_service')->label(__('fields.resets_service'))->helperText(__('fields.resets_service_help'))

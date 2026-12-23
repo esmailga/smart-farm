@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatDate, formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import type { CropOption, CropSelection } from '../../types/farm';
 import CropFields from '../CropFields';
 import { Alert, Button, Modal, SelectField, TextArea, TextField } from '../ui';
@@ -22,11 +23,11 @@ interface Props {
     onSaved: (result: StageResult) => void;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** Records the growth stage seen on plants or a whole area; the result is compared with the crop calendar. */
 export default function StageDialog({ source, crop, crops, url, onClose, onSaved }: Props) {
     const { t, locale } = useTranslation();
+    const today = useToday();
     const [selection, setSelection] = useState<CropSelection>(crop ?? { crop_id: null, crop_variety_id: null, rootstock_id: null });
     const [stage, setStage] = useState('');
     const [date, setDate] = useState(today());

@@ -15,7 +15,6 @@ use App\Domains\Farms\Services\PlantStems;
 use App\Domains\Irrigation\Enums\AssetCondition;
 use App\Domains\Irrigation\Enums\IrrigationAssetType;
 use App\Domains\Irrigation\Models\IrrigationAsset;
-use Carbon\CarbonImmutable;
 use Clickbar\Magellan\Data\Geometries\Geometry;
 use Clickbar\Magellan\IO\Generator\Geojson\GeojsonGenerator;
 use Illuminate\Support\Collection;
@@ -290,7 +289,7 @@ class MapPresenter
         if (! $calendar) {
             return $result;
         }
-        $today = CarbonImmutable::today();
+        $today = $farm->today();
         $reference = $this->cycles->reference($calendar, $farm, $today, collect([$plant->planted_at]),
             $plant->land_unit_id ? $this->cycles->withAncestors($plant->land_unit_id) : [], [$plant->id]);
         $result['calendar'] = $calendar->mode->getLabel();

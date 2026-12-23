@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { formatDate, formatNumber } from '../../lib/format';
 import { http, HttpError } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 import type { TimelineEntry } from '../../types/farm';
 
 interface Props {
@@ -51,7 +52,7 @@ const filterOf = (type: TimelineEntry['type']): Filter => (type === 'added' ? 'c
 /** A plant's history, newest first, with a form to add a note. */
 export default function PlantTimeline({ entries, canNote, notesUrl, onChange }: Props) {
     const { t, locale } = useTranslation();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = useToday()();
     const [open, setOpen] = useState(false);
     const [body, setBody] = useState('');
     const [date, setDate] = useState(today);

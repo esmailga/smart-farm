@@ -69,7 +69,7 @@ class FarmCostResource extends Resource
                     ->options(fn (Get $get) => FertilizationPlanResource::sections($get('farm_id')))
                     ->in(fn (Get $get) => array_keys(FertilizationPlanResource::sections($get('farm_id'))))
                     ->helperText(__('fields.cost_area_help')),
-                DatePicker::make('spent_on')->label(__('fields.spent_on'))->required()->default(now()->toDateString())->maxDate(now()->addYear()),
+                DatePicker::make('spent_on')->label(__('fields.spent_on'))->required()->default(fn () => tenant()->today()->toDateString())->maxDate(now()->addYear()),
                 DatePicker::make('covers_until')->label(__('fields.covers_until'))->helperText(__('fields.covers_until_help'))
                     ->afterOrEqual('spent_on')
                     // Longer than ten years is a typing mistake.

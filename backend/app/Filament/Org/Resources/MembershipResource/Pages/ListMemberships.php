@@ -8,6 +8,7 @@ use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Tenancy\Services\Members;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\MembershipResource;
+use App\Support\LocalDay;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\TextInput;
@@ -34,7 +35,7 @@ class ListMemberships extends ListRecords
                     TextInput::make('name')->label(__('fields.name'))->maxLength(255)->helperText(__('fields.new_member_name_help')),
                     ...MembershipResource::accessFields(),
                     Text::make(__('fields.consultants_from_platform_help'))->color('gray'),
-                    DateTimePicker::make('expires_at')->label(__('fields.expires_at'))->helperText(__('fields.expires_at_help'))->minDate(now()),
+                    DateTimePicker::make('expires_at')->label(__('fields.expires_at'))->helperText(__('fields.expires_at_help'))->minDate(fn () => LocalDay::clock(now(), tenant()->timezone)),
                 ])
                 ->action(function (array $data): void {
                     /** @var Organization $organization */

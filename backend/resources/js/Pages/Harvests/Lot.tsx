@@ -6,6 +6,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 
 interface Option {
     value: string;
@@ -33,11 +34,11 @@ interface Props {
     urls: { out: string; correct: string };
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** One harvest lot: where it came from (area, plants) and where it went (sold, spoiled, used). */
 export default function LotShow({ farm, lot, harvest, plants, movements, options, can, urls }: Props) {
     const { t, locale } = useTranslation();
+    const today = useToday();
     const [out, setOut] = useState({ type: options.out_types[0]?.value ?? 'sale', quantity: '', unit: 'kg', occurred_at: today(), counterparty: '', total_price: '', notes: '' });
     const [correction, setCorrection] = useState({ quantity: String(lot.quantity), unit: lot.unit, reason: '' });
     const [errors, setErrors] = useState<Record<string, string>>({});

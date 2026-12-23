@@ -36,6 +36,7 @@ class LabSamplesRelationManager extends RelationManager
     {
         /** @var HealthCase $case */
         $case = $this->getOwnerRecord();
+        $today = fn () => $case->farm->today();
 
         return $table
             ->modelLabel(__('fields.lab_sample'))
@@ -58,10 +59,10 @@ class LabSamplesRelationManager extends RelationManager
                     ->visible(fn () => Gate::allows('examine', $case))
                     ->schema([
                         Select::make('sample_type')->label(__('fields.sample_type'))->options(SampleType::class)->required(),
-                        DatePicker::make('collected_on')->label(__('fields.collected_on'))->default(now())->maxDate(now())->required(),
+                        DatePicker::make('collected_on')->label(__('fields.collected_on'))->default($today)->maxDate($today)->required(),
                         TextInput::make('lab_name')->label(__('fields.lab_name'))->maxLength(255),
                         TextInput::make('reference')->label(__('fields.lab_reference'))->maxLength(64),
-                        DatePicker::make('sent_on')->label(__('fields.sent_on'))->maxDate(now()),
+                        DatePicker::make('sent_on')->label(__('fields.sent_on'))->maxDate($today),
                         Select::make('diagnosis_id')->label(__('fields.to_confirm'))
                             ->options(fn () => $case->diagnoses()->get()
                                 ->mapWithKeys(fn (Diagnosis $d) => [$d->id => HealthCaseResource::conditionName($case, $d->health_condition_id)])->all()),
@@ -76,9 +77,9 @@ class LabSamplesRelationManager extends RelationManager
                     ->label(__('actions.record_result'))
                     ->icon(Heroicon::OutlinedDocumentCheck)
                     ->visible(fn () => Gate::allows('examine', $case))
-                    ->fillForm(fn (LabSample $record) => ['result_on' => $record->result_on ?? now(), 'result' => $record->result])
+                    ->fillForm(fn (LabSample $record) => ['result_on' => $record->result_on ?? $today(), 'result' => $record->result])
                     ->schema([
-                        DatePicker::make('result_on')->label(__('fields.result_on'))->maxDate(now())->required(),
+                        DatePicker::make('result_on')->label(__('fields.result_on'))->maxDate($today)->required(),
                         Textarea::make('result')->label(__('fields.result'))->rows(4)->maxLength(5000)->required(),
                     ])
                     ->action(function (LabSample $record, array $data): void {

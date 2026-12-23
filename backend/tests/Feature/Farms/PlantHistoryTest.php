@@ -147,7 +147,7 @@ class PlantHistoryTest extends TestCase
         $url = "/farms/{$this->farm->id}/plants/{$plant}/notes";
         $this->actingAs($this->worker)->postJson($url, ['observed_on' => now()->toDateString()])
             ->assertUnprocessable()->assertJsonValidationErrors('body');
-        $this->actingAs($this->worker)->postJson($url, ['observed_on' => now()->addDay()->toDateString(), 'body' => 'x'])
+        $this->actingAs($this->worker)->postJson($url, ['observed_on' => $this->farm->today()->addDay()->toDateString(), 'body' => 'x'])
             ->assertUnprocessable()->assertJsonValidationErrors('observed_on');
 
         $this->actingAs($this->worker)->post($url, [

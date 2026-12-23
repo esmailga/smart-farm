@@ -105,10 +105,12 @@ use App\Domains\Weather\Services\NasaPowerClient;
 use App\Http\Responses\PanelLoginResponse;
 use App\Http\Responses\PasskeyLoginResponse;
 use App\Models\User;
+use App\Support\LocalDay;
 use App\Support\Localization\Locales;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as PanelLoginResponseContract;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Schemas\Schema;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -215,6 +217,8 @@ class AppServiceProvider extends ServiceProvider
         // Dates read "20 August 2026", the order used in both languages.
         Table::configureUsing(fn (Table $table) => $table->stackedOnMobile()
             ->defaultDateDisplayFormat('j F Y')->defaultDateTimeDisplayFormat('j F Y H:i'));
+        // Times in the panels are read and typed by the clock of the organization, or of the platform admin.
+        FilamentTimezone::set(fn () => tenant()?->timezone ?? auth()->user()?->timezone ?? LocalDay::DEFAULT_TIMEZONE);
         // On computers long words wrap, so that a table's last columns and its actions stay on the page.
         Column::configureUsing(fn (Column $column) => $column->wrapHeader());
         TextColumn::configureUsing(fn (TextColumn $column) => $column->wrap());

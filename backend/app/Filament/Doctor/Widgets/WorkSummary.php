@@ -35,7 +35,7 @@ class WorkSummary extends StatsOverviewWidget
                 ->where('status', TaskStatus::Open->value)->where('due_on', '<=', now()->addDays(7)->toDateString())
                 ->whereHas('assignees', fn ($q) => $q->where('user_id', $userId))->count(), 'warning'),
             Tile::make(__('app.doctor_stats.late_treatments'), PrescriptionApplication::query()->whereIn('prescription_id', $prescriptions)
-                ->where('status', ApplicationStatus::Pending->value)->where('due_on', '<', now()->toDateString())->count(), 'danger'),
+                ->where('status', ApplicationStatus::Pending->value)->where('due_on', '<', tenant()->today()->toDateString())->count(), 'danger'),
         ];
     }
 }

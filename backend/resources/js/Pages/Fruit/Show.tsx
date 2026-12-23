@@ -7,6 +7,7 @@ import { formatDate, formatNumber } from '../../lib/format';
 import { HttpError, http } from '../../lib/http';
 import { shrinkImage } from '../../lib/shrinkImage';
 import { useTranslation } from '../../lib/i18n';
+import { useToday } from '../../lib/today';
 
 interface Measurement {
     id: string;
@@ -38,13 +39,13 @@ interface Props {
     limits: { photo_mb: number; photo_side: number };
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
-const EMPTY = { measured_on: today(), diameter_mm: '', length_mm: '', weight_g: '', colour: '', brix: '', defects: '', notes: '' };
+const EMPTY = { measured_on: '', diameter_mm: '', length_mm: '', weight_g: '', colour: '', brix: '', defects: '', notes: '' };
 
 /** A tagged sample fruit: what a scanned fruit tag opens, with its measurements over time. */
 export default function FruitShow({ farm, fruit, measurements, qrSvg, options, can, urls, limits }: Props) {
     const { t, locale } = useTranslation();
-    const [form, setForm] = useState(EMPTY);
+    const today = useToday();
+    const [form, setForm] = useState({ ...EMPTY, measured_on: today() });
     const [photo, setPhoto] = useState<File | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);

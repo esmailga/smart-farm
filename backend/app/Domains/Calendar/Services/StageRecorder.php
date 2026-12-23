@@ -44,7 +44,7 @@ class StageRecorder
     public function record(Farm $farm, array $data): StageObservation
     {
         $observedOn = CarbonImmutable::parse($data['observed_on'])->startOfDay();
-        if ($observedOn->isAfter(now()->endOfDay())) {
+        if ($observedOn->isAfter($farm->today())) {
             throw ValidationException::withMessages(['observed_on' => __('messages.date_in_future')]);
         }
 

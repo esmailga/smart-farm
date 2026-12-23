@@ -213,20 +213,22 @@ class MapApiTest extends TestCase
             ."١٥٫٣٥,٤٤٫٢,T-1,1,سليمة,2026-01-01\n"
             ."15.3501,44.2001,T-2,1,healthy,\n"
             ."99,44.2,T-3,1,,\n"
-            ."15.3502,44.2002,T-1,2,unknown,01/02/2026\n";
+            ."15.3502,44.2002,T-1,2,unknown,01/02/2026\n"
+            ."15.3503,44.2003,T-4,2,healthy,2024-13-01\n"
+            ."15.3504,44.2004,T-5,2,healthy,2026-02-31\n";
         $file = UploadedFile::fake()->createWithContent('plants.csv', $csv);
 
         $preview = $this->actingAs($this->owner)->post($this->url('/plants/import'), ['file' => $file], ['Accept' => 'application/json'])->assertOk();
-        $this->assertSame(4, $preview->json('total'));
+        $this->assertSame(6, $preview->json('total'));
         $this->assertSame(2, $preview->json('valid'));
-        $this->assertSame([4, 5, 5, 5], array_column($preview->json('errors'), 'line'));
-        $this->assertSame(2, $preview->json('invalid'));
+        $this->assertSame([4, 5, 5, 5, 6, 7], array_column($preview->json('errors'), 'line'));
+        $this->assertSame(4, $preview->json('invalid'));
 
         $this->post($this->url('/plants/import'), ['file' => UploadedFile::fake()->createWithContent('plants.csv', $csv), 'commit' => 1], ['Accept' => 'application/json'])
             ->assertUnprocessable();
 
         $this->post($this->url('/plants/import'), ['file' => UploadedFile::fake()->createWithContent('plants.csv', $csv), 'commit' => 1, 'skip_invalid' => 1], ['Accept' => 'application/json'])
-            ->assertCreated()->assertJsonPath('count', 2)->assertJsonPath('skipped', 2);
+            ->assertCreated()->assertJsonPath('count', 2)->assertJsonPath('skipped', 4);
 
         $this->assertEqualsCanonicalizing(['T-1', 'T-2'], Plant::query()->withoutGlobalScopes()->pluck('tag_code')->all());
     }

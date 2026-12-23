@@ -160,7 +160,7 @@ class PlantStems
                 throw ValidationException::withMessages(['stage' => __('messages.stem_harvest_through_harvest')]);
             }
             if (($fields['stage'] ?? null) === StemStage::BunchEmerged->value && empty($fields['bunch_emerged_on']) && $stem->bunch_emerged_on === null) {
-                $fields['bunch_emerged_on'] = now()->toDateString();
+                $fields['bunch_emerged_on'] = Farm::query()->withoutGlobalScopes()->findOrFail($stem->farm_id)->today()->toDateString();
             }
 
             if (array_key_exists('role', $data)) {

@@ -63,6 +63,7 @@ return [
     'maintenance_saved' => 'تم تسجيل الصيانة.',
     'maintenance_saved_body' => 'التكلفة الكلية: :cost',
     'date_in_future' => 'لا يمكن أن يكون التاريخ في المستقبل.',
+    'application_before_signing' => 'وُقّعت الوصفة في :date، فلا يمكن أن تكون قد طُبّقت قبل هذا اليوم.',
     'warehouse_not_available' => 'هذا المخزن غير متاح لمزرعة هذه المعدة.',
     'irrigation_equipment_unknown' => 'اختر آلة من هذه المزرعة أو مشتركة في المؤسسة.',
     'stage_not_of_crop' => 'هذه المرحلة لا تخص المحصول المختار.',

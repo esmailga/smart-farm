@@ -8,6 +8,8 @@ use App\Domains\Tenancy\Concerns\BelongsToOrganization;
 use App\Models\User;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
+use App\Support\LocalDay;
+use Carbon\CarbonImmutable;
 use Clickbar\Magellan\Data\Geometries\MultiPolygon;
 use Clickbar\Magellan\Data\Geometries\Point;
 use Database\Factories\FarmFactory;
@@ -68,6 +70,12 @@ class Farm extends Model
             'imagery_checked_at' => 'datetime',
             'trial_used_at' => 'datetime',
         ];
+    }
+
+    /** The date on the farm now. */
+    public function today(): CarbonImmutable
+    {
+        return LocalDay::in($this->timezone);
     }
 
     /** @return BelongsToMany<User, $this> */

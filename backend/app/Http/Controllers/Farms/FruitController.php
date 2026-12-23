@@ -84,7 +84,7 @@ class FruitController extends Controller
         $data = $request->validate([
             'stage' => ['required', Rule::enum(FruitStage::class)],
             'method' => ['nullable', Rule::in([CountMethod::Full->value, CountMethod::Estimated->value])],
-            'counted_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'counted_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'count' => ['required', 'integer', 'min:0', 'max:10000000'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'plant_stem_id' => ['nullable', 'uuid'],
@@ -102,7 +102,7 @@ class FruitController extends Controller
             'crop_id' => ['nullable', 'uuid'],
             'stage' => ['required', Rule::enum(FruitStage::class)],
             'method' => ['required', Rule::in([CountMethod::Sampled->value, CountMethod::Estimated->value])],
-            'counted_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'counted_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'samples' => ['nullable', 'array', 'max:500'],
             'samples.*.plant_id' => ['required', 'uuid', 'distinct'],
             'samples.*.count' => ['required', 'integer', 'min:0', 'max:10000000'],
@@ -176,7 +176,7 @@ class FruitController extends Controller
         $data = $request->validate([
             'count' => ['nullable', 'integer', 'min:1', 'max:'.SampleFruits::MAX_BATCH],
             'position' => ['nullable', 'string', 'max:255'],
-            'set_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'set_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
         $tagged = $fruits->tag($farm, $plant, $data);
@@ -230,7 +230,7 @@ class FruitController extends Controller
         Gate::authorize('recordFruit', [Fruit::class, $farm]);
         abort_unless($fruit->farm_id === $farm->id, 404);
         $data = $request->validate([
-            'measured_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'measured_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
             'diameter_mm' => ['nullable', 'numeric', 'min:0', 'max:2000'],
             'length_mm' => ['nullable', 'numeric', 'min:0', 'max:2000'],
             'weight_g' => ['nullable', 'numeric', 'min:0', 'max:100000'],
@@ -251,7 +251,7 @@ class FruitController extends Controller
         abort_unless($fruit->farm_id === $farm->id, 404);
         $data = $request->validate([
             'status' => ['required', Rule::enum(FruitStatus::class)],
-            'status_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'status_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
         ]);
         $fruits->setStatus($fruit, FruitStatus::from($data['status']), $data['status_on'] ?? null);
 

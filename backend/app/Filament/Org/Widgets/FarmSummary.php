@@ -19,7 +19,7 @@ class FarmSummary extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $today = today()->toDateString();
+        $today = tenant()->today()->toDateString();
         $stats = [];
         if (TaskResource::manageableFarms() !== []) {
             $overdue = TasksDue::tasks()->where('due_on', '<', $today)->count();

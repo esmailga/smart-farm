@@ -124,7 +124,7 @@ class LandUnitController extends Controller
             'sort' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             'crop_id' => ['sometimes', 'nullable', 'uuid'],
             'crop_variety_id' => ['sometimes', 'nullable', 'uuid'],
-            'planted_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:'.now($farm->timezone ?: config('app.timezone'))->toDateString()],
+            'planted_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:'.$farm->today()->toDateString()],
         ]);
 
         if (array_key_exists('crop_id', $data)) {
