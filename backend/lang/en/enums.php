@@ -46,6 +46,9 @@ return [
     ],
     // Nested because permission names contain a dot (e.g. farms.view).
     'permission' => [
+        'organization_panel' => [
+            'open' => 'Open the organization panel',
+        ],
         'costs' => [
             'view' => 'See costs, cost per kg and profit',
             'manage' => 'Record and change costs',

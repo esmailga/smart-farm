@@ -22,8 +22,11 @@ class TestMap
     /** Told apart without red and green alone: the panel and the map labels also show the numbers. */
     private const COLORS = ['low' => '#f59e0b', 'suitable' => '#16a34a', 'high' => '#dc2626', 'unknown' => '#2563eb', 'none' => '#a8a29e'];
 
-    /** @return array{measurements: list<array<string, mixed>>, levels: list<array{value: string, label: string, color: string}>} */
-    public function layer(Farm $farm): array
+    /**
+     * @param  bool  $links  whether each number links to its test in the organization panel
+     * @return array{measurements: list<array<string, mixed>>, levels: list<array{value: string, label: string, color: string}>}
+     */
+    public function layer(Farm $farm, bool $links): array
     {
         $units = LandUnit::query()->where('farm_id', $farm->id)->orderBy('sort')->orderBy('name')->get(['id', 'parent_id', 'name']);
         $parents = $units->pluck('parent_id', 'id')->all();
@@ -46,7 +49,7 @@ class TestMap
                 if ($found === []) {
                     continue;
                 }
-                $readings = array_map(fn (array $pair) => $this->reading(...$pair), $found);
+                $readings = array_map(fn (array $pair) => $this->reading($pair[0], $pair[1], $links), $found);
                 $areas = [];
                 foreach ($units as $unit) {
                     $source = $this->source($unit->id, $parents, $readings);
@@ -71,7 +74,7 @@ class TestMap
     }
 
     /** @return array<string, mixed> */
-    private function reading(LabTest $test, LabTestResult $result): array
+    private function reading(LabTest $test, LabTestResult $result, bool $links): array
     {
         $level = app(MeasurementRanges::class)->forResult($test, $result)?->levelOf((float) $result->value)->value ?? 'unknown';
 
@@ -83,7 +86,7 @@ class TestMap
             'depth' => $test->depth_to_cm === null ? null : __('fields.depth_range', ['from' => $test->depth_from_cm ?? 0, 'to' => $test->depth_to_cm]),
             'crop' => $test->kind === AnalysisKind::Leaf ? (CalendarSchema::crops()[$test->crop_id] ?? null) : null,
             'date' => $test->sampled_on?->toDateString(),
-            'url' => LabTestResource::getUrl('view', ['record' => $test->id, 'tenant' => tenant()], panel: 'org'),
+            'url' => $links ? LabTestResource::getUrl('view', ['record' => $test->id, 'tenant' => tenant()], panel: 'org') : null,
         ];
     }
 

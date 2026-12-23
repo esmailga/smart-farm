@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Catalogue\Services\CropCatalogue;
 use App\Domains\Farms\Enums\PlantStatus;
 use App\Domains\Farms\Models\Farm;
@@ -47,7 +48,7 @@ class PlantController extends Controller
     ) {}
 
     /** The plant card as a full page (also where a scanned QR tag lands). */
-    public function show(Farm $farm, Plant $plant): Response
+    public function show(Request $request, Farm $farm, Plant $plant): Response
     {
         Gate::authorize('view', $plant);
 
@@ -67,7 +68,7 @@ class PlantController extends Controller
                 'options' => HarvestController::options($farm),
                 'crops' => $this->catalogue->options($farm->organization_id),
                 'url' => route('farms.harvests.store', $farm),
-                'manage_url' => Gate::allows('create', Warehouse::class) ? url("/org/{$organization->slug}/warehouses/create") : null,
+                'manage_url' => Gate::allows('create', Warehouse::class) && app(AccessManager::class)->opensPanel($request->user(), $organization) ? url("/org/{$organization->slug}/warehouses/create") : null,
             ] : null,
             'taskWorkers' => Gate::allows('manageFarm', [Task::class, $farm])
                 ? app(TaskBoard::class)->workers($farm)->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all() : [],

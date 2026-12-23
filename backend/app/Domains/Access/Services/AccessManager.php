@@ -94,6 +94,12 @@ class AccessManager
         return $this->professionals[$key] ?: null;
     }
 
+    /** Whether the organization panel (/org/...) opens for this member; links to it are shown only then. */
+    public function opensPanel(User $user, Organization $organization): bool
+    {
+        return $this->can($user, $organization, Permission::OrganizationPanelOpen);
+    }
+
     /** What the member's role alone gives, before the owner's changes. */
     public function roleCan(User $user, Organization $organization, Permission $permission): bool
     {

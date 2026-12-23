@@ -119,7 +119,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
 
         return match ($panel->getId()) {
             'admin' => $this->is_platform_admin,
-            'org' => true, // tenant access is checked per organization in canAccessTenant()
+            'org' => true, // checked per organization in canAccessTenant() and RequireOrganizationPanel
             'doctor' => $this->doctorOrganizations()->isNotEmpty(),
             'engineer' => $this->engineerOrganizations()->isNotEmpty(),
             default => false,
@@ -129,7 +129,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     /** @return Collection<int, Organization> */
     public function getTenants(Panel $panel): Collection
     {
-        return $this->roleOrganizations($panel) ?? $this->usableOrganizations()->get();
+        return $this->roleOrganizations($panel) ?? $this->panelOrganizations();
     }
 
     public function canAccessTenant(Model $tenant): bool
@@ -214,9 +214,16 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             return $organizations->firstWhere('id', $this->current_organization_id) ?? $organizations->first();
         }
 
-        return $this->currentOrganization && $this->canAccessTenant($this->currentOrganization)
-            ? $this->currentOrganization
-            : $this->usableOrganizations()->first();
+        // Without any panel to open, their first organization's panel answers that it is not allowed.
+        $organizations = $this->panelOrganizations();
+
+        return $organizations->firstWhere('id', $this->current_organization_id) ?? $organizations->first() ?? $this->usableOrganizations()->first();
+    }
+
+    /** @return Collection<int, Organization> organizations whose own panel this person may open */
+    private function panelOrganizations(): Collection
+    {
+        return $this->usableOrganizations()->get()->filter(fn (Organization $organization) => app(AccessManager::class)->opensPanel($this, $organization))->values();
     }
 
     /** Mail and notifications go out in the user's language. */

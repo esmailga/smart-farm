@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Farms;
 
 use App\Domains\Access\Enums\Permission;
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Analytics\Models\AnalyticsReport;
 use App\Domains\Analytics\Services\AnalyticsAccess;
 use App\Domains\Analytics\Services\CostAnalysis;
@@ -70,7 +71,7 @@ class AnalyticsController extends Controller
             'urls' => [
                 'export' => $included && $this->access->can($user, $farm, Permission::ReportsExport) ? route('farms.analytics.export', [$farm, $tab]) : null,
                 'upgrade' => $organization instanceof Organization && $this->access->can($user, $farm, Permission::BillingManage) ? url("/org/{$organization->slug}/billing") : null,
-                'costs' => $organization instanceof Organization && $this->access->can($user, $farm, Permission::CostsManage) ? url("/org/{$organization->slug}/farm-costs") : null,
+                'costs' => $organization instanceof Organization && $this->access->can($user, $farm, Permission::CostsManage) && app(AccessManager::class)->opensPanel($user, $organization) ? url("/org/{$organization->slug}/farm-costs") : null,
             ],
         ]);
     }

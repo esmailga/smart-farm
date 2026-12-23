@@ -2,6 +2,7 @@
 
 namespace App\Domains\Professionals\Notifications;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Professionals\Models\ProfessionalRequest;
 use App\Domains\Professionals\Models\VettedProfessional;
 use App\Domains\Tenancy\Models\Organization;
@@ -62,7 +63,7 @@ class ProfessionalsNotification extends Notification implements ShouldQueue
             default => $this->event,
         };
         $adminUrl = url('/admin/professional-requests');
-        $orgUrl = $organization ? url("/org/{$organization->slug}/professional-requests") : null;
+        $orgUrl = $organization && app(AccessManager::class)->opensPanel($notifiable, $organization) ? url("/org/{$organization->slug}/professional-requests") : null;
         $workspaceUrl = $organization && $professional ? url('/'.($professional->type->value === 'agri_doctor' ? 'doctor' : 'engineer')."/{$organization->slug}") : null;
 
         return [

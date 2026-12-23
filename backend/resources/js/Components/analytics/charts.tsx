@@ -50,7 +50,7 @@ export function HBars({ rows, color = INK.main }: { rows: { key: string; label: 
 }
 
 /** One value for each season or week, oldest at the left. */
-export function Columns({ rows, label, color = INK.main, everyLabel = true }: { rows: { key: string; label: string; value: number | null; display: string }[]; label: string; color?: string; everyLabel?: boolean }) {
+export function Columns({ rows, label, color = INK.main, everyLabel = true }: { rows: { key: string; label: string; value: number | null; display: string; tip?: string }[]; label: string; color?: string; everyLabel?: boolean }) {
     const { box, mark, node } = useTip();
     const max = Math.max(...rows.map((r) => r.value ?? 0), 0);
     const step = everyLabel ? 1 : Math.ceil(rows.length / 4);
@@ -58,7 +58,7 @@ export function Columns({ rows, label, color = INK.main, everyLabel = true }: { 
         <div ref={box} className="relative" dir="ltr" role="group" aria-label={label}>
             <div className="flex h-36 items-end gap-0.5 border-b border-stone-300">
                 {rows.map((r) => (
-                    <div key={r.key} {...mark(<bdi>{`${r.label}: ${r.display}`}</bdi>)} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+                    <div key={r.key} {...mark(<bdi>{r.tip ?? `${r.label}: ${r.display}`}</bdi>)} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
                         {(everyLabel || (!!r.value && rows.length <= 30)) && <span className="mb-1 text-xs font-medium tabular-nums">{r.display}</span>}
                         <div className="w-full max-w-6 rounded-t" style={{ height: `${max > 0 ? ((r.value ?? 0) / max) * 80 : 0}%`, background: color }} />
                     </div>
@@ -270,6 +270,95 @@ export function PlanMap({ areas, dots = [], label }: { areas: { key: string; nam
                     );
                 })}
             </svg>
+            {node}
+        </div>
+    );
+}
+
+/** Parts of one whole in a single bar, each named with its number so colour is never the only sign. */
+export function SplitBar({ parts, number }: { parts: { key: string; label: string; value: number; color: string }[]; number: (value: number) => string }) {
+    const { box, mark, node } = useTip();
+    const total = parts.reduce((sum, p) => sum + p.value, 0);
+    return (
+        <div ref={box} className="relative">
+            <div className="flex h-3 gap-0.5">
+                {parts
+                    .filter((p) => p.value > 0)
+                    .map((p) => (
+                        <div key={p.key} {...mark(`${p.label}: ${number(p.value)}`)} className="min-w-1 rounded-sm outline-offset-2" style={{ flexGrow: p.value / total, flexBasis: 0, background: p.color }} />
+                    ))}
+            </div>
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {parts.map((p) => (
+                    <li key={p.key} className="flex items-center gap-1.5">
+                        <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ background: p.color }} />
+                        {p.label}
+                        <span className="font-medium tabular-nums">{number(p.value)}</span>
+                    </li>
+                ))}
+            </ul>
+            {node}
+        </div>
+    );
+}
+
+/** The same amount now and before, for each name: two thin bars on one scale. */
+export function PairBars({ rows, names, colors = [INK.main, INK.other] }: { rows: { key: string; label: string; now: number; before: number; display: [string, string] }[]; names: [string, string]; colors?: [string, string] }) {
+    const { box, mark, node } = useTip();
+    const max = Math.max(...rows.flatMap((r) => [r.now, r.before]), 0);
+    return (
+        <div ref={box} className="relative">
+            <ul className="mb-3 flex flex-wrap gap-4 text-sm">
+                {names.map((name, i) => (
+                    <li key={name} className="flex items-center gap-1.5">
+                        <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ background: colors[i] }} /> {name}
+                    </li>
+                ))}
+            </ul>
+            <div className="space-y-4">
+                {rows.map((r) => (
+                    <div key={r.key}>
+                        <p className="text-sm">
+                            <bdi>{r.label}</bdi>
+                        </p>
+                        {[r.now, r.before].map((value, i) => (
+                            <div key={names[i]} {...mark(`${r.label} · ${names[i]}: ${r.display[i]}`)} className="mt-0.5 flex items-center gap-2 rounded outline-offset-2">
+                                <div className="h-2.5 flex-1">
+                                    <div className="h-full rounded-e" style={{ width: `${max > 0 && value > 0 ? Math.max(0.5, (value / max) * 100) : 0}%`, background: colors[i] }} />
+                                </div>
+                                <span className={`w-24 shrink-0 text-end text-sm tabular-nums ${i === 0 ? 'font-medium' : 'text-stone-600'}`}>{r.display[i]}</span>
+                            </div>
+                        ))}
+                    </div>
+                ))}
+            </div>
+            {node}
+        </div>
+    );
+}
+
+/** A small line of values over time, oldest at the left. The scale fits the values, so only their movement is to be read. */
+export function Spark({ points, label, color = INK.main }: { points: { key: string; value: number; tip: ReactNode; at: number }[]; label: string; color?: string }) {
+    const { box, mark, node } = useTip();
+    const values = points.map((p) => p.value);
+    const low = Math.min(...values);
+    // A change of a few hundredths should not look like a steep fall.
+    const room = Math.max(Math.max(...values) - low, 0.1);
+    const middle = (Math.max(...values) + low) / 2;
+    const first = points[0]?.at ?? 0;
+    const time = (points[points.length - 1]?.at ?? 0) - first || 1;
+    const x = (at: number) => 4 + ((at - first) / time) * 92;
+    const y = (value: number) => 50 - ((value - middle) / room) * 80;
+    return (
+        <div ref={box} className="relative h-14" dir="ltr" role="group" aria-label={label}>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
+                <polyline points={points.map((p) => `${x(p.at)},${y(p.value)}`).join(' ')} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            </svg>
+            {points.map((p, i) => (
+                <span key={p.key} {...mark(p.tip)} className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full" style={{ left: `${x(p.at)}%`, top: `${y(p.value)}%` }}>
+                    <span className={`rounded-full ring-2 ring-white ${i === points.length - 1 ? 'size-2.5' : 'size-1.5'}`} style={{ background: color }} />
+                </span>
+            ))}
             {node}
         </div>
     );

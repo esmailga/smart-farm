@@ -2,6 +2,7 @@
 
 namespace App\Domains\Equipment\Notifications;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Org\Resources\EquipmentResource;
@@ -35,25 +36,28 @@ class ServiceDue extends Notification implements ShouldQueue
     {
         [$equipment, $organization] = $this->load();
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject($this->title($equipment))
             ->greeting(__('notifications.greeting', ['name' => $notifiable->name]))
-            ->line($this->body($equipment, $organization))
-            ->action(__('notifications.service_due.open'), $this->url($equipment, $organization));
+            ->line($this->body($equipment, $organization));
+        $url = $this->url($notifiable, $equipment, $organization);
+
+        return $url === null ? $mail : $mail->action(__('notifications.service_due.open'), $url);
     }
 
     /** @return array<string, mixed> */
     public function toDatabase(User $notifiable): array
     {
-        return $this->withLocale($notifiable->preferredLocale(), function () {
+        return $this->withLocale($notifiable->preferredLocale(), function () use ($notifiable) {
             [$equipment, $organization] = $this->load();
+            $url = $this->url($notifiable, $equipment, $organization);
 
             return PanelNotification::make()
                 ->warning()
                 ->icon('heroicon-o-wrench-screwdriver')
                 ->title($this->title($equipment))
                 ->body($this->body($equipment, $organization))
-                ->actions([Action::make('open')->label(__('notifications.service_due.open'))->url($this->url($equipment, $organization))->markAsRead()])
+                ->actions($url === null ? [] : [Action::make('open')->label(__('notifications.service_due.open'))->url($url)->markAsRead()])
                 ->getDatabaseMessage();
         });
     }
@@ -87,8 +91,10 @@ class ServiceDue extends Notification implements ShouldQueue
         return rtrim(rtrim(number_format($value, 1, '.', ''), '0'), '.');
     }
 
-    private function url(Equipment $equipment, Organization $organization): string
+    /** Null for a member who may not open the organization panel. */
+    private function url(User $user, Equipment $equipment, Organization $organization): ?string
     {
-        return EquipmentResource::getUrl('view', ['record' => $equipment, 'tenant' => $organization], panel: 'org');
+        return app(AccessManager::class)->opensPanel($user, $organization)
+            ? EquipmentResource::getUrl('view', ['record' => $equipment, 'tenant' => $organization], panel: 'org') : null;
     }
 }

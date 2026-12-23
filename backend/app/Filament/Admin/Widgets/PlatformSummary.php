@@ -19,6 +19,8 @@ class PlatformSummary extends StatsOverviewWidget
 
     protected ?string $pollingInterval = null;
 
+    protected int|string|array $columnSpan = 'full';
+
     protected function getStats(): array
     {
         $payments = (int) PaymentSubmissionResource::getNavigationBadge();

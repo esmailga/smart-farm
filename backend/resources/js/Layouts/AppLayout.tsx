@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { CSSProperties, PropsWithChildren } from 'react';
 import FarmSideNav from '../Components/FarmSideNav';
+import HomeSideNav from '../Components/HomeSideNav';
 import FarmTabs from '../Components/FarmTabs';
 import LanguageSwitcher from '../Components/LanguageSwitcher';
 import { useTranslation } from '../lib/i18n';
@@ -9,11 +10,10 @@ import type { SharedProps } from '../types';
 const link = 'flex min-h-11 items-center rounded-md px-2 text-sm text-stone-600 hover:bg-stone-100 hover:text-stone-900';
 
 export default function AppLayout({ title, children, fullWidth = false }: PropsWithChildren<{ title: string; fullWidth?: boolean }>) {
-    const { auth, farmBilling, farmNav, areaColors } = usePage<SharedProps>().props;
+    const { auth, farmBilling, farmNav, homeNav, areaColors } = usePage<SharedProps>().props;
     const { t } = useTranslation();
-    const pages = farmNav && farmNav.links.length > 0 ? farmNav : null;
-    const sidePanel = pages !== null && !pages.always_row;
-    // A side panel needs more room.
+    // On computers every page of a signed-in person has a side panel, which needs more room.
+    const sidePanel = Boolean(farmNav ?? homeNav);
     const width = fullWidth ? '' : `mx-auto ${sidePanel ? 'max-w-7xl' : 'max-w-6xl'}`;
     const area = farmNav?.area ? areaColors[farmNav.area] : undefined;
 
@@ -47,9 +47,9 @@ export default function AppLayout({ title, children, fullWidth = false }: PropsW
                     </div>
                 </div>
             </header>
-            {pages && (
-                <div className={sidePanel ? 'md:hidden' : ''}>
-                    <FarmTabs nav={pages} colors={areaColors} className={width} />
+            {farmNav && (
+                <div className="md:hidden">
+                    <FarmTabs nav={farmNav} colors={areaColors} className={width} />
                 </div>
             )}
             {farmBilling && (
@@ -72,14 +72,20 @@ export default function AppLayout({ title, children, fullWidth = false }: PropsW
             {fullWidth ? (
                 // The map puts the farm's pages in its own side panel.
                 <main className="min-h-0 flex-1">{children}</main>
-            ) : pages && sidePanel ? (
+            ) : sidePanel ? (
                 <div className={`gap-6 px-4 md:flex lg:gap-8 print:block ${width}`}>
                     <aside className="hidden w-52 shrink-0 py-8 md:block lg:w-56 print:hidden">
-                        <div className="sticky top-4 rounded-xl border border-stone-200 bg-white p-3">
-                            <p className="px-2 pb-2 font-semibold">
-                                <bdi>{pages.name}</bdi>
-                            </p>
-                            <FarmSideNav nav={pages} colors={areaColors} />
+                        <div className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl border border-stone-200 bg-white p-3">
+                            {farmNav ? (
+                                <>
+                                    <p className="px-2 pb-2 font-semibold">
+                                        <bdi>{farmNav.name}</bdi>
+                                    </p>
+                                    <FarmSideNav nav={farmNav} colors={areaColors} />
+                                </>
+                            ) : (
+                                homeNav && <HomeSideNav nav={homeNav} colors={areaColors} />
+                            )}
                         </div>
                     </aside>
                     <main className="sf-page min-w-0 flex-1 py-5 sm:py-8">{children}</main>

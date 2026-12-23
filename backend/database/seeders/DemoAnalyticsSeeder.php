@@ -225,7 +225,7 @@ class DemoAnalyticsSeeder extends Seeder
             $end = $closed !== null ? $on->addDays($closed) : null;
             $case = (string) Str::uuid7();
             DB::table('health_cases')->insert(['id' => $case, 'organization_id' => $farm->organization_id, 'farm_id' => $farm->id, 'number' => ++$number, 'target' => 'plants', 'land_unit_id' => $area->id, 'crop_id' => $this->crop,
-                'source' => 'worker', 'status' => $end ? 'closed' : 'treating', 'severity' => 'medium', 'priority' => 'normal', 'opened_at' => $on, 'closed_at' => $end, 'outcome' => $end ? 'resolved' : null, 'created_at' => $on, 'updated_at' => $on]);
+                'source' => 'worker', 'status' => $end ? 'closed' : 'treating', 'severity' => 'moderate', 'priority' => 'normal', 'opened_at' => $on, 'closed_at' => $end, 'outcome' => $end ? 'resolved' : null, 'created_at' => $on, 'updated_at' => $on]);
             DB::table('health_case_plants')->insert(array_map(fn (int $t) => ['health_case_id' => $case, 'plant_id' => $trees[$t]], $places));
             DB::table('diagnoses')->insert(['id' => (string) Str::uuid7(), 'health_case_id' => $case, 'health_condition_id' => $condition, 'confidence' => 'high', 'status' => 'confirmed', 'created_at' => $on, 'updated_at' => $on]);
             $rx = (string) Str::uuid7();

@@ -2,6 +2,7 @@
 
 namespace App\Domains\Analysis\Notifications;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
@@ -40,18 +41,20 @@ class LabTestUpdated extends Notification implements ShouldQueue
             $test = LabTest::query()->withoutGlobalScopes()->with(['landUnit', 'source'])->findOrFail($this->testId);
             $farm = Farm::query()->withoutGlobalScopes()->findOrFail($test->farm_id);
 
+            $url = $this->url($notifiable, $test, $farm);
+
             return PanelNotification::make()
                 ->info()
                 ->icon('heroicon-o-beaker')
                 ->title(__("notifications.lab_test.{$this->event}", ['kind' => $test->kind->getLabel(), 'place' => $test->place()]))
                 ->body(__('notifications.lab_test.'.($this->event === 'requested' ? 'assign' : 'farm'), ['farm' => $farm->name]))
-                ->actions([Action::make('open')->label(__('notifications.lab_test.open'))->url($this->url($notifiable, $test, $farm))->markAsRead()])
+                ->actions($url === null ? [] : [Action::make('open')->label(__('notifications.lab_test.open'))->url($url)->markAsRead()])
                 ->getDatabaseMessage();
         });
     }
 
-    /** Doctors and engineers open the test in their own panel, everyone else in the organization's. */
-    private function url(User $user, LabTest $test, Farm $farm): string
+    /** Doctors and engineers open the test in their own panel, everyone else in the organization's, if they may open it. */
+    private function url(User $user, LabTest $test, Farm $farm): ?string
     {
         $has = fn (FeatureCode $feature) => app(Entitlements::class)->enabled($farm, $feature);
         $panel = match (true) {
@@ -60,6 +63,11 @@ class LabTestUpdated extends Notification implements ShouldQueue
             default => 'org',
         };
 
-        return LabTestResource::getUrl('view', ['record' => $test->id, 'tenant' => Organization::query()->findOrFail($farm->organization_id)], panel: $panel);
+        $organization = Organization::query()->findOrFail($farm->organization_id);
+        if ($panel === 'org' && ! app(AccessManager::class)->opensPanel($user, $organization)) {
+            return null;
+        }
+
+        return LabTestResource::getUrl('view', ['record' => $test->id, 'tenant' => $organization], panel: $panel);
     }
 }
