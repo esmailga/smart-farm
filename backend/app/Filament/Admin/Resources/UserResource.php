@@ -18,10 +18,13 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Arr;
 
 class UserResource extends Resource
 {
     use TranslatedResource;
+
+    private const GUARDED = ['is_active', 'is_platform_admin'];
 
     protected static ?string $model = User::class;
 
@@ -43,10 +46,36 @@ class UserResource extends Resource
                 ->required(fn (string $operation): bool => $operation === 'create')
                 ->dehydrated(fn (?string $state): bool => filled($state))
                 ->rule('min:8'),
-            Toggle::make('is_active')->label(__('fields.is_active'))->default(true),
+            Toggle::make('is_active')->label(__('fields.is_active'))->default(true)
+                ->helperText(fn (?User $record) => self::isSelf($record) ? __('fields.own_account_help') : __('fields.user_is_active_help'))
+                ->disabled(fn (?User $record) => self::isSelf($record)),
             Toggle::make('is_platform_admin')->label(__('fields.is_platform_admin'))
-                ->helperText(__('fields.is_platform_admin_help')),
+                ->helperText(__('fields.is_platform_admin_help'))
+                ->disabled(fn (?User $record) => self::isSelf($record)),
         ]);
+    }
+
+    /**
+     * Being active and being a platform admin are not mass assignable, so nothing else can change
+     * them by accident. Only this form sets them, and never on the admin's own account.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function save(User $user, array $data): User
+    {
+        $user->fill(Arr::except($data, self::GUARDED));
+        if (! self::isSelf($user)) {
+            $user->forceFill(Arr::only($data, self::GUARDED));
+        }
+        $user->save();
+
+        return $user;
+    }
+
+    /** Nobody can lock themselves out. */
+    private static function isSelf(?User $user): bool
+    {
+        return $user !== null && $user->exists && $user->is(auth()->user());
     }
 
     public static function table(Table $table): Table

@@ -71,18 +71,24 @@ final class CatalogueSchema
             ->imageSize(32);
     }
 
+    /** Equipment types have no base_id: an organization can only add its own, not change the platform's. */
+    private static function isCustomised(Model $record): bool
+    {
+        return ($record->getAttributes()['base_id'] ?? null) !== null;
+    }
+
     /** Platform item, customised copy, or the organization's own item. */
     public static function sourceColumn(): TextColumn
     {
         return TextColumn::make('source')->label(__('fields.catalogue_source'))->badge()
             ->state(fn (Model $record) => match (true) {
                 $record->getAttribute('organization_id') === null => __('fields.catalogue_source_platform'),
-                $record->getAttribute('base_id') !== null => __('fields.catalogue_source_customised'),
+                self::isCustomised($record) => __('fields.catalogue_source_customised'),
                 default => __('fields.catalogue_source_own'),
             })
             ->color(fn (Model $record) => match (true) {
                 $record->getAttribute('organization_id') === null => 'gray',
-                $record->getAttribute('base_id') !== null => 'warning',
+                self::isCustomised($record) => 'warning',
                 default => 'success',
             });
     }
