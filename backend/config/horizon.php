@@ -207,8 +207,22 @@ return [
             'maxJobs' => 0,
             'memory' => 128,
             'tries' => 1,
-            // Longer than the longest job (satellite imagery, 540 s), because Horizon stops busy
-            // workers after this time when it scales down. Keep it below retry_after in config/queue.php.
+            'timeout' => 60,
+            'nice' => 0,
+        ],
+
+        // Satellite downloads. The timeout is longer than the job's own (540 s), because Horizon
+        // stops busy workers after this time when it scales down.
+        'supervisor-imagery' => [
+            'connection' => 'redis-imagery',
+            'queue' => ['imagery'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
             'timeout' => 570,
             'nice' => 0,
         ],
@@ -221,11 +235,17 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            'supervisor-imagery' => [
+                'maxProcesses' => 2,
+            ],
         ],
 
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 3,
+            ],
+            'supervisor-imagery' => [
+                'maxProcesses' => 1,
             ],
         ],
     ],

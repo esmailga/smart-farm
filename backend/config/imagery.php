@@ -14,6 +14,9 @@ return [
     'timeout' => (int) env('IMAGERY_WORKER_TIMEOUT', 240),
     'job_seconds' => 500,
 
+    // Downloads have their own queue, with longer limits than other jobs (config/queue.php and config/horizon.php).
+    'queue_connection' => env('IMAGERY_QUEUE_CONNECTION', 'redis-imagery'),
+
     // Overlay PNGs. Private: they are served through an authorized route.
     'disk' => env('IMAGERY_DISK', 'local'),
 

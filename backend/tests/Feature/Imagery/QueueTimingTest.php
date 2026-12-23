@@ -12,13 +12,25 @@ class QueueTimingTest extends TestCase
     #[Test]
     public function a_long_imagery_job_is_neither_stopped_nor_started_twice(): void
     {
-        $job = (new RefreshFarmImagery('farm'))->timeout;
-        $horizon = config('horizon.defaults.supervisor-1.timeout');
-        $retryAfter = config('queue.connections.redis.retry_after');
+        config(['imagery.queue_connection' => 'redis-imagery']);
+        $job = new RefreshFarmImagery('farm');
+        $supervisor = config('horizon.defaults.supervisor-imagery');
+        $queue = config("queue.connections.{$job->connection}");
+
+        $this->assertSame($supervisor['connection'], $job->connection);
+        $this->assertSame($supervisor['queue'], [$job->queue]);
+        $this->assertSame($queue['queue'], $job->queue);
 
         $this->assertGreaterThan(config('imagery.timeout'), config('imagery.job_seconds'));
-        $this->assertGreaterThan(config('imagery.job_seconds'), $job);
-        $this->assertGreaterThan($job, $horizon);
-        $this->assertGreaterThan($horizon, $retryAfter);
+        $this->assertGreaterThan(config('imagery.job_seconds'), $job->timeout);
+        $this->assertGreaterThan($job->timeout, $supervisor['timeout']);
+        $this->assertGreaterThan($supervisor['timeout'], $queue['retry_after']);
+    }
+
+    #[Test]
+    public function other_jobs_keep_their_short_limits(): void
+    {
+        $this->assertSame(60, config('horizon.defaults.supervisor-1.timeout'));
+        $this->assertGreaterThan(60, config('queue.connections.redis.retry_after'));
     }
 }
