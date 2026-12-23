@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import AreaIcon from '../../Components/AreaIcon';
+import FarmSideNav from '../../Components/FarmSideNav';
 import FarmMap, { type DrawMode, type MapFocus } from '../../Components/map/FarmMap';
 import { CompactCropPicker, EMPTY_CROP } from '../../Components/CropFields';
 import GridDialog from '../../Components/map/GridDialog';
@@ -14,6 +15,7 @@ import DesuckerDialog from '../../Components/plant/DesuckerDialog';
 import TestLayerPanel from '../../Components/map/TestLayerPanel';
 import HealthLayerPanel from '../../Components/map/HealthLayerPanel';
 import ImageryLayerPanel from '../../Components/imagery/ImageryLayerPanel';
+import { useWeakSpots } from '../../Components/imagery/useWeakSpots';
 import type { ImageryLayer, VegetationIndex } from '../../Components/imagery/types';
 import ImportDialog from '../../Components/map/ImportDialog';
 import IrrigationAssetForm from '../../Components/map/IrrigationAssetForm';
@@ -73,6 +75,9 @@ type Task =
 
 /** Tasks that draw an area, which can be drawn point by point or freehand. */
 const AREA_TASKS: Task['kind'][] = ['draw-unit', 'draw-shape', 'grid-area', 'select', 'draw-outline'];
+
+/** Degrees shown around a weak spot (about 80 m). */
+const SPOT_MARGIN = 0.0007;
 
 function geometryBounds(geometry: Geometry): Bounds {
     const coords: number[][] = [];
@@ -136,7 +141,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [taskForm, setTaskForm] = useState<{ landUnitId: string | null } | null>(null);
     const [taskBusy, setTaskBusy] = useState<string | null>(null);
     useEffect(() => setTasks(initialTasks), [initialTasks]);
-    const { areaColors } = usePage<SharedProps>().props;
+    const { areaColors, farmNav } = usePage<SharedProps>().props;
     const areaStyle = (area: string) => ({ '--area': areaColors[area] }) as CSSProperties;
     const hasTools = can.edit || can.fertilizer || can.irrigation;
     const tabs: Tab[] = [...(initialTasks.length > 0 || can.tasks_manage || can.tasks_own ? (['tasks'] as const) : []), 'areas', ...(hasTools ? (['tools'] as const) : [])];
@@ -251,12 +256,23 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
             current = false;
         };
     }, [imageryOn, imagery, urls.imagery_layer, t]);
-    const imageryOverlay = useMemo(() => {
+    const imageryScene = useMemo(() => {
         if (!imageryOn || !imagery) return null;
         const withIndex = imagery.scenes.filter((s) => s.overlays[imageryIndex]);
-        const scene = withIndex.find((s) => s.id === imagerySceneId) ?? withIndex[0];
-        return scene?.overlays[imageryIndex] ?? null;
+        return withIndex.find((s) => s.id === imagerySceneId) ?? withIndex[0] ?? null;
     }, [imageryOn, imagery, imageryIndex, imagerySceneId]);
+    const imageryOverlay = imageryScene?.overlays[imageryIndex] ?? null;
+    const [weakSpotsOn, setWeakSpotsOn] = useState(true);
+    const weakSpots = useWeakSpots(weakSpotsOn, imageryScene?.weak_spots_url, imageryIndex);
+    const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
+    const openWeakSpot = (id: string) => {
+        const spot = weakSpots.spots.find((s) => s.id === id);
+        if (!spot) return;
+        setActiveSpotId(id);
+        // With some of the area around it: a spot can be only 20 m wide.
+        const [w, s, e, n] = geometryBounds(spot.geometry);
+        setFocus({ key: Date.now(), bounds: [w - SPOT_MARGIN, s - SPOT_MARGIN, e + SPOT_MARGIN, n + SPOT_MARGIN], besidePanel: true });
+    };
 
     // Soil and leaf tests layer: areas coloured by the latest number of one measurement.
     const [testsOn, setTestsOn] = useState(false);
@@ -671,6 +687,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         <p className="text-xs text-stone-500">
                             <bdi>{farm.organization}</bdi> · {usageText}
                         </p>
+                        {farmNav && !farmNav.always_row && (
+                            <div className="-mx-2 mt-2">
+                                <FarmSideNav nav={farmNav} colors={areaColors} columns={2} />
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1 border-b border-stone-200 px-2 md:hidden">
@@ -1070,6 +1091,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         preview={preview}
                         focus={focus}
                         overlay={imageryOverlay}
+                        weakSpots={weakSpots.spots}
+                        activeSpotId={activeSpotId}
                         dir={dir}
                         expanded={expanded}
                         onToggleExpanded={toggleExpanded}
@@ -1078,6 +1101,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         onPlantClick={openPlant}
                         onUnitClick={selectUnit}
                         onAssetClick={selectAsset}
+                        onSpotClick={setActiveSpotId}
                         describePlant={describePlant}
                         onPlantsMoved={onPlantsMoved}
                     />
@@ -1189,6 +1213,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                             index={imageryIndex}
                             sceneId={imagerySceneId}
                             pageUrl={urls.imagery}
+                            weakSpots={weakSpots}
+                            weakSpotsOn={weakSpotsOn}
+                            activeSpotId={activeSpotId}
+                            onWeakSpots={setWeakSpotsOn}
+                            onSpot={openWeakSpot}
                             onIndex={setImageryIndex}
                             onScene={setImagerySceneId}
                             onClose={() => setImageryOn(false)}

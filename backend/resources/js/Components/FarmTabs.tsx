@@ -4,13 +4,16 @@ import { useTranslation } from '../lib/i18n';
 import type { FarmNav } from '../types';
 import AreaIcon from './AreaIcon';
 
-/** The farm's own pages, each in its area's colour. On phones the row slides sideways. */
+/** The farm's own pages, each in its area's colour, in a row that slides sideways: for phones, and for workers on every screen. Others have FarmSideNav on computers. */
 export default function FarmTabs({ nav, colors, className = '' }: { nav: FarmNav; colors: Record<string, string>; className?: string }) {
     const { t } = useTranslation();
     const active = useRef<HTMLAnchorElement>(null);
 
     // Keep the open page's tab in view when the row is wider than the screen.
-    useEffect(() => active.current?.scrollIntoView({ block: 'nearest', inline: 'center' }), [nav.active]);
+    useEffect(() => {
+        // Newer browsers return a promise here, which must not become the effect's clean-up.
+        active.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [nav.active]);
 
     return (
         <nav aria-label={`${t('farm_nav.title')}: ${nav.name}`} className="shrink-0 border-b border-stone-200 bg-white print:hidden">

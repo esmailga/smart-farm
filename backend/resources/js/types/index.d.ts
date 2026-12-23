@@ -31,6 +31,8 @@ export interface FarmPageLink {
 export interface FarmNav {
     name: string;
     links: FarmPageLink[];
+    /** Workers have the row of pages across the top on computers too, instead of the side panel. */
+    always_row: boolean;
     active: FarmPageLink['key'] | null;
     area: string | null;
 }

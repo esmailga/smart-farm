@@ -8,8 +8,10 @@ use App\Domains\Farms\Models\Farm;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Imagery\Jobs\RefreshFarmImagery;
 use App\Domains\Imagery\Models\ImageryOverlay;
+use App\Domains\Imagery\Models\ImageryScene;
 use App\Domains\Imagery\Services\FarmImagery;
 use App\Domains\Imagery\Services\ImageryRefresher;
+use App\Domains\Imagery\Services\WeakSpots;
 use App\Domains\Reports\Reports\ImageryReport;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
@@ -62,6 +64,17 @@ class ImageryController extends Controller
         abort_unless($this->enabled($farm), 403);
 
         return response()->json(['scenes' => $imagery->scenes($farm), 'legends' => $imagery->legends()]);
+    }
+
+    /** Weak spots of one index in one image, for the outlines on the map. */
+    public function weakSpots(Request $request, Farm $farm, ImageryScene $scene, WeakSpots $spots): JsonResponse
+    {
+        abort_unless($scene->farm_id === $farm->id, 404);
+        Gate::authorize('view', $farm);
+        abort_unless($this->enabled($farm), 403);
+        $data = $request->validate(['index' => ['required', 'in:'.implode(',', config('imagery.indices'))]]);
+
+        return response()->json(['spots' => $spots->forScene($farm, $scene, $data['index'], Gate::allows('report', [HealthCase::class, $farm]))]);
     }
 
     public function overlay(Farm $farm, ImageryOverlay $overlay): StreamedResponse

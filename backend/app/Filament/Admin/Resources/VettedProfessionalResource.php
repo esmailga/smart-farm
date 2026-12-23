@@ -110,9 +110,10 @@ class VettedProfessionalResource extends Resource
 
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('user'))
+            ->recordClasses('sf-stack-actions')
             ->columns([
-                TextColumn::make('user.name')->label(__('fields.name'))->searchable(),
-                TextColumn::make('user.email')->label(__('fields.email'))->searchable()->toggleable(),
+                TextColumn::make('user.name')->label(__('fields.name'))->searchable(['name', 'email'])
+                    ->description(fn (VettedProfessional $record) => $record->user?->email),
                 TextColumn::make('type')->label(__('fields.professional_type'))->badge(),
                 TextColumn::make('status')->label(__('fields.status'))->badge(),
                 TextColumn::make('region')->label(__('fields.region'))->placeholder('—')->toggleable(),
