@@ -18,7 +18,7 @@ class LoginController extends Controller
 {
     public function create(): Response
     {
-        return Inertia::render('Auth/Login');
+        return Inertia::render('Auth/Login', ['password_changed' => session('password_changed') === true]);
     }
 
     public function store(Request $request, PasskeyOffer $offer): RedirectResponse

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domains\Access\Enums\Role;
+use App\Domains\Access\Notifications\ResetPassword;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Access\Services\AccessMemory;
 use App\Domains\Billing\Enums\FeatureCode;
@@ -233,6 +234,12 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     private function panelOrganizations(): Collection
     {
         return $this->usableOrganizations()->get()->filter(fn (Organization $organization) => app(AccessManager::class)->opensPanel($this, $organization))->values();
+    }
+
+    /** Our own mail, in the person's language, instead of the framework's. */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPassword($token));
     }
 
     /** Mail and notifications go out in the user's language. */

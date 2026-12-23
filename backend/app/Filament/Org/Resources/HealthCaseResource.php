@@ -113,7 +113,7 @@ class HealthCaseResource extends Resource
                 TextEntry::make('reported_symptoms')->label(__('fields.reported_symptoms'))->badge()->color('warning')->columnSpanFull()
                     ->placeholder('—')
                     ->state(fn (HealthCase $record) => static::symptomNames($record, reported: true)),
-                ImageEntry::make('reported_photos')->label(__('fields.photos'))->columnSpanFull()->imageHeight(96)
+                ImageEntry::make('reported_photos')->label(__('fields.photos'))->alt(__('fields.photos'))->columnSpanFull()->imageHeight(96)
                     ->visible(fn (HealthCase $record) => $record->photos()->whereNull('health_case_examination_id')->exists())
                     ->state(fn (HealthCase $record) => $record->photos()->whereNull('health_case_examination_id')->get()
                         ->map(fn ($p) => route('farms.case-photos.show', [$record->farm_id, $p->id]))->all()),

@@ -14,6 +14,7 @@ use App\Domains\Billing\Notifications\PaymentReviewed;
 use App\Domains\Billing\Notifications\PaymentSubmitted;
 use App\Domains\Tenancy\Models\Organization;
 use App\Models\User;
+use App\Support\Money;
 use App\Support\Uploads\ImageUploads;
 use App\Support\Uploads\ImageUse;
 use Brick\Math\BigDecimal;
@@ -59,9 +60,15 @@ class Payments
 
         $payment = DB::transaction(function () use ($invoice, $data, $by, $receipt, $method, $amount): PaymentSubmission {
             // The invoice may have been paid or cancelled since the page was opened.
-            $status = Invoice::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($invoice->id)->status;
-            if ($status !== InvoiceStatus::Unpaid) {
+            $current = Invoice::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($invoice->id);
+            if ($current->status !== InvoiceStatus::Unpaid) {
                 throw ValidationException::withMessages(['amount' => __('messages.billing_invoice_not_open')]);
+            }
+            // The same payment sent twice would be counted twice: next to one still waiting, only the rest can be paid.
+            if ($current->hasPendingPayment() && $amount->isGreaterThan($current->missing())) {
+                throw ValidationException::withMessages(['amount' => BigDecimal::of($current->missing())->isZero()
+                    ? __('messages.billing_payment_waiting')
+                    : __('messages.billing_payment_above_missing', ['amount' => Money::format($current->missing())])]);
             }
             $payment = PaymentSubmission::query()->create([
                 'organization_id' => $invoice->organization_id,

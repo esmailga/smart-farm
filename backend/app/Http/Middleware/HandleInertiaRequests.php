@@ -78,7 +78,7 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * A banner on farm pages when the trial is ending, the subscription is in its
-     * grace period, or the farm is read-only.
+     * grace period, or the farm is read-only. Only people who can pay read about the subscription.
      *
      * @return array{state: string, message: string, read_only: bool, url: string|null, action: string}|null
      */
@@ -100,12 +100,18 @@ class HandleInertiaRequests extends Middleware
         }
         $organization = Organization::query()->find($farm->organization_id);
         $canPay = $organization && app(AccessManager::class)->can($user, $organization, Permission::BillingManage);
+        if (! $canPay) {
+            // Billing is for the people who can pay for it; the others only need to know why nothing can be changed.
+            return ! $status['read_only'] ? null : [
+                'state' => $status['state'], 'message' => __('billing.banner.view_only'), 'read_only' => true, 'url' => null, 'action' => '',
+            ];
+        }
 
         return [
             'state' => $status['state'],
             'message' => __('billing.banner.'.$status['state'], ['date' => $endsAt?->translatedFormat('j F Y')]),
             'read_only' => $status['read_only'],
-            'url' => $canPay ? Billing::getUrl(panel: 'org', tenant: $organization) : null,
+            'url' => Billing::getUrl(panel: 'org', tenant: $organization),
             'action' => __('billing.banner.renew'),
         ];
     }

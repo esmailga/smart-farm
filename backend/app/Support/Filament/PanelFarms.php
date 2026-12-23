@@ -10,8 +10,9 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The doctor and engineer panels reuse the organization panel's pages, but only for farms
- * with that panel's add-on. Every other panel shows all the farms a person can open.
+ * Members see the farms they work on, and what belongs to those farms or to the whole
+ * organization. The doctor and engineer panels reuse the organization panel's pages, but only
+ * for farms with that panel's add-on.
  */
 class PanelFarms
 {
@@ -34,7 +35,7 @@ class PanelFarms
 
     /**
      * Limits records to the panel's farms, plus those shared by the whole organization
-     * (no farm). Leaves the query alone in panels without a required add-on.
+     * (no farm). Leaves the platform's own panel alone.
      *
      * @template TQuery of Builder
      *
@@ -43,14 +44,22 @@ class PanelFarms
      */
     public static function limit(Builder $query, string $column = 'farm_id'): Builder
     {
-        if (self::requiredFeature() === null) {
+        if (! tenancy()->initialized) {
             return $query;
         }
-        $user = auth()->user();
-        $access = app(AccessManager::class);
-        $ids = $user instanceof User ? Farm::query()->get()
-            ->filter(fn (Farm $farm) => $access->canOpenFarm($user, $farm) && self::includes($farm))->modelKeys() : [];
+        // What belonged to a farm that was deleted stays in the organization panel's lists.
+        $ids = self::ids(withTrashed: self::requiredFeature() === null);
 
         return $query->where(fn (Builder $q) => $q->whereNull($column)->orWhereIn($column, $ids));
+    }
+
+    /** @return list<string> the farms of the organization this person can open in this panel */
+    public static function ids(bool $withTrashed = false): array
+    {
+        $user = auth()->user();
+        $access = app(AccessManager::class);
+
+        return $user instanceof User ? Farm::query()->when($withTrashed, fn (Builder $q) => $q->withTrashed())->get()
+            ->filter(fn (Farm $farm) => $access->canOpenFarm($user, $farm) && self::includes($farm))->modelKeys() : [];
     }
 }

@@ -6,6 +6,7 @@ use App\Domains\Billing\Services\FarmBillingStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Auth\SignIn;
+use App\Filament\Org\Pages\Billing as BillingPage;
 use App\Filament\Org\Pages\OrgDashboard;
 use App\Http\Middleware\InitializeTenancyFromFilament;
 use App\Http\Middleware\RequireOrganizationPanel;
@@ -40,7 +41,8 @@ class OrgPanelProvider extends PanelProvider
     {
         $organization = tenant();
         $user = auth()->user();
-        if (! $organization instanceof Organization || ! $user) {
+        // Billing is for the people who can pay for it.
+        if (! $organization instanceof Organization || ! $user || ! BillingPage::canAccess()) {
             return [];
         }
         $status = app(FarmBillingStatus::class);
@@ -65,7 +67,7 @@ class OrgPanelProvider extends PanelProvider
             ->profile()
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
-            // Farms in their grace period or read-only, so owners notice before it matters.
+            // Farms in their grace period or read-only, so the people who pay notice before it matters.
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => view('filament.partials.billing-banner', [
                 'farms' => self::farmsNeedingRenewal(),
             ]))

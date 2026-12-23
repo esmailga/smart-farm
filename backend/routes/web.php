@@ -5,6 +5,7 @@ use App\Domains\Analytics\Services\AnalyticsAccess;
 use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasskeyController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Billing\BillingFileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Farms\AnalyticsController;
@@ -41,6 +42,10 @@ Route::redirect('/', '/dashboard');
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:20,1');
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'send'])->name('password.email')->middleware('throttle:6,1,forgot-password');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update')->middleware('throttle:6,1,reset-password');
 });
 
 Route::middleware('auth')->group(function (): void {

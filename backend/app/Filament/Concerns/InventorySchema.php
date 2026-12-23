@@ -6,6 +6,7 @@ use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Reference\Enums\Dimension;
 use App\Domains\Reference\Models\Unit;
+use App\Support\Filament\PanelFarms;
 use App\Support\Localization\Locales;
 use Illuminate\Support\Number;
 
@@ -35,15 +36,13 @@ final class InventorySchema
 
     public static function symbol(string $code): string
     {
-        static $symbols = [];
-
-        return $symbols[$code.app()->getLocale()] ??= (string) (Unit::query()->whereNull('organization_id')->where('code', $code)->first()?->symbol ?? $code);
+        return Unit::symbolOf($code);
     }
 
     /** @return array<string, string> */
     public static function warehouses(): array
     {
-        return Warehouse::query()->where('is_active', true)->with('farm')->orderBy('name')->get()
+        return PanelFarms::limit(Warehouse::query())->where('is_active', true)->with('farm')->orderBy('name')->get()
             ->mapWithKeys(fn (Warehouse $w) => [$w->id => $w->farm ? "{$w->name} · {$w->farm->name}" : $w->name])->all();
     }
 

@@ -15,7 +15,9 @@
 </head>
 <body>
     <h1>{{ $table->title }}</h1>
-    <div class="muted">{{ $organization }} · {{ $farm }} · {{ $made }}</div>
+    <div class="muted">{{ $organization }} · {{ $farm }}</div>
+    {{-- On its own line: next to Arabic names, an English date is torn apart. --}}
+    <div class="muted">{{ $made }}</div>
     @if ($table->rows === [])
         <p>{{ __('web.analytics.empty') }}</p>
     @else

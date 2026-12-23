@@ -79,7 +79,7 @@ class EquipmentResource extends Resource
                     }),
                 TextInput::make('code')->label(__('fields.code'))->maxLength(32)
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->where('organization_id', tenant()?->getTenantKey())->whereNull('deleted_at')),
-                Select::make('farm_id')->label(__('fields.farm'))->relationship('farm', 'name')
+                Select::make('farm_id')->label(__('fields.farm'))->relationship('farm', 'name', fn (Builder $query) => PanelFarms::limit($query, 'farms.id'))
                     ->placeholder(__('fields.whole_organization'))->helperText(__('fields.equipment_farm_help')),
                 Select::make('status')->label(__('fields.status'))->options(EquipmentStatus::class)->required()->default(EquipmentStatus::Active->value),
                 TextInput::make('make')->label(__('fields.make'))->maxLength(255),

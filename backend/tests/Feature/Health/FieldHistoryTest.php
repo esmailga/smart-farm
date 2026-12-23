@@ -213,7 +213,7 @@ class FieldHistoryTest extends TestCase
         $blockPlan = $entries->firstWhere('area', 'Block A');
         $this->assertSame(__('enums.approval_state.not_approved'), $blockPlan['details'][0]);
         $this->assertStringContainsString('Potash', $blockPlan['details'][1]);
-        $this->assertStringContainsString('25 kg', $blockPlan['details'][1]);
+        $this->assertStringContainsString('25 كغ', $blockPlan['details'][1]);
     }
 
     #[Test]

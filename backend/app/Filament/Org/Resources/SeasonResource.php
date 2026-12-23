@@ -5,6 +5,7 @@ namespace App\Filament\Org\Resources;
 use App\Domains\Farms\Models\Season;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\SeasonResource\Pages;
+use App\Support\Filament\PanelFarms;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -17,6 +18,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SeasonResource extends Resource
 {
@@ -32,12 +34,17 @@ class SeasonResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    public static function getEloquentQuery(): Builder
+    {
+        return PanelFarms::limit(parent::getEloquentQuery(), 'seasons.farm_id');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->label(__('fields.name'))->required()->maxLength(255),
             Select::make('farm_id')->label(__('fields.farm'))
-                ->relationship('farm', 'name')
+                ->relationship('farm', 'name', fn (Builder $query) => PanelFarms::limit($query, 'farms.id'))
                 ->placeholder(__('fields.all_farms'))
                 ->helperText(__('fields.season_farm_help')),
             DatePicker::make('starts_on')->label(__('fields.starts_on'))->required(),
@@ -55,7 +62,7 @@ class SeasonResource extends Resource
                 TextColumn::make('ends_on')->label(__('fields.ends_on'))->date()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('farm_id')->label(__('fields.farm'))->relationship('farm', 'name'),
+                SelectFilter::make('farm_id')->label(__('fields.farm'))->relationship('farm', 'name', fn (Builder $query) => PanelFarms::limit($query, 'farms.id')),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])
             ->defaultSort('starts_on', 'desc');

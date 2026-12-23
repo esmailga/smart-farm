@@ -6,6 +6,7 @@ return [
         'updated' => 'تعديل',
         'deleted' => 'حذف',
         'restored' => 'استعادة',
+        'password_reset' => 'تغيير كلمة المرور بالبريد',
         'login' => 'تسجيل دخول',
         'logout' => 'تسجيل خروج',
         'login_failed' => 'محاولة دخول فاشلة',

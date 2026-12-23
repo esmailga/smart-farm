@@ -8,6 +8,7 @@ use App\Domains\Inventory\Models\StockMovement;
 use App\Filament\Concerns\InventorySchema;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\StockMovementResource\Pages;
+use App\Support\Filament\PanelFarms;
 use App\Support\LocalDay;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
@@ -57,6 +58,11 @@ class StockMovementResource extends Resource
         }
 
         return $types;
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->whereHas('warehouse', fn (Builder $q) => PanelFarms::limit($q));
     }
 
     public static function form(Schema $schema): Schema

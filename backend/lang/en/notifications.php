@@ -2,6 +2,13 @@
 
 return [
     'greeting' => 'Hello :name,',
+    'reset_password' => [
+        'title' => 'Choose a new password',
+        'body' => 'Someone asked for a new password for your account.',
+        'open' => 'Choose a new password',
+        'expires' => 'The link works for :minutes minutes.',
+        'ignore' => 'If it was not you, do nothing: your password stays as it is.',
+    ],
     'service_due' => [
         'title' => 'Service due soon: :name',
         'title_overdue' => 'Service due: :name',

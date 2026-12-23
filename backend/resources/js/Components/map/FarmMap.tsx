@@ -81,6 +81,25 @@ const DRAW_COLOR = '#facc15';
 /** Labels are drawn as HTML so Arabic text is shaped by the browser (no glyph server needed). */
 const LABEL_MIN_ZOOM = 15;
 
+/** Shows the areas' names that have room, outer areas first; the others appear when zooming in. */
+function placeLabels(map: maplibregl.Map, labels: maplibregl.Marker[]) {
+    const near = map.getZoom() >= LABEL_MIN_ZOOM;
+    labels.forEach((marker) => marker.getElement().classList.toggle('hidden', !near));
+    if (!near) return;
+    // Measured together before any is hidden, so that the browser lays the page out once.
+    const boxes = labels.map((marker) => {
+        const { x, y } = map.project(marker.getLngLat());
+        const { offsetWidth: width, offsetHeight: height } = marker.getElement();
+        return { marker, left: x - width / 2, right: x + width / 2, top: y - height / 2, bottom: y + height / 2 };
+    });
+    const shown: typeof boxes = [];
+    boxes.forEach((box) => {
+        const taken = shown.some((s) => box.left < s.right + 2 && s.left < box.right + 2 && box.top < s.bottom + 2 && s.top < box.bottom + 2);
+        if (taken) box.marker.getElement().classList.add('hidden');
+        else shown.push(box);
+    });
+}
+
 export default function FarmMap(props: Props) {
     const { t } = useTranslation();
     const container = useRef<HTMLDivElement>(null);
@@ -127,7 +146,9 @@ export default function FarmMap(props: Props) {
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), dir === 'rtl' ? 'top-left' : 'top-right');
         map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), dir === 'rtl' ? 'bottom-right' : 'bottom-left');
         if (phone) map.addControl(expand, dir === 'rtl' ? 'bottom-right' : 'bottom-left');
-        map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), dir === 'rtl' ? 'top-left' : 'top-right');
+        // Phones: with the expand button, because the layer buttons reach up to the zoom buttons there.
+        const start = dir === 'rtl' ? 'bottom-right' : 'bottom-left';
+        map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), phone ? start : dir === 'rtl' ? 'top-left' : 'top-right');
 
         if (initialBounds) {
             map.fitBounds(initialBounds, { padding: 40, maxZoom: 19, duration: 0 });
@@ -427,11 +448,8 @@ export default function FarmMap(props: Props) {
         map.on('mouseup', endDrag);
         map.on('touchend', endDrag);
 
-        const toggleLabels = () => {
-            const show = map.getZoom() >= LABEL_MIN_ZOOM;
-            labelsRef.current.forEach((marker) => marker.getElement().classList.toggle('hidden', !show));
-        };
-        map.on('zoomend', toggleLabels);
+        map.on('zoomend', () => placeLabels(map, labelsRef.current));
+        map.on('resize', () => placeLabels(map, labelsRef.current));
 
         return () => {
             drawRef.current?.stop();
@@ -481,16 +499,23 @@ export default function FarmMap(props: Props) {
         (map.getSource('plants') as GeoJSONSource).setData(props.features.plants);
         (map.getSource('irrigation') as GeoJSONSource).setData(props.features.irrigation ?? EMPTY);
 
+        const parents = new Map(props.features.land_units.features.map((f) => [f.properties.id, f.properties.parent_id]));
+        const depth = (id: string) => {
+            let steps = 0;
+            for (let at = parents.get(id); at && steps < 20; at = parents.get(at)) steps++;
+            return steps;
+        };
         labelsRef.current.forEach((marker) => marker.remove());
         labelsRef.current = props.features.land_units.features
             .filter((feature) => feature.properties.label_point && feature.properties.type !== 'row')
+            .sort((a, b) => depth(a.properties.id) - depth(b.properties.id))
             .map((feature) => {
                 const element = document.createElement('div');
                 element.className = 'pointer-events-none rounded bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white';
                 element.textContent = feature.properties.map_label ?? feature.properties.name;
-                element.classList.toggle('hidden', map.getZoom() < LABEL_MIN_ZOOM);
                 return new maplibregl.Marker({ element }).setLngLat(feature.properties.label_point as [number, number]).addTo(map);
             });
+        placeLabels(map, labelsRef.current);
     }, [ready, props.features]);
 
     // Drawing mode and the shape being edited

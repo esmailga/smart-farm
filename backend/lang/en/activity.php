@@ -6,6 +6,7 @@ return [
         'updated' => 'Updated',
         'deleted' => 'Deleted',
         'restored' => 'Restored',
+        'password_reset' => 'Password changed by email',
         'login' => 'Signed in',
         'logout' => 'Signed out',
         'login_failed' => 'Failed sign-in',

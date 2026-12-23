@@ -56,10 +56,10 @@ final class InvoiceSchema
                 TextEntry::make('issued_at')->label(__('fields.issued_at'))->date(),
             ]),
             Section::make(__('fields.invoice_lines'))->columnSpanFull()->schema([
-                RepeatableEntry::make('lines')->hiddenLabel()->columns(['default' => 1, 'md' => 4])->schema([
-                    TextEntry::make('description')->hiddenLabel()->columnSpan(['md' => 3])
+                RepeatableEntry::make('lines')->label(__('fields.invoice_lines'))->hiddenLabel()->columns(['default' => 1, 'md' => 4])->schema([
+                    TextEntry::make('description')->label(__('fields.description'))->hiddenLabel()->columnSpan(['md' => 3])
                         ->state(fn (InvoiceLine $record) => $record->label()),
-                    TextEntry::make('amount')->hiddenLabel()->alignEnd()->formatStateUsing(fn ($state) => Money::format($state)),
+                    TextEntry::make('amount')->label(__('fields.amount'))->hiddenLabel()->alignEnd()->formatStateUsing(fn ($state) => Money::format($state)),
                 ]),
                 TextEntry::make('total')->label(__('billing.total'))->weight('bold')->formatStateUsing(fn ($state) => Money::format($state)),
                 TextEntry::make('amount_paid')->label(__('fields.amount_paid'))->formatStateUsing(fn ($state) => Money::format($state)),
@@ -69,7 +69,7 @@ final class InvoiceSchema
             Section::make(__('resources.payment.plural'))->columnSpanFull()
                 ->visible(fn (Invoice $record) => $record->payments()->exists())
                 ->schema([
-                    RepeatableEntry::make('payments')->hiddenLabel()->columns(['default' => 1, 'md' => 4])->schema([
+                    RepeatableEntry::make('payments')->label(__('resources.payment.plural'))->hiddenLabel()->columns(['default' => 1, 'md' => 4])->schema([
                         TextEntry::make('amount')->label(__('fields.amount'))->formatStateUsing(fn ($state) => Money::format($state)),
                         TextEntry::make('method')->label(__('fields.payment_method')),
                         TextEntry::make('reference')->label(__('fields.payment_reference'))->placeholder('—'),

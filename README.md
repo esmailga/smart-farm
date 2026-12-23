@@ -27,6 +27,8 @@ docker compose exec app php artisan storage:link
 
 `storage:link` makes the uploaded pictures of crops, symptoms and diseases show in the browser. A live server needs it once too: `php artisan storage:link` in `backend/`.
 
+Links for forgotten passwords go out by email, so a live server needs a mail account in the `MAIL_*` settings of `.env`. With `MAIL_MAILER=log`, mail is only written to the log.
+
 Open:
 
 | URL | What |
