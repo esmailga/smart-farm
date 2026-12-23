@@ -143,6 +143,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [tab, setTab] = useState<Tab>(tabs[0]);
     const openedTask = useRef<string | null>(null);
     const [sheet, setSheet] = useState<Sheet>('half');
+    /** The map covers the whole page: no menus, and the panel only shows when something on the map is open. */
+    const [expanded, setExpanded] = useState(false);
     const [fruitCount, setFruitCount] = useState<{ plantId: string; tag: string } | { landUnitId: string; name: string } | null>(null);
     const [desucker, setDesucker] = useState<string[] | null>(null);
     const [harvest, setHarvest] = useState<{ source: { plantIds: string[] } | { landUnitId: string; name: string }; crop: CropSelection | null } | null>(null);
@@ -634,6 +636,21 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         if (sheet === 'low') setSheet('half');
     };
 
+    const toggleExpanded = () => {
+        setExpanded(!expanded);
+        if (!details) setSheet(expanded && task.kind === 'browse' ? 'half' : 'low');
+    };
+
+    // Escape leaves the expanded map, unless it is closing a dialog or cancelling a drawing.
+    useEffect(() => {
+        if (!expanded || task.kind !== 'browse') return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !document.querySelector('dialog[open]')) toggleExpanded();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    });
+
     // Opened from a task on the first page: show its area, and its form when it is finished by recording amounts.
     useEffect(() => {
         const wanted = new URLSearchParams(window.location.search).get('task');
@@ -646,9 +663,9 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
 
     return (
         <AppLayout title={t('map.title', { farm: farm.name })} fullWidth>
-            <div className="flex h-full flex-col md:flex-row">
+            <div className={`flex flex-col md:flex-row ${expanded ? 'fixed inset-0 z-30 bg-white' : 'h-full'}`}>
                 {/* Beside the map on a computer; on phones a panel under it that can be made taller or folded away. */}
-                <aside className={`order-2 flex w-full shrink-0 flex-col border-stone-200 bg-white transition-[height] max-md:rounded-t-2xl max-md:shadow-[0_-4px_14px_rgb(0_0_0/0.14)] md:order-1 md:h-full md:w-80 md:border-e ${SHEET[sheet]}`}>
+                <aside className={`order-2 flex w-full shrink-0 flex-col border-stone-200 bg-white transition-[height] max-md:rounded-t-2xl max-md:shadow-[0_-4px_14px_rgb(0_0_0/0.14)] md:order-1 md:h-full md:w-80 md:border-e ${SHEET[sheet]} ${expanded && !details ? 'md:hidden' : ''}`}>
                     <div className="hidden border-b border-stone-200 px-4 py-3 md:block">
                         <h1 className="text-lg font-semibold leading-tight">{farm.name}</h1>
                         <p className="text-xs text-stone-500">
@@ -1054,6 +1071,8 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         focus={focus}
                         overlay={imageryOverlay}
                         dir={dir}
+                        expanded={expanded}
+                        onToggleExpanded={toggleExpanded}
                         onDrawn={onDrawn}
                         onEditChange={setEditedShape}
                         onPlantClick={openPlant}

@@ -7,6 +7,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import { TerraDraw, TerraDrawFreehandMode, TerraDrawLineStringMode, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
+import { ExpandControl } from '../../lib/expandControl';
 import { useTranslation } from '../../lib/i18n';
 import { mapLocale } from '../../lib/mapLocale';
 import type { Bounds, Geometry, MapConfig, MapFeatures, PlantFeatureProperties } from '../../types/farm';
@@ -52,6 +53,9 @@ interface Props {
     focus: MapFocus | null;
     overlay?: MapOverlay | null;
     dir: 'rtl' | 'ltr';
+    /** The map takes the whole page. */
+    expanded: boolean;
+    onToggleExpanded: () => void;
     onDrawn: (geometry: Geometry) => void;
     onEditChange: (geometry: Geometry) => void;
     onPlantClick: (id: string) => void;
@@ -76,6 +80,7 @@ export default function FarmMap(props: Props) {
     const container = useRef<HTMLDivElement>(null);
     const mapRef = useRef<MapLibreMap | null>(null);
     const drawRef = useRef<TerraDraw | null>(null);
+    const expandRef = useRef<ExpandControl | null>(null);
     const labelsRef = useRef<maplibregl.Marker[]>([]);
     const [ready, setReady] = useState(false);
     // The click that finishes a drawing must not also select what is under it.
@@ -108,8 +113,14 @@ export default function FarmMap(props: Props) {
         });
         mapRef.current = map;
 
+        const expand = new ExpandControl({ expand: t('map.controls.expand'), shrink: t('map.controls.shrink') }, () => latest.current.onToggleExpanded());
+        expandRef.current = expand;
+        // Phones: above the scale, because the other side is full.
+        const phone = window.matchMedia('(max-width: 767px)').matches;
+        if (!phone) map.addControl(expand, dir === 'rtl' ? 'top-left' : 'top-right');
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), dir === 'rtl' ? 'top-left' : 'top-right');
         map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), dir === 'rtl' ? 'bottom-right' : 'bottom-left');
+        if (phone) map.addControl(expand, dir === 'rtl' ? 'bottom-right' : 'bottom-left');
         map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), dir === 'rtl' ? 'top-left' : 'top-right');
 
         if (initialBounds) {
@@ -118,7 +129,7 @@ export default function FarmMap(props: Props) {
 
         map.on('load', () => {
             // Phones: the image credits start folded behind their button, off the farm.
-            if (window.matchMedia('(max-width: 767px)').matches) {
+            if (phone) {
                 container.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
             }
 
@@ -398,6 +409,8 @@ export default function FarmMap(props: Props) {
             mapRef.current = null;
         };
     }, []);
+
+    useEffect(() => expandRef.current?.show(props.expanded), [props.expanded]);
 
     // Satellite index overlay, under the outline and the areas.
     useEffect(() => {
