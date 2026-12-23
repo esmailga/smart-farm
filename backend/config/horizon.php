@@ -207,7 +207,9 @@ return [
             'maxJobs' => 0,
             'memory' => 128,
             'tries' => 1,
-            'timeout' => 60,
+            // Longer than the longest job (satellite imagery, 3600 s), because Horizon stops busy
+            // workers after this time when it scales down. Keep it below retry_after in config/queue.php.
+            'timeout' => 3660,
             'nice' => 0,
         ],
     ],
