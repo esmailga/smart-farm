@@ -1,3 +1,5 @@
+@import './sign-in.css';
+
 /*
  * Look of the Filament panels, on top of Filament's own styles. --area is the colour of the
  * open page's area of work and --item-area that of a menu entry; both come from AreaColors.php.
@@ -7,6 +9,31 @@
 }
 .dark {
     --area-text: color-mix(in oklab, var(--area, #15803d) 55%, white);
+}
+
+/* Logo beside the panel's name, in the top bar and the menu. */
+.sf-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    height: 100%;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: #0b4a2d;
+}
+.sf-brand img {
+    height: 100%;
+    width: auto;
+}
+.dark .sf-brand {
+    color: white;
+}
+.sf-brand-dark,
+.dark .sf-brand-light {
+    display: none;
+}
+.dark .sf-brand-dark {
+    display: block;
 }
 
 /* Menu: each entry's icon carries its area's colour; the open page is filled with it. */

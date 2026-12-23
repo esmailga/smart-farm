@@ -22,6 +22,7 @@
 <body>
     <table>
         <tr>
+            <td style="width: 15mm; vertical-align: top;"><img src="{{ public_path('brand/mark.svg') }}" style="width: 11mm; height: 11mm;"></td>
             <td>
                 <h1>{{ __('billing.pdf.title') }}</h1>
                 <div class="muted">{{ $brand }}</div>

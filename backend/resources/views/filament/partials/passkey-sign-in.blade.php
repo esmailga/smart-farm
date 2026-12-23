@@ -7,6 +7,7 @@
     wire:ignore
     hidden
 >
+    <div class="sf-sign-in-or">{{ __('web.auth.or') }}</div>
     <x-filament::button color="gray" size="lg" style="width: 100%" icon="heroicon-o-finger-print" type="button">
         {{ __('web.passkeys.sign_in') }}
     </x-filament::button>

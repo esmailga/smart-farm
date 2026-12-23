@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Domains\Billing\Services\FarmBillingStatus;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
+use App\Filament\Auth\SignIn;
 use App\Filament\Org\Pages\OrgDashboard;
 use App\Http\Middleware\InitializeTenancyFromFilament;
 use App\Http\Middleware\SetLocale;
@@ -59,7 +60,7 @@ class OrgPanelProvider extends PanelProvider
             ->default()
             ->id('org')
             ->path('org')
-            ->login()
+            ->login(SignIn::class)
             ->profile()
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')

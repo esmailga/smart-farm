@@ -1,7 +1,8 @@
 import { usePasskeyRegister } from '@laravel/passkeys/react';
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import FingerprintIcon from '../../Components/FingerprintIcon';
+import SignInLayout from '../../Components/SignInLayout';
 import { Alert, Button } from '../../Components/ui';
 import { useTranslation } from '../../lib/i18n';
 import { canSaveHere, deviceKind, problemOf, reloadIfStale, saveAutomatically } from '../../lib/passkeys';
@@ -43,14 +44,13 @@ export default function OfferPasskey() {
     }, []);
 
     return (
-        <div className="flex min-h-dvh items-center justify-center px-4 py-6">
-            <Head title={t('passkeys.offer_title')} />
+        <SignInLayout title={t('passkeys.offer_title')}>
             {!asking ? (
-                <p role="status" className="text-stone-600">
+                <p role="status" className="py-8 text-center text-stone-600">
                     {t('passkeys.preparing')}
                 </p>
             ) : (
-                <main className="w-full max-w-sm rounded-xl border border-stone-200 bg-white p-6 text-center shadow-sm">
+                <div className="text-center">
                     <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-green-800">
                         <FingerprintIcon className="h-9 w-9" />
                     </span>
@@ -78,8 +78,8 @@ export default function OfferPasskey() {
                             {t('passkeys.later')}
                         </Button>
                     </div>
-                </main>
+                </div>
             )}
-        </div>
+        </SignInLayout>
     );
 }

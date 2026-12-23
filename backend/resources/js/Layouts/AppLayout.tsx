@@ -11,7 +11,7 @@ const link = 'flex min-h-11 items-center rounded-md px-2 text-sm text-stone-600 
 
 export default function AppLayout({ title, children, fullWidth = false }: PropsWithChildren<{ title: string; fullWidth?: boolean }>) {
     const { auth, farmBilling, farmNav, areaColors } = usePage<SharedProps>().props;
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const pages = farmNav && farmNav.links.length > 0 ? farmNav : null;
     const sidePanel = pages !== null && !pages.always_row;
     // A side panel needs more room.
@@ -24,8 +24,9 @@ export default function AppLayout({ title, children, fullWidth = false }: PropsW
             <header className="shrink-0 border-b border-stone-200 bg-white print:hidden">
                 <div className={`flex items-center justify-between gap-1 px-2 sm:gap-4 sm:px-4 ${width}`}>
                     <nav className="flex min-w-0 items-center sm:gap-3">
-                        <Link href="/dashboard" className="flex min-h-11 items-center truncate px-2 font-semibold text-green-800">
-                            {t('app_name')}
+                        <Link href="/dashboard" className="flex min-h-11 shrink-0 items-center px-2">
+                            <img src="/brand/mark.svg" alt={t('app_name')} className="h-8 w-8 sm:hidden" />
+                            <img src={`/brand/logo-${locale}.svg`} alt={t('app_name')} className="hidden h-8 w-auto sm:block" />
                         </Link>
                         {auth.user && (
                             <Link href="/farms" className={link}>
