@@ -9,6 +9,8 @@ return [
         'login' => 'تسجيل دخول',
         'logout' => 'تسجيل خروج',
         'login_failed' => 'محاولة دخول فاشلة',
+        'passkey_saved' => 'حفظ بصمة الوجه أو الإصبع',
+        'passkey_removed' => 'إزالة بصمة الوجه أو الإصبع',
         'approved' => 'موافقة',
         'plants_placed' => 'إضافة نباتات بالجملة',
         'plants_bulk_status' => 'تغيير حالة نباتات بالجملة',

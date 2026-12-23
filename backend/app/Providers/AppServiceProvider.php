@@ -2,7 +2,12 @@
 
 namespace App\Providers;
 
+use App\Domains\Access\Actions\PasskeyRegistrationOptions;
+use App\Domains\Access\Actions\StoreNewPasskey;
+use App\Domains\Access\Actions\VerifyActivePasskey;
+use App\Domains\Access\Models\Passkey;
 use App\Domains\Access\Services\AccessManager;
+use App\Domains\Access\Services\PasskeyOffer;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Policies\LabTestPolicy;
 use App\Domains\Analytics\Models\FarmCost;
@@ -96,8 +101,11 @@ use App\Domains\Weather\Contracts\ForecastProvider;
 use App\Domains\Weather\Contracts\HistoryProvider;
 use App\Domains\Weather\Services\MetNorwayClient;
 use App\Domains\Weather\Services\NasaPowerClient;
+use App\Http\Responses\PanelLoginResponse;
+use App\Http\Responses\PasskeyLoginResponse;
 use App\Models\User;
 use App\Support\Localization\Locales;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse as PanelLoginResponseContract;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Column;
@@ -111,6 +119,14 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
+use Laravel\Passkeys\Actions\StorePasskey;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Contracts\PasskeyLoginResponse as PasskeyLoginResponseContract;
+use Laravel\Passkeys\Events\PasskeyDeleted;
+use Laravel\Passkeys\Events\PasskeyRegistered;
+use Laravel\Passkeys\Events\PasskeyVerified;
+use Laravel\Passkeys\Passkeys;
 use Laravel\Pennant\Feature;
 use Spatie\Activitylog\Models\Activity;
 
@@ -127,6 +143,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(SeasonFacts::class);
         $this->app->scoped(PlatformAnalytics::class);
         $this->app->singleton(AccessManager::class);
+        $this->app->bind(GenerateRegistrationOptions::class, PasskeyRegistrationOptions::class);
+        $this->app->bind(StorePasskey::class, StoreNewPasskey::class);
+        $this->app->bind(VerifyPasskey::class, VerifyActivePasskey::class);
+        $this->app->singleton(PasskeyLoginResponseContract::class, PasskeyLoginResponse::class);
+        $this->app->bind(PanelLoginResponseContract::class, PanelLoginResponse::class);
         $this->app->bind(ForecastProvider::class, MetNorwayClient::class);
         $this->app->bind(HistoryProvider::class, NasaPowerClient::class);
         $this->app->singleton(ReportRegistry::class, function (): ReportRegistry {
@@ -199,6 +220,8 @@ class AppServiceProvider extends ServiceProvider
             ->defaultDateDisplayFormat('j F Y')->defaultDateTimeDisplayFormat('j F Y H:i'));
         DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker
             ->defaultDateDisplayFormat('j F Y')->defaultDateTimeDisplayFormat('j F Y H:i'));
+
+        Passkeys::usePasskeyModel(Passkey::class);
 
         $this->definePackageFeatures();
         ReadOnlyFarms::register();
@@ -296,9 +319,21 @@ class AppServiceProvider extends ServiceProvider
                 }
 
                 $event->user->forceFill($attributes)->saveQuietly();
-                activity('auth')->causedBy($event->user)->event('login')->log('login');
+                activity('auth')->causedBy($event->user)->event('login')
+                    ->withProperties(request()->routeIs('passkey.login') ? ['method' => 'passkey'] : [])
+                    ->log('login');
             }
         });
+
+        // This phone has a passkey for this person, so a password sign-in here no longer offers one.
+        Event::listen([PasskeyRegistered::class, PasskeyVerified::class], function (PasskeyRegistered|PasskeyVerified $event): void {
+            if ($event->user instanceof User) {
+                app(PasskeyOffer::class)->rememberSaved($event->user);
+            }
+        });
+
+        Event::listen(PasskeyRegistered::class, fn (PasskeyRegistered $event) => $this->logPasskey('passkey_saved', $event));
+        Event::listen(PasskeyDeleted::class, fn (PasskeyDeleted $event) => $this->logPasskey('passkey_removed', $event));
 
         Event::listen(Logout::class, function (Logout $event): void {
             if ($event->user instanceof User) {
@@ -312,5 +347,13 @@ class AppServiceProvider extends ServiceProvider
                 ->withProperties(['email' => $event->credentials['email'] ?? null])
                 ->log('login_failed');
         });
+    }
+
+    private function logPasskey(string $event, PasskeyRegistered|PasskeyDeleted $passkey): void
+    {
+        if ($passkey->user instanceof User) {
+            activity('auth')->causedBy($passkey->user)->event($event)
+                ->withProperties(['name' => $passkey->passkey->name])->log($event);
+        }
     }
 }

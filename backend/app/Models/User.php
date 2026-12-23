@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -41,10 +43,10 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $is_active
  * @property string|null $current_organization_id
  */
-class User extends Authenticatable implements FilamentUser, HasDefaultTenant, HasLocalePreference, HasTenants
+class User extends Authenticatable implements FilamentUser, HasDefaultTenant, HasLocalePreference, HasTenants, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, HasUuids, LogsAllActivity, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasRoles, HasUuids, LogsAllActivity, Notifiable, PasskeyAuthenticatable, SoftDeletes;
 
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'locale', 'timezone',

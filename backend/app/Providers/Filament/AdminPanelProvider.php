@@ -6,6 +6,7 @@ use App\Filament\Admin\Pages\AdminDashboard;
 use App\Http\Middleware\SetLocale;
 use App\Support\Filament\LanguageSwitcher;
 use App\Support\Filament\PanelAppearance;
+use App\Support\Filament\PasskeySignIn;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -27,7 +28,7 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return PanelAppearance::apply(LanguageSwitcher::register($panel))
+        return PanelAppearance::apply(LanguageSwitcher::register(PasskeySignIn::register($panel)))
             ->id('admin')
             ->path('admin')
             ->login()

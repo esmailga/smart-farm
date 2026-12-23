@@ -36,6 +36,14 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - **Tasks the system writes** are kept in both languages (`tasks.texts`), and read in the reader's. Pass `'text' => fn () => ['title' => __(…), 'description' => …]` to `TaskBoard::create`. Text people type stays as typed.
 - Numbers use Western digits in both languages: `Locales::numbers()`.
 
+## Face ID and fingerprint sign-in
+
+- Passkeys, through `laravel/passkeys` (its routes save, remove and sign in) and `@laravel/passkeys` in the browser. The phone's own sheet is always used; the server only holds a public key (`passkeys`).
+- After a password sign-in, on `/login` or a panel's page, `PasskeyOffer` sends people to `/passkeys/offer`. A phone whose password manager just filled in the password can save the passkey by itself there (`saveAutomatically`, iOS 18 and Android); otherwise the page asks, with "Not now" kept for 7 days. A cookie per person remembers the answer, because phones are shared.
+- `/account/passkeys` lists the saved phones and removes them. It asks for the password again when it was not given in the last 3 hours (`password.confirm`).
+- Passkeys belong to the domain in `APP_URL`, which must be the https address people open. Changing the domain means everyone saves theirs again. See `config/passkeys.php` for more than one address, and set `PASSKEYS_USER_HANDLE_SECRET` before changing `APP_KEY`.
+- `Tests\Support\FakePhone` answers like a phone in tests. In Chrome, DevTools > WebAuthn has a virtual one.
+
 ## Farm map (Phase 1)
 
 - Web app: `/farms` lists the farms you can open; `/farms/{farm}/map` is the map (MapLibre GL + terra-draw). Plant cards are at `/farms/{farm}/plants/{plant}`, printable QR labels at `/farms/{farm}/labels`.
