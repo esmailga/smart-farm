@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import type { CSSProperties, PropsWithChildren } from 'react';
 import FarmSideNav from '../Components/FarmSideNav';
 import FarmTabs from '../Components/FarmTabs';
+import FingerprintIcon from '../Components/FingerprintIcon';
 import LanguageSwitcher from '../Components/LanguageSwitcher';
 import { useTranslation } from '../lib/i18n';
 import type { SharedProps } from '../types';
@@ -38,6 +39,12 @@ export default function AppLayout({ title, children, fullWidth = false }: PropsW
                             <a href="/admin" className={link}>
                                 {t('nav.admin_panel')}
                             </a>
+                        )}
+                        {/* Admins have no room for it on a phone; it is in the admin panel's menu too. */}
+                        {auth.user && (
+                            <Link href="/account/passkeys" className={`${link} min-w-11 justify-center ${auth.user.is_platform_admin ? 'max-sm:hidden' : ''}`} aria-label={t('passkeys.title')} title={t('passkeys.title')}>
+                                <FingerprintIcon />
+                            </Link>
                         )}
                         {auth.user && (
                             <Link href="/logout" method="post" as="button" className={link}>

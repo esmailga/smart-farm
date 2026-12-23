@@ -2,7 +2,9 @@
 
 use App\Domains\Access\Enums\Permission;
 use App\Domains\Analytics\Services\AnalyticsAccess;
+use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Billing\BillingFileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Farms\AnalyticsController;
@@ -44,6 +46,13 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // Face ID and fingerprint. Saving, removing and signing in are routes of laravel/passkeys.
+    Route::get('/passkeys/offer', [PasskeyController::class, 'offer'])->name('passkeys.offer');
+    Route::post('/passkeys/offer', [PasskeyController::class, 'answer'])->name('passkeys.answer');
+    Route::get('/account/passkeys', [PasskeyController::class, 'index'])->name('passkeys.index')->middleware('password.confirm');
+    Route::get('/confirm-password', [ConfirmPasswordController::class, 'create'])->name('password.confirm');
+    Route::post('/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:6,1,confirm-password');
 
     Route::get('/farms', [FarmController::class, 'index'])->name('farms.index');
     // Printed on QR tags: keep this address stable.

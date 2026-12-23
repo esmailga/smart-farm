@@ -10,6 +10,7 @@ use App\Http\Middleware\InitializeTenancyFromFilament;
 use App\Http\Middleware\SetLocale;
 use App\Support\Filament\LanguageSwitcher;
 use App\Support\Filament\PanelAppearance;
+use App\Support\Filament\PasskeySignIn;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -54,7 +55,7 @@ class OrgPanelProvider extends PanelProvider
 
     public function panel(Panel $panel): Panel
     {
-        return PanelAppearance::apply(LanguageSwitcher::register($panel))
+        return PanelAppearance::apply(LanguageSwitcher::register(PasskeySignIn::register($panel)))
             ->default()
             ->id('org')
             ->path('org')

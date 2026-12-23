@@ -1,6 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
+import PasskeyButton from '../../Components/PasskeyButton';
 import { useTranslation } from '../../lib/i18n';
 
 export default function Login() {
@@ -28,7 +29,7 @@ export default function Login() {
                             id="email"
                             type="email"
                             dir="ltr"
-                            autoComplete="username"
+                            autoComplete="username webauthn"
                             value={form.data.email}
                             onChange={(e) => form.setData('email', e.target.value)}
                             className="mt-1 w-full rounded-md border border-stone-300 sf-tap px-3 py-2 text-start"
@@ -58,6 +59,10 @@ export default function Login() {
                         {t('auth.submit')}
                     </button>
                 </form>
+
+                <div className="mt-3">
+                    <PasskeyButton label={t('passkeys.sign_in')} autofill remember={form.data.remember} onDone={(redirect) => window.location.assign(redirect ?? '/dashboard')} />
+                </div>
 
                 <div className="mt-6 flex justify-center">
                     <LanguageSwitcher />

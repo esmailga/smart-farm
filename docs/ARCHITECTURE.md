@@ -330,6 +330,7 @@ Reports and analytics are a main selling point, so data is captured from day one
 
 - REST API v1 (JSON:API-style resources), Sanctum tokens for mobile, OpenAPI docs via Scribe.
 - Rate limits per tenant; per-package API access.
+- Face ID and fingerprint sign-in with passkeys for every account, on the website now; the mobile app can use the same passkeys on the same domain.
 - 2FA for owners/doctors, device management (revoke a lost phone), encrypted local DB on mobile (SQLCipher).
 - Backups, GDPR-style data export per organisation.
 

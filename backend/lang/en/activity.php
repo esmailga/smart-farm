@@ -9,6 +9,8 @@ return [
         'login' => 'Signed in',
         'logout' => 'Signed out',
         'login_failed' => 'Failed sign-in',
+        'passkey_saved' => 'Face ID or fingerprint saved',
+        'passkey_removed' => 'Face ID or fingerprint removed',
         'approved' => 'Approved',
         'plants_placed' => 'Plants added in bulk',
         'plants_bulk_status' => 'Plant status changed in bulk',

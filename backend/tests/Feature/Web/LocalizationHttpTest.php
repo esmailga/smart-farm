@@ -111,7 +111,7 @@ class LocalizationHttpTest extends TestCase
         $user = User::factory()->create(['email' => 'farmer@example.test']);
 
         $this->post('/login', ['email' => 'farmer@example.test', 'password' => 'password'])
-            ->assertRedirect('/dashboard');
+            ->assertRedirect('/passkeys/offer');
         $this->assertAuthenticatedAs($user);
 
         $this->post('/logout')->assertRedirect('/login');
@@ -138,7 +138,7 @@ class LocalizationHttpTest extends TestCase
 
         $this->get("/login?lang={$locale}")->assertOk();
         $this->post('/login', ['email' => 'picker@example.test', 'password' => 'password'])
-            ->assertRedirect('/dashboard');
+            ->assertRedirect('/passkeys/offer');
 
         $this->assertSame($locale, $user->fresh()->locale);
         $this->get('/dashboard')->assertSee('lang="'.$locale.'"', false);
