@@ -10,7 +10,12 @@ $ramp = [[-0.2, '#a50026'], [0.1, '#d73027'], [0.2, '#fdae61'], [0.35, '#fee08b'
 
 return [
     'worker_url' => env('IMAGERY_WORKER_URL', 'http://imagery-worker:8001'),
-    'timeout' => (int) env('IMAGERY_WORKER_TIMEOUT', 600),
+    // Seconds one call may take. A queued job makes calls for up to job_seconds, then continues in a new turn.
+    'timeout' => (int) env('IMAGERY_WORKER_TIMEOUT', 240),
+    'job_seconds' => 500,
+
+    // Downloads have their own queue, with longer limits than other jobs (config/queue.php and config/horizon.php).
+    'queue_connection' => env('IMAGERY_QUEUE_CONNECTION', 'redis-imagery'),
 
     // Overlay PNGs. Private: they are served through an authorized route.
     'disk' => env('IMAGERY_DISK', 'local'),
@@ -32,7 +37,7 @@ return [
     'max_area_cloud' => 20,   // % of an area; cloudier areas are skipped for that scene
     'backfill_months' => 12,  // history fetched the first time a farm is processed
     'lookback_days' => 10,    // later runs look this far back (scenes can arrive a few days late)
-    'scenes_per_call' => 20,
+    'scenes_per_call' => 5,
 
     // Weak spots: patches inside an area that are well below the rest of that area in the same image.
     'weak_spots' => [

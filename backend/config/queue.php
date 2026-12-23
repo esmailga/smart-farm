@@ -73,6 +73,18 @@ return [
             'after_commit' => false,
         ],
 
+        // Satellite downloads, which take longer than other jobs. retry_after must be longer than
+        // the timeout of supervisor-imagery in config/horizon.php, otherwise a running job is
+        // handed to a second worker.
+        'redis-imagery' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'imagery',
+            'retry_after' => 600,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],
