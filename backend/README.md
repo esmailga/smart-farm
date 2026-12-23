@@ -94,3 +94,14 @@ lang/vendor/   Arabic strings Filament is missing upstream
 - Members (org panel → Members): the owner adds people by email (a temporary password is shown for new accounts), picks their role and the farms they work on (owners and managers see every farm), and can set an end date. A consultant doctor is a member of type consultant with the doctor role, limited to the chosen farms, with an optional end date.
 - Health reports (org and doctor panels, `reports.view`): cases reported, still open, plants affected and average days to close; counts by severity, status and disease; safety-interval compliance (harvest blocks and no-entry areas now, treatments recorded late, harvests the owner allowed inside a pre-harvest interval with the reason). Pick one farm to follow how diseases spread week by week: the base package follows 2 at a time (`analytics.disease_spread.max_diseases`), Advanced Analytics any number.
 - Map health layer ("Plant health" button on the farm map): plants and areas with a case are coloured by severity, the rest grey; filter by disease, optionally include cases closed in the last 90 days, and open a case from the list. Workers who only report see their own cases.
+
+## Analytics (Phase 7)
+
+- Pages at `/farms/{farm}/analytics/{tab}`, for people with `reports.view`; `AnalyticsAccess` decides which tabs a person sees (each also needs the module's own view permission, costs need `costs.view`) and which ones the farm's plan includes. The page's numbers, PDF and Excel come from the same service.
+- `SeasonFacts` is what every analysis reads: one `SeasonFact` per season, area and crop, worked out from the farm's records when asked and kept for the request. Add a new figure there, not in a page. Call `flush()` after changing records in the same request (tests do).
+- Records for a larger place are divided between its areas by size, or by trees when a size is missing. Harvests of trees count for the area the trees stand in.
+- Costs: `FarmCosts` adds up `farm_costs` (typed in by hand in the organization panel) and what stock, treatment and maintenance records already hold. Don't let people type in anything that is already counted there.
+- `FertilizerEffect` compares areas within the same season. `Stats` has the t-test, confidence interval and correlation; a link needs at least five pairs before it is shown.
+- Never state a cause: the texts say what was compared and whether the difference may be chance.
+- Saved reports store the figures' names, not the numbers. `analytics:send-reports` runs daily at 06:00 and emails those due, with only the figures each person may see.
+- To see the pages with data: `php artisan db:seed --class=DemoAnalyticsSeeder` (local only) adds two farms with five seasons to the demo organization. In that data the compound fertilizer raises the yield and the potash does nothing, which the fertilizer page should find.
