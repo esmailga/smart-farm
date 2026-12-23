@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Admin\Pages\AdminDashboard;
+use App\Filament\Auth\SignIn;
 use App\Http\Middleware\SetLocale;
 use App\Support\Filament\LanguageSwitcher;
 use App\Support\Filament\PanelAppearance;
@@ -31,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
         return PanelAppearance::apply(LanguageSwitcher::register(PasskeySignIn::register($panel)))
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(SignIn::class)
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
             ->brandName(fn () => __('app.admin_panel'))

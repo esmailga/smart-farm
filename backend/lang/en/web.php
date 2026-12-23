@@ -17,6 +17,18 @@ return [
         'password' => 'Password',
         'remember' => 'Remember me',
         'submit' => 'Sign in',
+        'hint' => 'Enter your email and password.',
+        'show_password' => 'Show password',
+        'hide_password' => 'Hide password',
+        'or' => 'or',
+        'forgot' => 'Forgot your password? Contact the platform administration.',
+        'headline' => 'Your whole farm on one map',
+        'features' => [
+            'health' => ['title' => 'Plant health', 'text' => 'Symptoms, diagnosis and treatment with an agricultural doctor.'],
+            'harvest' => ['title' => 'Fruit and harvest', 'text' => 'From fruit counted on the tree to the weight picked.'],
+            'water' => ['title' => 'Water and fertilizer', 'text' => 'Dates and amounts recorded for every plot.'],
+            'map' => ['title' => 'Farm map', 'text' => 'Every plot, row and tree in its place.'],
+        ],
     ],
     'passkeys' => [
         'title' => 'Face ID and fingerprint',

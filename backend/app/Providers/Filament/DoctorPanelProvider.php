@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Tenancy\Models\Organization;
+use App\Filament\Auth\SignIn;
 use App\Filament\Doctor\Pages\DoctorDashboard;
 use App\Filament\Org\Pages\HealthReports;
 use App\Filament\Org\Pages\SymptomChecker;
@@ -42,7 +43,7 @@ class DoctorPanelProvider extends PanelProvider
         return PanelAppearance::apply(LanguageSwitcher::register(PasskeySignIn::register($panel)))
             ->id('doctor')
             ->path('doctor')
-            ->login()
+            ->login(SignIn::class)
             ->profile()
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')

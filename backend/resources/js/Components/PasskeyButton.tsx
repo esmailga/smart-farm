@@ -11,11 +11,13 @@ interface Props {
     /** Also offer the saved passkey above the keyboard, in a field with autocomplete="… webauthn". */
     autofill?: boolean;
     remember?: boolean;
+    /** On the sign-in page: set apart from the password form by a line and a green outline. */
+    prominent?: boolean;
     routes?: { options: string; submit: string };
 }
 
 /** Opens the phone's own Face ID or fingerprint sheet. Hidden in browsers without passkeys. */
-export default function PasskeyButton({ label, onDone, autofill = false, remember = false, routes }: Props) {
+export default function PasskeyButton({ label, onDone, autofill = false, remember = false, prominent = false, routes }: Props) {
     const { t } = useTranslation();
     const [problem, setProblem] = useState<PasskeyProblem | null>(null);
     const tapped = useRef(false);
@@ -36,8 +38,9 @@ export default function PasskeyButton({ label, onDone, autofill = false, remembe
 
     return (
         <div className="space-y-2">
+            {prominent && <div className="sf-sign-in-or">{t('auth.or')}</div>}
             <Button
-                className="w-full"
+                className={prominent ? 'sf-sign-in-passkey w-full' : 'w-full'}
                 disabled={isLoading}
                 onClick={() => {
                     tapped.current = true;
