@@ -1,5 +1,9 @@
-# Sentinel-2 imagery worker. rasterio's wheels include GDAL, so no system packages are needed.
+# Sentinel-2 imagery worker. rasterio's wheels include GDAL, but not libexpat, which the slim image lacks.
 FROM python:3.13-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libexpat1 \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY requirements.txt .
