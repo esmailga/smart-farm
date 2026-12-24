@@ -22,7 +22,6 @@ services:
       DB_HOST: pgsql
       REDIS_HOST: redis
       MAIL_HOST: mailpit
-      PHP_OPCACHE_ENABLE: 1
     depends_on:
       pgsql:
         condition: service_healthy
@@ -38,7 +37,6 @@ services:
       DB_HOST: pgsql
       REDIS_HOST: redis
       MAIL_HOST: mailpit
-      PHP_OPCACHE_ENABLE: 1
     depends_on:
       - app
 
@@ -52,7 +50,6 @@ services:
       DB_HOST: pgsql
       REDIS_HOST: redis
       MAIL_HOST: mailpit
-      PHP_OPCACHE_ENABLE: 1
     depends_on:
       - app
 
