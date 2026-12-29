@@ -38,7 +38,7 @@ return [
     'role' => [
         'org_owner' => 'Organization owner',
         'farm_manager' => 'Farm manager',
-        'agri_doctor' => 'Agricultural doctor',
+        'agri_doctor' => 'Plant protection engineer',
         'agri_engineer' => 'Agricultural engineer',
         'supervisor' => 'Supervisor',
         'worker' => 'Worker',
@@ -54,8 +54,8 @@ return [
             'manage' => 'Record and change costs',
         ],
         'professionals' => [
-            'request_doctor' => 'Request a doctor from the platform',
-            'request_engineer' => 'Request an engineer from the platform',
+            'request_doctor' => 'Request a plant protection engineer from the platform',
+            'request_engineer' => 'Request an agricultural engineer from the platform',
         ],
         'lab_tests' => [
             'view' => 'See soil, water and leaf tests',
@@ -358,11 +358,11 @@ return [
     ],
     'case_target' => [
         'plants' => 'Chosen plants',
-        'area' => 'An area',
+        'area' => 'A field',
     ],
     'case_source' => [
         'report' => 'Reported from the field',
-        'inspection' => 'Doctor\'s visit',
+        'inspection' => 'Plant protection engineer\'s visit',
         'alert' => 'Automatic alert',
     ],
     'case_severity' => [
@@ -490,7 +490,7 @@ return [
         'per_hectare' => 'per hectare',
     ],
     'professional_type' => [
-        'agri_doctor' => 'Agricultural doctor',
+        'agri_doctor' => 'Plant protection engineer',
         'agri_engineer' => 'Agricultural engineer',
     ],
     'professional_status' => [

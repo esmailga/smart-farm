@@ -38,7 +38,7 @@ return [
     'role' => [
         'org_owner' => 'مالك المؤسسة',
         'farm_manager' => 'مدير المزرعة',
-        'agri_doctor' => 'طبيب زراعي',
+        'agri_doctor' => 'مهندس وقائي',
         'agri_engineer' => 'مهندس زراعي',
         'supervisor' => 'مشرف',
         'worker' => 'عامل',
@@ -54,8 +54,8 @@ return [
             'manage' => 'تسجيل التكاليف وتعديلها',
         ],
         'professionals' => [
-            'request_doctor' => 'طلب طبيب من المنصة',
-            'request_engineer' => 'طلب مهندس من المنصة',
+            'request_doctor' => 'طلب مهندس وقائي من المنصة',
+            'request_engineer' => 'طلب مهندس زراعي من المنصة',
         ],
         'lab_tests' => [
             'view' => 'عرض تحاليل التربة والمياه والأوراق',
@@ -358,11 +358,11 @@ return [
     ],
     'case_target' => [
         'plants' => 'نباتات محددة',
-        'area' => 'منطقة',
+        'area' => 'حقل',
     ],
     'case_source' => [
         'report' => 'بلاغ من الحقل',
-        'inspection' => 'زيارة الطبيب',
+        'inspection' => 'زيارة المهندس الوقائي',
         'alert' => 'تنبيه تلقائي',
     ],
     'case_severity' => [
@@ -490,7 +490,7 @@ return [
         'per_hectare' => 'لكل هكتار',
     ],
     'professional_type' => [
-        'agri_doctor' => 'طبيب زراعي',
+        'agri_doctor' => 'مهندس وقائي',
         'agri_engineer' => 'مهندس زراعي',
     ],
     'professional_status' => [

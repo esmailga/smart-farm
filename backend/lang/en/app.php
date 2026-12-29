@@ -3,9 +3,9 @@
 return [
     'name' => 'Smart Farm',
     'admin_panel' => 'Smart Farm Administration',
-    'doctor_panel' => 'Doctor panel',
+    'doctor_panel' => 'Plant protection engineer panel',
     'organization_panel' => 'Organization panel',
-    'doctor_dashboard' => 'Doctor · :organization',
+    'doctor_dashboard' => 'Plant protection engineer · :organization',
     'doctor_dashboard_nav' => 'My work',
     'doctor_stats' => [
         'new_cases' => 'New cases',
@@ -16,8 +16,8 @@ return [
         'me' => 'Me',
         'nothing_waiting' => 'Nothing is waiting for you',
     ],
-    'engineer_panel' => 'Engineer panel',
-    'engineer_dashboard' => 'Engineer · :organization',
+    'engineer_panel' => 'Agricultural engineer panel',
+    'engineer_dashboard' => 'Agricultural engineer · :organization',
     'engineer_dashboard_nav' => 'My work',
     'engineer_stats' => [
         'overdue_tasks' => 'Overdue tasks',
@@ -35,7 +35,7 @@ return [
         'farms' => 'Farms',
         'payments' => 'Payments to review',
         'subscriptions' => 'Subscriptions to approve',
-        'requests' => 'Doctor and engineer requests',
+        'requests' => 'Plant protection and agricultural engineer requests',
         'organizations' => 'Organizations',
         'welcome' => 'Welcome, :name',
         'money' => 'Money (YER)',

@@ -2,7 +2,7 @@
 
 return [
     'groups' => [
-        'professionals' => 'Doctors and engineers',
+        'professionals' => 'Plant protection and agricultural engineers',
         'health' => 'Plant health',
         'operations' => 'Operations',
         'farms' => 'Farms',
@@ -128,12 +128,12 @@ return [
     'client_record' => ['singular' => 'Client plan', 'plural' => 'Client plans and changes'],
     'blueprint_update' => ['singular' => 'Blueprint change', 'plural' => 'Blueprint changes'],
     'vetted_professional' => [
-        'singular' => 'Vetted doctor or engineer',
-        'plural' => 'Vetted doctors and engineers',
+        'singular' => 'Vetted plant protection or agricultural engineer',
+        'plural' => 'Vetted plant protection and agricultural engineers',
     ],
     'professional_request' => [
-        'singular' => 'Doctor or engineer request',
-        'plural' => 'Doctor and engineer requests',
+        'singular' => 'Plant protection or agricultural engineer request',
+        'plural' => 'Plant protection and agricultural engineer requests',
     ],
     'lab_test' => ['singular' => 'Soil, water or leaf test', 'plural' => 'Soil, water and leaf tests'],
     'measurement_range' => ['singular' => 'Test range', 'plural' => 'Low and high ranges for tests'],

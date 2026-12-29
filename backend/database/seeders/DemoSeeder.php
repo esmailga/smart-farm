@@ -60,7 +60,7 @@ class DemoSeeder extends Seeder
         $this->subscribe($farm);
 
         $doctor = User::query()->firstOrCreate(['email' => 'doctor@example.test'], [
-            'name' => 'د. الطبيب الزراعي', 'password' => 'password', 'locale' => 'ar',
+            'name' => 'م. المهندس الوقائي', 'password' => 'password', 'locale' => 'ar',
         ]);
         $this->provide($doctor, ProfessionalType::Doctor, $organization, $admin);
         $doctor->forceFill(['current_organization_id' => $organization->id])->save();
