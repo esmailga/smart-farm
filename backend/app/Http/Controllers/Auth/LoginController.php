@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Domains\Access\Services\PasskeyOffer;
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,12 +14,19 @@ use Inertia\Response;
 
 class LoginController extends Controller
 {
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('Auth/Login', ['password_changed' => session('password_changed') === true]);
+        return Inertia::render('Auth/Login', [
+            'password_changed' => session('password_changed') === true,
+            'csrf_token' => csrf_token(),
+            'old' => [
+                'email' => (string) $request->old('email', ''),
+                'remember' => (bool) $request->old('remember', false),
+            ],
+        ]);
     }
 
-    public function store(Request $request, PasskeyOffer $offer): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
@@ -44,11 +49,9 @@ class LoginController extends Controller
 
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
+        $request->session()->passwordConfirmed();
 
-        /** @var User $user */
-        $user = Auth::user();
-
-        return $offer->afterPassword($request, $user, route('dashboard'));
+        return redirect()->intended(route('dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse

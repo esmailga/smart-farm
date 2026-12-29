@@ -53,8 +53,6 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     // Face ID and fingerprint. Saving, removing and signing in are routes of laravel/passkeys.
-    Route::get('/passkeys/offer', [PasskeyController::class, 'offer'])->name('passkeys.offer');
-    Route::post('/passkeys/offer', [PasskeyController::class, 'answer'])->name('passkeys.answer');
     Route::get('/account/passkeys', [PasskeyController::class, 'index'])->name('passkeys.index')->middleware('password.confirm');
     Route::get('/confirm-password', [ConfirmPasswordController::class, 'create'])->name('password.confirm');
     Route::post('/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:6,1,confirm-password');

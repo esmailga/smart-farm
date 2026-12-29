@@ -3,7 +3,6 @@
 namespace Tests\Feature\Web;
 
 use App\Domains\Access\Models\Passkey;
-use App\Domains\Access\Services\PasskeyOffer;
 use App\Models\User;
 use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
@@ -16,7 +15,7 @@ use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakePhone;
 use Tests\TestCase;
 
-/** Saving Face ID or a fingerprint after a password sign-in, and signing in with it. */
+/** Managing passkeys on the account page and signing in with Face ID or a fingerprint. */
 class PasskeyTest extends TestCase
 {
     protected function setUp(): void
@@ -35,11 +34,11 @@ class PasskeyTest extends TestCase
         return $this->post('/login', ['email' => 'farmer@example.test', 'password' => 'password']);
     }
 
-    private function save(FakePhone $phone, bool $automatic = false): TestResponse
+    private function save(FakePhone $phone): TestResponse
     {
-        $options = $this->getJson('/user/passkeys/options'.($automatic ? '?automatic=1' : ''))->assertOk()->json('options');
+        $options = $this->getJson('/user/passkeys/options')->assertOk()->json('options');
 
-        return $this->postJson('/user/passkeys', ['name' => 'iPhone', 'credential' => $phone->save($options, verified: ! $automatic)]);
+        return $this->postJson('/user/passkeys', ['name' => 'iPhone', 'credential' => $phone->save($options)]);
     }
 
     private function signInWith(FakePhone $phone, string $query = '', bool $verified = true): TestResponse
@@ -66,51 +65,22 @@ class PasskeyTest extends TestCase
     }
 
     #[Test]
-    public function a_password_sign_in_offers_to_save_face_id_and_then_goes_where_the_person_was_going(): void
+    public function a_password_sign_in_goes_straight_to_the_intended_page_without_an_offer_page(): void
     {
         $user = $this->user();
         $this->get('/farms')->assertRedirect('/login');
+        $this->get('/login')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Auth/Login')
+            ->has('csrf_token')
+            ->where('old.email', '')
+            ->where('old.remember', false));
 
-        $this->signInWithPassword()->assertRedirect('/passkeys/offer');
-        $this->get('/passkeys/offer')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Auth/OfferPasskey'));
-        $this->save(new FakePhone)->assertOk()->assertCookie(app(PasskeyOffer::class)->cookie($user), 'saved');
-        $this->post('/passkeys/offer', ['saved' => true])->assertRedirect(url('/farms'));
+        $this->signInWithPassword()->assertRedirect(url('/farms'));
+        $this->get('/passkeys/offer')->assertNotFound();
 
+        $this->save(new FakePhone)->assertOk();
         $this->assertSame('iPhone', $user->passkeys()->sole()->name);
         $this->assertTrue(Activity::query()->where('event', 'passkey_saved')->where('causer_id', $user->id)->exists());
-    }
-
-    #[Test]
-    public function not_now_is_kept_for_a_week_on_that_phone_and_for_that_person_only(): void
-    {
-        $offer = app(PasskeyOffer::class);
-        $user = $this->user();
-        $this->signInWithPassword();
-        $this->post('/passkeys/offer', ['saved' => false])->assertRedirect(route('dashboard'))
-            ->assertCookie($offer->cookie($user), 'later');
-        $this->signOut();
-
-        $this->withCookie($offer->cookie($user), 'later');
-        $this->signInWithPassword()->assertRedirect('/dashboard');
-        $this->signOut();
-
-        // Someone else on the same phone is still asked.
-        User::factory()->create(['email' => 'worker@example.test']);
-        $this->post('/login', ['email' => 'worker@example.test', 'password' => 'password'])->assertRedirect('/passkeys/offer');
-    }
-
-    #[Test]
-    public function a_saved_phone_is_not_asked_again_until_it_is_removed(): void
-    {
-        $user = $this->user();
-        $this->savedPhone();
-        $this->withCookie(app(PasskeyOffer::class)->cookie($user), 'saved');
-
-        $this->signInWithPassword()->assertRedirect('/dashboard');
-        $this->signOut();
-
-        $user->passkeys()->delete();
-        $this->signInWithPassword()->assertRedirect('/passkeys/offer');
     }
 
     #[Test]
@@ -127,19 +97,7 @@ class PasskeyTest extends TestCase
     }
 
     #[Test]
-    public function a_passkey_the_phone_saved_by_itself_works_too(): void
-    {
-        $user = $this->user();
-        $this->signInWithPassword();
-        $this->save($phone = new FakePhone, automatic: true)->assertOk();
-        $this->signOut();
-
-        $this->signInWith($phone)->assertOk();
-        $this->assertAuthenticatedAs($user);
-    }
-
-    #[Test]
-    public function face_id_must_be_checked_to_sign_in_and_to_save_by_hand(): void
+    public function face_id_must_be_checked_to_sign_in_and_to_save(): void
     {
         $this->user();
         $phone = $this->savedPhone();
@@ -257,15 +215,15 @@ class PasskeyTest extends TestCase
     }
 
     #[Test]
-    public function a_panels_password_sign_in_offers_it_and_then_opens_the_panel(): void
+    public function a_panels_password_sign_in_opens_the_panel_directly(): void
     {
         $admin = $this->user();
         $admin->forceFill(['is_platform_admin' => true])->save();
         Filament::setCurrentPanel('admin');
 
         Livewire::test(Login::class)->fillForm(['email' => 'farmer@example.test', 'password' => 'password'])
-            ->call('authenticate')->assertHasNoFormErrors()->assertRedirect('/passkeys/offer');
-        $this->post('/passkeys/offer', ['saved' => false])->assertRedirect(url('/admin'));
+            ->call('authenticate')->assertHasNoFormErrors()->assertRedirect(url('/admin'));
+        $this->get('/account/passkeys')->assertOk();
     }
 
     #[Test]

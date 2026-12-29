@@ -47,13 +47,7 @@ return [
     'passkeys' => [
         'title' => 'Face ID and fingerprint',
         'sign_in' => 'Sign in with Face ID or fingerprint',
-        'offer_title' => 'Sign in faster next time',
-        'offer_text' => 'Save Face ID or your fingerprint for this account. Next time, this phone signs you in without a password.',
-        'offer_private' => 'Your face and fingerprint stay on your phone. They are never sent to us.',
-        'save' => 'Save Face ID or fingerprint',
         'saving' => 'Waiting for your phone…',
-        'later' => 'Not now',
-        'preparing' => 'Signing you in…',
         'intro' => 'Phones and computers that can sign in to your account without the password.',
         'empty' => 'Nothing is saved yet. Your password still works.',
         'add' => 'Save this phone or computer',

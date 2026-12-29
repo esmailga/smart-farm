@@ -1,5 +1,5 @@
-import { Link, useForm } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import PasskeyButton from '../../Components/PasskeyButton';
 import SignInLayout from '../../Components/SignInLayout';
 import { useTranslation } from '../../lib/i18n';
@@ -18,15 +18,26 @@ function Icon({ path }: { path: string }) {
     );
 }
 
-export default function Login({ password_changed }: { password_changed: boolean }) {
-    const { t } = useTranslation();
-    const [revealed, setRevealed] = useState(false);
-    const form = useForm({ email: '', password: '', remember: false });
+interface LoginProps {
+    password_changed: boolean;
+    csrf_token: string;
+    old: { email: string; remember: boolean };
+}
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        form.post('/login', { onFinish: () => form.reset('password') });
-    };
+export default function Login({ password_changed, csrf_token, old }: LoginProps) {
+    const { t } = useTranslation();
+    const { errors } = usePage<{ errors?: Record<string, string> }>().props;
+    const [email, setEmail] = useState(old.email);
+    const [password, setPassword] = useState('');
+    const [remember, setRemember] = useState(old.remember);
+    const [revealed, setRevealed] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        const reset = () => setSubmitting(false);
+        window.addEventListener('pageshow', reset);
+        return () => window.removeEventListener('pageshow', reset);
+    }, []);
 
     return (
         <SignInLayout title={t('auth.title')}>
@@ -38,7 +49,8 @@ export default function Login({ password_changed }: { password_changed: boolean 
                 </p>
             )}
 
-            <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+            <form method="post" action="/login" onSubmit={() => setSubmitting(true)} className="mt-6 space-y-4" noValidate>
+                <input type="hidden" name="_token" value={csrf_token} />
                 <div>
                     <label htmlFor="email" className="mb-1.5 block text-sm font-bold">
                         {t('auth.email')}
@@ -47,18 +59,19 @@ export default function Login({ password_changed }: { password_changed: boolean 
                         <Icon path={ENVELOPE} />
                         <input
                             id="email"
+                            name="email"
                             type="email"
                             dir="ltr"
                             autoComplete="username webauthn"
-                            value={form.data.email}
-                            onChange={(e) => form.setData('email', e.target.value)}
-                            aria-invalid={!!form.errors.email}
-                            aria-describedby={form.errors.email ? 'email-error' : undefined}
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            aria-invalid={!!errors?.email}
+                            aria-describedby={errors?.email ? 'email-error' : undefined}
                         />
                     </div>
-                    {form.errors.email && (
+                    {errors?.email && (
                         <p id="email-error" role="alert" className="mt-1.5 text-sm text-red-700">
-                            {form.errors.email}
+                            {errors.email}
                         </p>
                     )}
                 </div>
@@ -70,40 +83,41 @@ export default function Login({ password_changed }: { password_changed: boolean 
                         <Icon path={LOCK} />
                         <input
                             id="password"
+                            name="password"
                             type={revealed ? 'text' : 'password'}
                             dir="ltr"
                             autoComplete="current-password"
-                            value={form.data.password}
-                            onChange={(e) => form.setData('password', e.target.value)}
-                            aria-invalid={!!form.errors.password}
-                            aria-describedby={form.errors.password ? 'password-error' : undefined}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            aria-invalid={!!errors?.password}
+                            aria-describedby={errors?.password ? 'password-error' : undefined}
                         />
                         <button type="button" onClick={() => setRevealed(!revealed)} aria-label={t(revealed ? 'auth.hide_password' : 'auth.show_password')} className="sf-sign-in-reveal">
                             <Icon path={revealed ? EYE_OFF : EYE} />
                         </button>
                     </div>
-                    {form.errors.password && (
+                    {errors?.password && (
                         <p id="password-error" role="alert" className="mt-1.5 text-sm text-red-700">
-                            {form.errors.password}
+                            {errors.password}
                         </p>
                     )}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-x-4">
                     <label className="flex min-h-11 w-fit items-center gap-2.5">
-                        <input type="checkbox" className="h-5 w-5 accent-green-700" checked={form.data.remember} onChange={(e) => form.setData('remember', e.target.checked)} />
+                        <input type="checkbox" name="remember" value="1" className="h-5 w-5 accent-green-700" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
                         {t('auth.remember')}
                     </label>
                     <Link href="/forgot-password" className="inline-flex min-h-11 items-center font-medium text-green-800 underline">
                         {t('auth.forgot')}
                     </Link>
                 </div>
-                <button type="submit" disabled={form.processing} className="min-h-13 w-full rounded-xl bg-green-700 px-4 font-bold text-white transition hover:bg-green-800 disabled:opacity-50">
+                <button type="submit" disabled={submitting} className="min-h-13 w-full rounded-xl bg-green-700 px-4 font-bold text-white transition hover:bg-green-800 disabled:opacity-50">
                     {t('auth.submit')}
                 </button>
             </form>
 
             <div className="mt-5">
-                <PasskeyButton prominent label={t('passkeys.sign_in')} autofill remember={form.data.remember} onDone={(redirect) => window.location.assign(redirect ?? '/dashboard')} />
+                <PasskeyButton prominent label={t('passkeys.sign_in')} autofill remember={remember} onDone={(redirect) => window.location.assign(redirect ?? '/dashboard')} />
             </div>
         </SignInLayout>
     );

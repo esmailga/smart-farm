@@ -39,8 +39,8 @@ lang/vendor/   Arabic strings Filament is missing upstream
 ## Face ID and fingerprint sign-in
 
 - Passkeys, through `laravel/passkeys` (its routes save, remove and sign in) and `@laravel/passkeys` in the browser. The phone's own sheet is always used; the server only holds a public key (`passkeys`).
-- After a password sign-in, on `/login` or a panel's page, `PasskeyOffer` sends people to `/passkeys/offer`. A phone whose password manager just filled in the password can save the passkey by itself there (`saveAutomatically`, iOS 18 and Android); otherwise the page asks, with "Not now" kept for 7 days. A cookie per person remembers the answer, because phones are shared.
-- `/account/passkeys` lists the saved phones and removes them. It asks for the password again when it was not given in the last 3 hours (`password.confirm`).
+- Signing in with a password on `/login` or a panel's page goes straight to the destination (using standard form submission on `/login` so the browser's own password manager prompts to save the password).
+- `/account/passkeys` lists the saved phones and adds or removes passkeys. It asks for the password again when it was not given in the last 3 hours (`password.confirm`).
 - Passkeys belong to the domain in `APP_URL`, which must be the https address people open. Changing the domain means everyone saves theirs again. See `config/passkeys.php` for more than one address, and set `PASSKEYS_USER_HANDLE_SECRET` before changing `APP_KEY`.
 - `Tests\Support\FakePhone` answers like a phone in tests. In Chrome, DevTools > WebAuthn has a virtual one.
 
