@@ -3,9 +3,9 @@
 return [
     'name' => 'المزرعة الذكية',
     'admin_panel' => 'إدارة منصة المزرعة الذكية',
-    'doctor_panel' => 'لوحة الطبيب',
+    'doctor_panel' => 'لوحة المهندس الوقائي',
     'organization_panel' => 'لوحة المؤسسة',
-    'doctor_dashboard' => 'الطبيب · :organization',
+    'doctor_dashboard' => 'المهندس الوقائي · :organization',
     'doctor_dashboard_nav' => 'عملي',
     'doctor_stats' => [
         'new_cases' => 'حالات جديدة',
@@ -16,8 +16,8 @@ return [
         'me' => 'أنا',
         'nothing_waiting' => 'لا شيء بانتظارك',
     ],
-    'engineer_panel' => 'لوحة المهندس',
-    'engineer_dashboard' => 'المهندس · :organization',
+    'engineer_panel' => 'لوحة المهندس الزراعي',
+    'engineer_dashboard' => 'المهندس الزراعي · :organization',
     'engineer_dashboard_nav' => 'عملي',
     'engineer_stats' => [
         'overdue_tasks' => 'مهام متأخرة',
@@ -35,7 +35,7 @@ return [
         'farms' => 'المزارع',
         'payments' => 'دفعات بانتظار المراجعة',
         'subscriptions' => 'اشتراكات بانتظار الاعتماد',
-        'requests' => 'طلبات أطباء ومهندسين',
+        'requests' => 'طلبات مهندسين وقائيين وزراعيين',
         'organizations' => 'المؤسسات',
         'welcome' => 'مرحباً، :name',
         'money' => 'الأموال (ريال يمني)',

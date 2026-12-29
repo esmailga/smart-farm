@@ -49,8 +49,8 @@ return [
         'for_crop' => 'محصول :crop: :text',
     ],
     'imagery_alert' => [
-        'title' => 'انخفض نشاط النبات في :count منطقة من :farm',
-        'line' => ':area: قيمة :index :value في :date، أقل بنسبة :drop% من متوسطها الأخير :baseline.',
+        'title' => 'انخفض نشاط النبات في :count حقل من :farm',
+        'line' => ':area: قيمة :index :value في :date، أقل بنسبة :drop% من متوسطه الأخير :baseline.',
         'open' => 'فتح صور الأقمار الصناعية',
         'open_case' => 'فتح حالة صحية',
     ],
@@ -79,7 +79,7 @@ return [
         'released' => ':name لم يعد يعمل لديكم بصفة :type',
         'released_you' => 'لم تعد تعمل لدى :organization في :farms',
         'withdrawn' => 'سحبت المنصة :name (:type). لم يعد لديه وصول إلى :organization.',
-        'needs_add_on_doctor' => ':member يريد طلب طبيب زراعي، لكن لا توجد مزرعة لديها باقة أو إضافة تشمله',
+        'needs_add_on_doctor' => ':member يريد طلب مهندس وقائي، لكن لا توجد مزرعة لديها باقة أو إضافة تشمله',
         'needs_add_on_engineer' => ':member يريد طلب مهندس زراعي، لكن لا توجد مزرعة لديها باقة أو إضافة تشمله',
     ],
     'report_ready' => [

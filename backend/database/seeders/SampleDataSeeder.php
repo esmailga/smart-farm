@@ -161,7 +161,7 @@ class SampleDataSeeder extends Seeder
             $this->users[$key] = $this->member($this->organization, $key, $name, $role, $farms);
         }
         // A vetted doctor and engineer the platform can provide, and one request of each state.
-        foreach ([['vet.doctor', 'د. ليلى', ProfessionalType::Doctor], ['vet.engineer', 'م. فؤاد', ProfessionalType::Engineer]] as [$key, $name, $type]) {
+        foreach ([['vet.doctor', 'م. ليلى', ProfessionalType::Doctor], ['vet.engineer', 'م. فؤاد', ProfessionalType::Engineer]] as [$key, $name, $type]) {
             $this->users[$key] = User::query()->create(['name' => $name, 'email' => "{$key}@example.test", 'password' => 'password', 'locale' => 'ar']);
             app(Professionals::class)->vet($this->users[$key], $type, ['region' => 'صنعاء', 'languages' => ['ar', 'en'], 'specialties' => 'mango, banana'], $this->users['admin']);
         }

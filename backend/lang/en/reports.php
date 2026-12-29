@@ -14,7 +14,7 @@ return [
         ],
         'yield' => [
             'title' => 'Yield',
-            'description' => 'Yield by area, crop, variety and season, against what the harvest plans expected. Per tree and per hectare with the Advanced Analytics add-on.',
+            'description' => 'Yield by field, crop, variety and season, against what the harvest plans expected. Per tree and per hectare with the Advanced Analytics add-on.',
         ],
     ],
     'weather' => [
@@ -26,7 +26,7 @@ return [
     'imagery' => [
         'vegetation' => [
             'title' => 'Vegetation index',
-            'description' => 'Monthly average NDVI (or another index) of each area from clear satellite images.',
+            'description' => 'Monthly average NDVI (or another index) of each field from clear satellite images.',
         ],
     ],
     'errors' => [

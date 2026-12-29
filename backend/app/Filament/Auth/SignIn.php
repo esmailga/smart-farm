@@ -26,7 +26,9 @@ class SignIn extends Login
 
     protected function getEmailFormComponent(): Component
     {
-        return $this->withIcon(parent::getEmailFormComponent(), Heroicon::OutlinedEnvelope);
+        $field = $this->withIcon(parent::getEmailFormComponent(), Heroicon::OutlinedEnvelope);
+
+        return $field instanceof TextInput ? $field->autocomplete('username') : $field;
     }
 
     protected function getPasswordFormComponent(): Component

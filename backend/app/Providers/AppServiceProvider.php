@@ -2,13 +2,10 @@
 
 namespace App\Providers;
 
-use App\Domains\Access\Actions\PasskeyRegistrationOptions;
-use App\Domains\Access\Actions\StoreNewPasskey;
 use App\Domains\Access\Actions\VerifyActivePasskey;
 use App\Domains\Access\Models\Passkey;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Access\Services\AccessMemory;
-use App\Domains\Access\Services\PasskeyOffer;
 use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Analysis\Policies\LabTestPolicy;
 use App\Domains\Analytics\Models\FarmCost;
@@ -122,13 +119,10 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
-use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse as PasskeyLoginResponseContract;
 use Laravel\Passkeys\Events\PasskeyDeleted;
 use Laravel\Passkeys\Events\PasskeyRegistered;
-use Laravel\Passkeys\Events\PasskeyVerified;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Pennant\Feature;
 use Spatie\Activitylog\Models\Activity;
@@ -147,8 +141,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PlatformAnalytics::class);
         AccessMemory::register($this->app);
         $this->app->scoped(AccessManager::class);
-        $this->app->bind(GenerateRegistrationOptions::class, PasskeyRegistrationOptions::class);
-        $this->app->bind(StorePasskey::class, StoreNewPasskey::class);
         $this->app->bind(VerifyPasskey::class, VerifyActivePasskey::class);
         $this->app->singleton(PasskeyLoginResponseContract::class, PasskeyLoginResponse::class);
         $this->app->bind(PanelLoginResponseContract::class, PanelLoginResponse::class);
@@ -329,13 +321,6 @@ class AppServiceProvider extends ServiceProvider
                 activity('auth')->causedBy($event->user)->event('login')
                     ->withProperties(request()->routeIs('passkey.login') ? ['method' => 'passkey'] : [])
                     ->log('login');
-            }
-        });
-
-        // This phone has a passkey for this person, so a password sign-in here no longer offers one.
-        Event::listen([PasskeyRegistered::class, PasskeyVerified::class], function (PasskeyRegistered|PasskeyVerified $event): void {
-            if ($event->user instanceof User) {
-                app(PasskeyOffer::class)->rememberSaved($event->user);
             }
         });
 

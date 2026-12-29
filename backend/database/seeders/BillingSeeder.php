@@ -31,7 +31,7 @@ class BillingSeeder extends Seeder
         'limits.max_plants' => ['Plants', 'النباتات'],
         'limits.max_users' => ['Users', 'المستخدمون'],
         'limits.max_photo_storage_mb' => ['Photo storage (MB)', 'مساحة الصور (ميجابايت)'],
-        'modules.agri_doctor' => ['Agricultural doctor', 'الطبيب الزراعي'],
+        'modules.agri_doctor' => ['Plant protection engineer', 'المهندس الوقائي'],
         'modules.agri_engineer' => ['Agricultural engineer', 'المهندس الزراعي'],
         'modules.fruit_tracking' => ['Fruit tracking', 'تتبع الثمار'],
         'modules.satellite_imagery' => ['Satellite imagery', 'صور الأقمار الصناعية'],
@@ -120,7 +120,7 @@ class BillingSeeder extends Seeder
         }
 
         $doctor = Addon::query()->firstOrCreate(['code' => 'agri_doctor'], [
-            'name_translations' => ['en' => 'Agricultural Doctor', 'ar' => 'الطبيب الزراعي'],
+            'name_translations' => ['en' => 'Plant Protection Engineer', 'ar' => 'المهندس الوقائي'],
             'price_monthly' => 0, 'price_yearly' => 0, 'currency' => 'YER', 'sort' => 2,
         ]);
         if ($doctor->wasRecentlyCreated) {

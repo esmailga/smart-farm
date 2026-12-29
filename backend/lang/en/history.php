@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Field history',
-    'description' => 'The last :months months on the case\'s trees and their area, including areas above and inside it.',
+    'description' => 'The last :months months on the case\'s trees and their field, including fields above and inside it.',
     'categories' => [
         'tests' => 'Soil, water and leaf tests',
         'fertilizer' => 'Fertilizer',
@@ -18,7 +18,7 @@ return [
         'tests' => 'No soil, water or leaf tests here.',
         'fertilizer' => 'No fertilizer was recorded here.',
         'irrigation' => 'No irrigation was recorded here.',
-        'treatments' => 'No earlier cases on these trees or this area.',
+        'treatments' => 'No earlier cases on these trees or this field.',
         'tasks' => 'No tasks here.',
         'stages' => 'No growth stages were recorded.',
         'stems' => 'No stem changes or desuckering were recorded.',
@@ -36,7 +36,7 @@ return [
     'photos' => 'Photos: :count',
     'by' => 'By :name',
     'treatment_given' => 'Treated on :date: :products',
-    'equipment' => 'Equipment serving the area',
+    'equipment' => 'Equipment serving the field',
     'every_days' => 'every :days days',
     'litres_per_tree' => ':litres L per tree',
     'litres_per_m2' => ':litres L per m²',
