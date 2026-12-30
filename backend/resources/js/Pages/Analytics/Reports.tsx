@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import AnalyticsPage, { Card, choiceClass, DataTable, Empty, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import BenchmarkCard, { type PeerBenchmark } from '../../Components/analytics/BenchmarkCard';
 import { Button, buttonClass, SelectField, TextField } from '../../Components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
@@ -38,6 +39,7 @@ interface Data {
     open_id: string | null;
     query: { group_by: string; measures: string[]; filters: Filters } | null;
     table: { title: string; columns: { label: string; type: string }[]; rows: (string | number | null)[][]; notes: string[] } | null;
+    benchmark?: PeerBenchmark | null;
     currency: string;
     store_url: string;
 }
@@ -242,6 +244,7 @@ function Builder({ page, data }: { page: AnalyticsProps<Data>; data: Data }) {
                     </form>
                 </Card>
             )}
+            <BenchmarkCard benchmark={data.benchmark} />
         </AnalyticsPage>
     );
 }

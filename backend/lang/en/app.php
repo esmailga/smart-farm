@@ -36,6 +36,7 @@ return [
         'payments' => 'Payments to review',
         'subscriptions' => 'Subscriptions to approve',
         'requests' => 'Plant protection and agricultural engineer requests',
+        'on_site_visits' => 'On-site visit requests',
         'organizations' => 'Organizations',
         'welcome' => 'Welcome, :name',
         'money' => 'Money (YER)',

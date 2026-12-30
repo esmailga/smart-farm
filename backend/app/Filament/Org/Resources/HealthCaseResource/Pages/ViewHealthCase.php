@@ -10,6 +10,8 @@ use App\Domains\Health\Enums\DiagnosisConfidence;
 use App\Domains\Health\Models\HealthCase;
 use App\Domains\Health\Services\HealthCases;
 use App\Domains\Health\Services\KnowledgeBase;
+use App\Domains\Professionals\Enums\ProfessionalType;
+use App\Filament\Org\Actions\RequestOnSiteVisitAction;
 use App\Filament\Org\Resources\HealthCaseResource;
 use App\Filament\Org\Resources\LabTestResource\RequestTestAction;
 use App\Support\Uploads\ImageUse;
@@ -90,6 +92,8 @@ class ViewHealthCase extends ViewRecord
                 }),
 
             RequestTestAction::make($this->getRecord())->after(fn () => $this->refreshPage()),
+
+            RequestOnSiteVisitAction::make(ProfessionalType::Doctor, healthCase: $this->getRecord()),
 
             Action::make('assign')
                 ->label(__('actions.assign_doctor'))

@@ -3,6 +3,7 @@
 namespace App\Domains\Analytics\Notifications;
 
 use App\Domains\Analytics\Models\AnalyticsReport;
+use App\Domains\Analytics\Services\PeerBenchmarks;
 use App\Domains\Analytics\Services\ReportBuilder;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
@@ -35,6 +36,8 @@ class ReportReady extends Notification implements ShouldQueue
 
         return $organization->run(fn () => $this->withLocale($notifiable->preferredLocale(), function () use ($notifiable, $report, $farm) {
             $table = app(ReportBuilder::class)->build($farm, $notifiable, $report->name, $report->group_by, $report->measures, $report->filters);
+            $benchmarks = app(PeerBenchmarks::class);
+            $table = $benchmarks->appendToTable($table, $benchmarks->forReport($farm, $notifiable, $report->measures, $report->filters));
 
             return (new MailMessage)
                 ->subject(__('notifications.report_ready.title', ['report' => $report->name, 'farm' => $farm->name]))

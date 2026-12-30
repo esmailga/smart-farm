@@ -2,10 +2,18 @@
 
 namespace App\Domains\Tenancy\Models;
 
+use App\Domains\Analysis\Models\LabTest;
 use App\Domains\Billing\Models\Subscription;
+use App\Domains\Blueprints\Models\ClientRecord;
+use App\Domains\Equipment\Models\Equipment;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Farms\Models\Season;
+use App\Domains\Health\Models\HealthCase;
+use App\Domains\Health\Models\HealthCondition;
+use App\Domains\Health\Models\Symptom;
+use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Reference\Models\UnitOverride;
+use App\Domains\Tasks\Models\Task;
 use App\Models\User;
 use App\Support\Concerns\HasSyncVersion;
 use App\Support\Concerns\LogsAllActivity;
@@ -104,6 +112,54 @@ class Organization extends Tenant
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    /** @return HasMany<ClientRecord, $this> */
+    public function clientRecords(): HasMany
+    {
+        return $this->hasMany(ClientRecord::class);
+    }
+
+    /** @return HasMany<Symptom, $this> */
+    public function symptoms(): HasMany
+    {
+        return $this->hasMany(Symptom::class);
+    }
+
+    /** @return HasMany<HealthCondition, $this> */
+    public function healthConditions(): HasMany
+    {
+        return $this->hasMany(HealthCondition::class);
+    }
+
+    /** @return HasMany<HealthCase, $this> */
+    public function healthCases(): HasMany
+    {
+        return $this->hasMany(HealthCase::class);
+    }
+
+    /** @return HasMany<Task, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    /** @return HasMany<LabTest, $this> */
+    public function labTests(): HasMany
+    {
+        return $this->hasMany(LabTest::class);
+    }
+
+    /** @return HasMany<InventoryItem, $this> */
+    public function inventoryItems(): HasMany
+    {
+        return $this->hasMany(InventoryItem::class);
+    }
+
+    /** @return HasMany<Equipment, $this> */
+    public function equipment(): HasMany
+    {
+        return $this->hasMany(Equipment::class);
     }
 
     /** The date at the organization now. */

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import AnalyticsPage, { Card, choiceClass, DataTable, Empty, Locked, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import BenchmarkCard, { type PeerBenchmark } from '../../Components/analytics/BenchmarkCard';
 import { DotCompare, Scatter } from '../../Components/analytics/charts';
 import { Button, SelectField } from '../../Components/ui';
 import { formatNumber } from '../../lib/format';
@@ -53,6 +54,7 @@ interface Data {
     };
     unit: string;
     sentences: string[];
+    benchmark?: PeerBenchmark | null;
 }
 
 function Checks({ legend, hint, options, chosen, onChange, locked }: { legend: string; hint?: string; options: Named[]; chosen: string[]; onChange: (ids: string[]) => void; locked?: (id: string) => boolean }) {
@@ -272,6 +274,7 @@ export default function FertilizerPage(props: AnalyticsProps<Data>) {
                 </Card>
             ))}
             {comparison.skipped.length > 0 && <p className="text-sm text-stone-600">{t('analytics.fertilizer.skipped', { areas: comparison.skipped.join(t('analytics.list_separator')) })}</p>}
+            <BenchmarkCard benchmark={data.benchmark} />
             <p className="text-sm text-stone-600">{t('analytics.fertilizer.how')}</p>
             {!limits.advanced && <Locked what={t('analytics.locked_about.fertilizer')} upgrade={props.urls.upgrade} />}
         </AnalyticsPage>

@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { SeverityBadge, StatusBadge, UrgentBadge } from '../../Components/health/CaseBadges';
 import FieldHistory from '../../Components/health/FieldHistory';
+import RequestVisitButton, { type VisitRequestConfig } from '../../Components/visits/RequestVisitButton';
 import { Alert } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
@@ -16,6 +17,7 @@ interface Props {
     panel_url: string | null;
     list_url: string;
     just_reported: boolean;
+    visit_request: VisitRequestConfig | null;
 }
 
 function Photos({ photos, onZoom }: { photos: CasePhoto[]; onZoom: (url: string) => void }) {
@@ -47,7 +49,7 @@ function Symptoms({ symptoms }: { symptoms: CaseSymptom[] }) {
 }
 
 /** One case on the phone: what was reported, what the doctor found, and where it stands. */
-export default function CaseShow({ farm, case: c, history, panel_url, list_url, just_reported }: Props) {
+export default function CaseShow({ farm, case: c, history, panel_url, list_url, just_reported, visit_request }: Props) {
     const { t, locale } = useTranslation();
     const [zoom, setZoom] = useState<string | null>(null);
     const section = 'rounded-xl border border-stone-200 bg-white p-4';
@@ -77,11 +79,14 @@ export default function CaseShow({ farm, case: c, history, panel_url, list_url, 
                 <StatusBadge status={c.status} />
                 <SeverityBadge severity={c.severity} />
                 {c.urgent && <UrgentBadge />}
-                {panel_url && (
-                    <a href={panel_url} className="ms-auto rounded-md bg-green-700 sf-tap px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
-                        {t('cases.open_in_panel')}
-                    </a>
-                )}
+                <div className="ms-auto flex flex-wrap items-center gap-2">
+                    <RequestVisitButton config={visit_request} />
+                    {panel_url && (
+                        <a href={panel_url} className="rounded-md bg-green-700 sf-tap px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800">
+                            {t('cases.open_in_panel')}
+                        </a>
+                    )}
+                </div>
             </div>
 
             <div className="mt-4 grid gap-4 md:grid-cols-[1fr_18rem]">

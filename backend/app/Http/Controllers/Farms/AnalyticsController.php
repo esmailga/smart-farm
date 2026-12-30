@@ -11,8 +11,10 @@ use App\Domains\Analytics\Services\DiseaseAnalysis;
 use App\Domains\Analytics\Services\FarmComparison;
 use App\Domains\Analytics\Services\FertilizerEffect;
 use App\Domains\Analytics\Services\GrowingConditions;
+use App\Domains\Analytics\Services\PeerBenchmarks;
 use App\Domains\Analytics\Services\ReportBuilder;
 use App\Domains\Analytics\Services\ScheduledReports;
+use App\Domains\Analytics\Services\SeasonFacts;
 use App\Domains\Analytics\Services\SoilAnalysis;
 use App\Domains\Analytics\Services\YieldAnalysis;
 use App\Domains\Analytics\Support\ReportTable;
@@ -35,7 +37,10 @@ use Inertia\Response;
 /** The farm's analytics: one page for each analysis, its PDF and Excel files, and saved reports. */
 class AnalyticsController extends Controller
 {
-    public function __construct(private readonly AnalyticsAccess $access) {}
+    public function __construct(
+        private readonly AnalyticsAccess $access,
+        private readonly PeerBenchmarks $benchmarks,
+    ) {}
 
     public function show(Request $request, Farm $farm, ?string $tab = null): Response|RedirectResponse
     {
@@ -93,6 +98,9 @@ class AnalyticsController extends Controller
             'compare' => app(FarmComparison::class)->table($data),
             default => $request->boolean('raw') ? app(ReportBuilder::class)->raw($farm, $user) : $this->report($request, $farm, $user),
         };
+        if ($tab !== 'compare' && ! $request->boolean('raw')) {
+            $table = $this->benchmarks->appendToTable($table, $data['benchmark'] ?? null);
+        }
         $file = AnalyticsExport::filename($table, $format);
 
         return response($format === 'pdf' ? $export->pdf($table, $farm) : $export->excel($table, $farm), 200, [
@@ -134,15 +142,67 @@ class AnalyticsController extends Controller
     {
         return match ($tab) {
             'fertilizer' => $this->fertilizer($request, $farm),
-            'costs' => app(CostAnalysis::class)->for($farm, $request->string('period')->toString() ?: null, $request->string('crop')->toString() ?: null),
-            'yield' => app(YieldAnalysis::class)->for($farm, $request->string('crop')->toString() ?: null, $request->string('period')->toString() ?: null),
-            'conditions' => app(GrowingConditions::class)->for($farm, $request->string('crop')->toString() ?: null,
-                $this->access->can($user, $farm, Permission::WeatherView), $this->access->can($user, $farm, Permission::IrrigationView), $this->access->can($user, $farm, Permission::ImageryView)),
-            'soil' => app(SoilAnalysis::class)->for($farm, $request->string('crop')->toString() ?: null),
+            'costs' => $this->costs($request, $farm),
+            'yield' => $this->yield($request, $farm),
+            'conditions' => $this->conditions($request, $farm, $user),
+            'soil' => $this->soil($request, $farm),
             'disease' => $this->disease($request, $farm),
-            'compare' => app(FarmComparison::class)->for($farm, $user, $request->string('crop')->toString() ?: null, $request->string('year')->toString() ?: null),
+            'compare' => $this->compare($request, $farm, $user),
             default => $this->reports($request, $farm, $user),
         };
+    }
+
+    /** @return array<string, mixed> */
+    private function costs(Request $request, Farm $farm): array
+    {
+        $data = app(CostAnalysis::class)->for($farm, $request->string('period')->toString() ?: null, $request->string('crop')->toString() ?: null);
+        $year = $this->periodYear($farm, $data['period_id'] ?? null);
+        $data['benchmark'] = $this->benchmarks->forCosts($farm, $data['crop_id'] ?? null, $year, $data['totals'], $data['categories'], $data['currency']);
+
+        return $data;
+    }
+
+    /** @return array<string, mixed> */
+    private function yield(Request $request, Farm $farm): array
+    {
+        $data = app(YieldAnalysis::class)->for($farm, $request->string('crop')->toString() ?: null, $request->string('period')->toString() ?: null);
+        $year = $this->periodYear($farm, $data['period_id'] ?? null);
+        $data['benchmark'] = $this->benchmarks->forYield($farm, $data['crop_id'] ?? null, $year, $data['per'], $data['mean']);
+
+        return $data;
+    }
+
+    /** @return array<string, mixed> */
+    private function conditions(Request $request, Farm $farm, User $user): array
+    {
+        $weather = $this->access->can($user, $farm, Permission::WeatherView);
+        $water = $this->access->can($user, $farm, Permission::IrrigationView);
+        $imagery = $this->access->can($user, $farm, Permission::ImageryView);
+        $data = app(GrowingConditions::class)->for($farm, $request->string('crop')->toString() ?: null, $weather, $water, $imagery);
+        $latestSeason = collect($data['seasons'])->last();
+        $year = $latestSeason ? (int) substr($latestSeason['from'], 0, 4) : null;
+        $data['benchmark'] = $this->benchmarks->forConditions($farm, $data['crop_id'] ?? null, $year, $data['per'], $weather, $water, $imagery);
+
+        return $data;
+    }
+
+    /** @return array<string, mixed> */
+    private function soil(Request $request, Farm $farm): array
+    {
+        $data = app(SoilAnalysis::class)->for($farm, $request->string('crop')->toString() ?: null);
+        $data['benchmark'] = $this->benchmarks->forSoil($farm, $data['crop_id'] ?? null, $data['measurements']);
+
+        return $data;
+    }
+
+    /** @return array<string, mixed> */
+    private function compare(Request $request, Farm $farm, User $user): array
+    {
+        $data = app(FarmComparison::class)->for($farm, $user, $request->string('crop')->toString() ?: null, $request->string('year')->toString() ?: null);
+        $year = $data['year'] !== null ? (int) $data['year'] : null;
+        $data['benchmark'] = $this->benchmarks->forCompare($farm, $user, $data['crop_id'] ?? null, $year, $data['measures']);
+
+        return $data;
     }
 
     /** @return array<string, mixed> */
@@ -160,13 +220,16 @@ class AnalyticsController extends Controller
         $effect = app(FertilizerEffect::class);
         $crops = app(CropCatalogue::class)->byId($farm->organization_id);
         $options = $effect->options($farm, $input['crop'] ?? null);
+        $comparison = $effect->compare($farm, [...$input, 'crop_id' => $input['crop'] ?? null]);
+        $year = $this->periodYear($farm, $comparison['periods'][0] ?? null);
 
         return [
             'limits' => $effect->limits($farm),
             'options' => [...$options, 'crops' => array_map(fn (string $id) => ['id' => $id, 'name' => $crops->get($id)['name'] ?? '—'], $options['crops'])],
-            'comparison' => $comparison = $effect->compare($farm, [...$input, 'crop_id' => $input['crop'] ?? null]),
+            'comparison' => $comparison,
             'unit' => $unit = FertilizerEffect::unit($comparison['metric'], $comparison['per']),
             'sentences' => array_map(fn (array $r) => FertilizerEffect::sentence($r, $unit), $comparison['results']),
+            'benchmark' => $this->benchmarks->forFertilizer($farm, $options['crop_id'] ?? null, $year, $comparison['per'] ?? 'ha'),
         ];
     }
 
@@ -185,7 +248,10 @@ class AnalyticsController extends Controller
             throw ValidationException::withMessages(['from' => __('web.analytics.limit.dates')]);
         }
 
-        return app(DiseaseAnalysis::class)->for($farm, $input['conditions'] ?? [], $from, $to, (int) ($input['distance'] ?? 10), $this->access->advanced($farm));
+        $data = app(DiseaseAnalysis::class)->for($farm, $input['conditions'] ?? [], $from, $to, (int) ($input['distance'] ?? 10), $this->access->advanced($farm));
+        $data['benchmark'] = $this->benchmarks->forDisease($farm, $data['conditions'], $from, $to);
+
+        return $data;
     }
 
     /** @return array<string, mixed> */
@@ -196,7 +262,9 @@ class AnalyticsController extends Controller
         $saved = AnalyticsReport::query()->where('farm_id', $farm->id)->orderBy('name')->get();
         $open = $saved->firstWhere('id', $request->query('report'));
         $wanted = $open !== null || $request->has('group_by');
+        $query = $wanted ? $this->definition($request, $open) : null;
         $table = $wanted ? $this->report($request, $farm, $user, $open) : null;
+        $benchmark = $query !== null ? $this->benchmarks->forReport($farm, $user, $query['measures'], $query['filters']) : null;
 
         return [
             'groups' => array_map(fn (string $g) => ['id' => $g, 'name' => __("web.analytics.groups.{$g}")], ReportBuilder::GROUPS),
@@ -210,11 +278,22 @@ class AnalyticsController extends Controller
                 'can_edit' => $this->owns($user, $farm, $r), 'url' => route('farms.analytics', ['farm' => $farm, 'tab' => 'reports', 'report' => $r->id]),
             ])->all(),
             'open_id' => $open?->id,
-            'query' => $wanted ? $this->definition($request, $open) : null,
+            'query' => $query,
             'table' => $table === null ? null : ['title' => $table->title, 'columns' => $table->columns, 'rows' => $table->rows, 'notes' => $table->notes],
+            'benchmark' => $benchmark,
             'currency' => __('billing.currencies.'.(tenant()?->currency ?? 'YER')),
             'store_url' => route('farms.analytics.reports.store', $farm),
         ];
+    }
+
+    private function periodYear(Farm $farm, ?string $periodId): ?int
+    {
+        if ($periodId === null || $periodId === '') {
+            return null;
+        }
+        $fact = app(SeasonFacts::class)->for($farm)->firstWhere('periodId', $periodId);
+
+        return $fact !== null ? (int) substr($fact->to, 0, 4) : null;
     }
 
     private function report(Request $request, Farm $farm, User $user, ?AnalyticsReport $open = null): ReportTable

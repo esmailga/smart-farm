@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import AnalyticsPage, { Card, DataTable, Empty, Stat, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import BenchmarkCard, { type PeerBenchmark } from '../../Components/analytics/BenchmarkCard';
 import { Columns, HBars } from '../../Components/analytics/charts';
 import { buttonClass, SelectField } from '../../Components/ui';
 import { formatNumber } from '../../lib/format';
@@ -30,6 +31,7 @@ interface Data {
     without_price: string[];
     unplaced: number;
     uncounted: string[];
+    benchmark?: PeerBenchmark | null;
 }
 
 /** What each season cost, what a kg cost to grow and what was left after sales. */
@@ -135,6 +137,7 @@ export default function CostsPage(props: AnalyticsProps<Data>) {
                     ]}
                 />
             </Card>
+            <BenchmarkCard benchmark={data.benchmark} />
             <p className="text-sm text-stone-600">{t('analytics.costs.how')}</p>
         </AnalyticsPage>
     );

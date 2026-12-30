@@ -2,6 +2,8 @@
 
 namespace App\Filament\Org\Resources\LabTestResource\Pages;
 
+use App\Domains\Professionals\Enums\ProfessionalType;
+use App\Filament\Org\Actions\RequestOnSiteVisitAction;
 use App\Filament\Org\Resources\LabTestResource;
 use App\Filament\Org\Resources\LabTestResource\RequestTestAction;
 use App\Filament\Org\Widgets\OverdueTests;
@@ -19,6 +21,11 @@ class ListLabTests extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [RequestTestAction::make(), CreateAction::make()];
+        return [
+            RequestOnSiteVisitAction::make(ProfessionalType::Doctor),
+            RequestOnSiteVisitAction::make(ProfessionalType::Engineer),
+            RequestTestAction::make(),
+            CreateAction::make(),
+        ];
     }
 }

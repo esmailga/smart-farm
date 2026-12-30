@@ -6,6 +6,7 @@ use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Access\Services\AccessManager;
 use App\Domains\Analytics\Services\AnalyticsAccess;
+use App\Domains\Analytics\Services\PeerBenchmarks;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Models\Subscription;
@@ -135,11 +136,13 @@ class FarmDashboard
                 'partial' => $counted->count() < $farms->count(),
             ];
         }
+        $advancedFarm = $farms->first(fn (Farm $f) => $this->entitlements->enabled($f, FeatureCode::AnalyticsAdvanced));
         $pays = $this->access->can($user, $organization, Permission::BillingManage);
 
         return [
             'currency' => __('billing.currencies.'.$organization->currency),
             'blocks' => $blocks,
+            'benchmark' => $advancedFarm !== null ? app(PeerBenchmarks::class)->forDashboard($advancedFarm, $user) : null,
             // Stock is kept for the organization, whichever farm is chosen.
             'stock' => $this->access->can($user, $organization, Permission::InventoryView) ? $this->field->lowStock($organization) : null,
             'plans' => $farms->map(fn (Farm $f) => $this->plan($f))->all(),

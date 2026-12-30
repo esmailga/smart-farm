@@ -82,6 +82,7 @@ class FarmMapController extends Controller
             ],
             'plantUsage' => $placement->usage($farm),
             'tasks' => TaskController::forMap($farm, $request->user()),
+            'visit_request' => OnSiteVisitController::propsFor($request->user(), $farm),
             'can' => [
                 'edit' => Gate::allows('update', $farm),
                 'lock_map' => Gate::allows('lockMap', $farm),

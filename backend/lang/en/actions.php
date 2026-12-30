@@ -80,4 +80,10 @@ return [
     'decide_amounts' => 'Decide on the amounts',
     'accept_amount' => 'Accept',
     'leave_amount' => 'Leave as it is',
+    'view' => 'View',
+    'request_doctor_visit' => 'Request plant protection visit',
+    'request_engineer_visit' => 'Request agricultural engineer visit',
+    'schedule_visit' => 'Schedule visit',
+    'reschedule_visit' => 'Reschedule visit',
+    'complete_visit' => 'Mark visit completed',
 ];

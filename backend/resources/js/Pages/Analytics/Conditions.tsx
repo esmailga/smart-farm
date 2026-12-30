@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import AnalyticsPage, { Card, DataTable, Empty, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import BenchmarkCard, { type PeerBenchmark } from '../../Components/analytics/BenchmarkCard';
 import { Scatter } from '../../Components/analytics/charts';
 import { SelectField } from '../../Components/ui';
 import { formatNumber } from '../../lib/format';
@@ -23,6 +24,7 @@ interface Data {
     measured_seasons: number;
     water: { name: string; period: string; m3: number; mm: number | null; kg_per_m3: number | null; unmeasured: number }[];
     imagery: (Link & { points: { name: string; period: string; ndvi: number; x: number; y: number }[] }) | null;
+    benchmark?: PeerBenchmark | null;
 }
 
 const WEATHER: WeatherKey[] = ['rain', 'gdd', 'heat_days', 'frost_nights', 'chill_hours'];
@@ -133,6 +135,7 @@ export default function ConditionsPage(props: AnalyticsProps<Data>) {
                     )}
                 </Card>
             )}
+            <BenchmarkCard benchmark={data.benchmark} />
             <p className="text-sm text-stone-600">{t('analytics.conditions.how')}</p>
         </AnalyticsPage>
     );

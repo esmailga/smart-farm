@@ -2,6 +2,7 @@
 
 namespace App\Domains\Reports\Reports;
 
+use App\Domains\Analytics\Services\PeerBenchmarks;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Services\CropCatalogue;
@@ -35,8 +36,18 @@ class HarvestSummaryReport extends Report
 
     public function run(ReportContext $context): array
     {
-        return self::summarize($context->farm->id, $context->farm->organization_id, $context->parameters,
-            app(Entitlements::class)->enabled($context->farm, FeatureCode::AnalyticsAdvanced));
+        $advanced = app(Entitlements::class)->enabled($context->farm, FeatureCode::AnalyticsAdvanced);
+        $result = self::summarize($context->farm->id, $context->farm->organization_id, $context->parameters, $advanced);
+        if ($advanced) {
+            $year = isset($context->parameters['to']) ? (int) substr((string) $context->parameters['to'], 0, 4) : null;
+            $result['similar_farms'] = app(PeerBenchmarks::class)->forYieldReport(
+                $context->farm,
+                array_values(array_map(fn (array $c) => (string) $c['crop_id'], $result['crops'])),
+                $year,
+            );
+        }
+
+        return $result;
     }
 
     /**

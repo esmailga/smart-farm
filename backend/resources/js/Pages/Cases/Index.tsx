@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { CropIcon } from '../../Components/CropIcon';
 import { SeverityBadge, StatusBadge, UrgentBadge } from '../../Components/health/CaseBadges';
+import RequestVisitButton, { type VisitRequestConfig } from '../../Components/visits/RequestVisitButton';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
@@ -12,10 +13,11 @@ interface Props {
     mine_only: boolean;
     cases: CaseRow[];
     can: { report: boolean };
+    visit_request: VisitRequestConfig | null;
 }
 
 /** The farm's plant health cases (workers see the problems they reported). */
-export default function CasesIndex({ farm, closed, mine_only, cases, can }: Props) {
+export default function CasesIndex({ farm, closed, mine_only, cases, can, visit_request }: Props) {
     const { t, locale } = useTranslation();
     const tab = (active: boolean) => `rounded-md px-3 py-1.5 text-sm font-medium ${active ? 'bg-green-700 text-white' : 'text-stone-700 hover:bg-stone-100'}`;
 
@@ -32,11 +34,14 @@ export default function CasesIndex({ farm, closed, mine_only, cases, can }: Prop
             </nav>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-2xl font-semibold">{t('cases.title')}</h1>
-                {can.report && (
-                    <Link href={`${farm.cases_url}/new`} className="rounded-md bg-green-700 sf-tap px-3 py-2 text-sm font-medium text-white hover:bg-green-800">
-                        {t('cases.report_area')}
-                    </Link>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                    <RequestVisitButton config={visit_request} />
+                    {can.report && (
+                        <Link href={`${farm.cases_url}/new`} className="rounded-md bg-green-700 sf-tap px-3 py-2 text-sm font-medium text-white hover:bg-green-800">
+                            {t('cases.report_area')}
+                        </Link>
+                    )}
+                </div>
             </div>
             {mine_only && <p className="mt-1 text-sm text-stone-500">{t('cases.mine_only')}</p>}
 

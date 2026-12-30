@@ -26,6 +26,7 @@ import PlantForm from '../../Components/map/PlantForm';
 import { plantSummary } from '../../Components/map/plantSummary';
 import SelectionBar from '../../Components/map/SelectionBar';
 import StageDialog, { stageResultText } from '../../Components/map/StageDialog';
+import RequestVisitButton, { type VisitRequestConfig } from '../../Components/visits/RequestVisitButton';
 import { Alert, Button } from '../../Components/ui';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatDate, formatNumber } from '../../lib/format';
@@ -46,6 +47,7 @@ interface Props {
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
+    visit_request: VisitRequestConfig | null;
     can: { edit: boolean; lock_map: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean; stems: boolean };
     urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'outline' | 'outline_import' | 'map_lock', string> & { harvests_page: string | null; weather: string | null; warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null; tests_layer: string | null };
 }
@@ -123,7 +125,7 @@ function containingUnitId(point: number[], features: MapFeatures | null, exclude
     return best?.id ?? null;
 }
 
-export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, bounds, options, map, plantUsage, tasks: initialTasks, can, urls }: Props) {
+export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, bounds, options, map, plantUsage, tasks: initialTasks, visit_request, can, urls }: Props) {
     const { t, locale, dir } = useTranslation();
     const [features, setFeatures] = useState<MapFeatures | null>(null);
     const [loadError, setLoadError] = useState(false);
@@ -749,6 +751,11 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         {farmNav && (
                             <div className="-mx-2 mt-2">
                                 <FarmSideNav nav={farmNav} colors={areaColors} columns={2} />
+                            </div>
+                        )}
+                        {visit_request && (
+                            <div className="mt-2">
+                                <RequestVisitButton config={visit_request} compact />
                             </div>
                         )}
                     </div>
