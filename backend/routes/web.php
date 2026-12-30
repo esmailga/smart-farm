@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Farms\AnalyticsController;
 use App\Http\Controllers\Farms\FarmController;
 use App\Http\Controllers\Farms\FarmMapController;
+use App\Http\Controllers\Farms\FarmMapSettingsController;
 use App\Http\Controllers\Farms\FarmOutlineController;
 use App\Http\Controllers\Farms\FertilizerApplicationController;
 use App\Http\Controllers\Farms\FruitController;
@@ -58,6 +59,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:6,1,confirm-password');
 
     Route::get('/farms', [FarmController::class, 'index'])->name('farms.index');
+    Route::get('/geocode', [FarmMapSettingsController::class, 'geocode'])->name('geocode')->middleware('throttle:30,1');
     // Printed on QR tags: keep this address stable.
     Route::get('/t/{code}', [TagController::class, 'show'])->name('tags.show')->where('code', '[A-Za-z0-9\-_.]+');
 
@@ -75,6 +77,7 @@ Route::middleware('auth')->group(function (): void {
         ->group(function (): void {
             Route::get('/map', [FarmMapController::class, 'show'])->name('map')->middleware(RequireFarmPermission::for(Permission::MapView));
             Route::get('/map/features', [FarmMapController::class, 'features'])->name('map.features')->middleware(RequireFarmPermission::for(Permission::MapView));
+            Route::put('/map-lock', [FarmMapSettingsController::class, 'updateLock'])->name('map-lock.update');
             Route::put('/outline', [FarmOutlineController::class, 'update'])->name('outline.update');
             Route::post('/outline/import', [FarmOutlineController::class, 'import'])->name('outline.import');
 

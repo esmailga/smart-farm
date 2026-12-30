@@ -153,6 +153,9 @@ export interface MapConfig {
     basemap: Basemap;
     default_center: [number, number];
     default_zoom: number;
+    initial_view?: { center: [number, number]; zoom: number } | null;
+    lock_bounds?: Bounds | null;
+    lock_min_zoom?: number | null;
 }
 
 export interface PlantFeatureProperties {

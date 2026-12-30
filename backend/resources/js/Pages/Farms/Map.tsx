@@ -37,7 +37,7 @@ import type { SharedProps } from '../../types';
 import type { Bounds, CropSelection, Geometry, HealthLayer, IrrigationAsset, LandUnit, MapConfig, MapFeatures, MapOptions, MapTask, Plant, PlantFeatureProperties, TestLayer, TreeNode } from '../../types/farm';
 
 interface Props {
-    farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null };
+    farm: { id: string; name: string; code: string | null; organization: string; area_m2: number | null; location: { latitude: number; longitude: number } | null; map_locked: boolean; map_zoom: number | null };
     landUnits: LandUnit[];
     tree: TreeNode[];
     irrigationAssets: IrrigationAsset[];
@@ -46,8 +46,8 @@ interface Props {
     map: MapConfig;
     plantUsage: { limit: number | null; used: number };
     tasks: MapTask[];
-    can: { edit: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean; stems: boolean };
-    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'outline' | 'outline_import', string> & { harvests_page: string | null; weather: string | null; warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null; tests_layer: string | null };
+    can: { edit: boolean; lock_map: boolean; harvest: boolean; report: boolean; cases: boolean; stages: boolean; fertilizer: boolean; irrigation: boolean; tasks_manage: boolean; tasks_own: boolean; fruit: boolean; stems: boolean };
+    urls: Record<'tasks' | 'features' | 'land_units' | 'land_units_import' | 'plants' | 'plants_select' | 'plants_bulk' | 'desuckerings' | 'plants_move' | 'grid' | 'import' | 'import_template' | 'labels' | 'farms' | 'harvests' | 'cases' | 'irrigation_assets' | 'stage_observations' | 'fertilizer_applications' | 'waterings' | 'health_layer' | 'fruit_counts' | 'outline' | 'outline_import' | 'map_lock', string> & { harvests_page: string | null; weather: string | null; warehouses_manage: string | null; fruit: string | null; imagery: string | null; imagery_layer: string | null; tests_layer: string | null };
 }
 
 /** The panel's parts on a phone, where only one fits at a time. */
@@ -168,6 +168,18 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
     const [activeAssetId, setActiveAssetId] = useState<string | null>(null);
     const [assetForm, setAssetForm] = useState<{ asset: IrrigationAsset | null; type: string; geometry: Geometry | null } | null>(null);
     const [notice, setNotice] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
+    const [mapLocked, setMapLocked] = useState(farm.map_locked);
+    const [farmLocation, setFarmLocation] = useState(farm.location);
+    const [lockBounds, setLockBounds] = useState<Bounds | null>(map.lock_bounds ?? null);
+    const [lockMinZoom, setLockMinZoom] = useState<number | null>(map.lock_min_zoom ?? null);
+    const [lockBusy, setLockBusy] = useState(false);
+    const currentViewRef = useRef<{ latitude: number; longitude: number; zoom: number } | null>(null);
+    useEffect(() => {
+        setMapLocked(farm.map_locked);
+        setFarmLocation(farm.location);
+        setLockBounds(map.lock_bounds ?? null);
+        setLockMinZoom(map.lock_min_zoom ?? null);
+    }, [farm.map_locked, farm.location, map.lock_bounds, map.lock_min_zoom]);
 
     const unitsById = useMemo(() => Object.fromEntries(landUnits.map((u) => [u.id, u])), [landUnits]);
     const cropsById = useMemo(() => Object.fromEntries(options.crops.map((c) => [c.id, c])), [options.crops]);
@@ -649,6 +661,39 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
         if (next.kind !== 'add-plants') setActivePlant(null);
     };
 
+    const toggleMapLock = async () => {
+        if (!can.lock_map || lockBusy) return;
+        const nextLocked = !mapLocked;
+        setLockBusy(true);
+        try {
+            const body: Record<string, unknown> = { map_locked: nextLocked };
+            if (nextLocked && currentViewRef.current) {
+                body.latitude = Number(currentViewRef.current.latitude.toFixed(6));
+                body.longitude = Number(currentViewRef.current.longitude.toFixed(6));
+                body.map_zoom = Math.max(6, Math.min(20, Math.round(currentViewRef.current.zoom)));
+            }
+            const res = await http.put<{
+                map_locked: boolean;
+                map_zoom: number | null;
+                location: { latitude: number; longitude: number } | null;
+                lock_bounds: Bounds | null;
+                lock_min_zoom: number | null;
+            }>(urls.map_lock, body);
+            setMapLocked(res.map_locked);
+            setFarmLocation(res.location);
+            setLockBounds(res.lock_bounds);
+            setLockMinZoom(res.lock_min_zoom);
+            if (res.map_locked && (task.kind === 'draw-outline' || task.kind === 'edit-outline')) {
+                startTask({ kind: 'browse' });
+            }
+            setNotice({ tone: 'success', text: res.map_locked ? t('map.lock.locked_saved') : t('map.lock.unlocked_saved') });
+        } catch (error) {
+            fail(error);
+        } finally {
+            setLockBusy(false);
+        }
+    };
+
     const usageText = plantUsage.limit === null ? t('map.plants_count', { count: formatNumber(plantUsage.used, locale) }) : t('map.plants_of_limit', { count: formatNumber(plantUsage.used, locale), limit: formatNumber(plantUsage.limit, locale) });
 
     const unitShape = (unit: LandUnit) => options.land_unit_types.find((type) => type.value === unit.type)?.shape === 'LineString' ? 'linestring' : 'polygon';
@@ -753,7 +798,12 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                                     <Button onClick={() => startTask({ kind: 'select' })}>{t('map.tools.select')}</Button>
                                     <Button onClick={() => startTask({ kind: 'move-plants' })}>{t('map.tools.move_plants')}</Button>
                                     <Button onClick={() => startTask({ kind: 'draw-asset', type: options.irrigation_types[0]?.value ?? 'well' })}>{t('irrigation.add')}</Button>
-                                    <Button className="col-span-2" onClick={() => startTask(outlinePolygon ? { kind: 'edit-outline' } : { kind: 'draw-outline' })}>
+                                    <Button
+                                        className="col-span-2"
+                                        disabled={mapLocked}
+                                        title={mapLocked ? t('map.lock.outline_locked') : undefined}
+                                        onClick={() => startTask(outlinePolygon ? { kind: 'edit-outline' } : { kind: 'draw-outline' })}
+                                    >
                                         {outlinePolygon ? t('map.tools.edit_outline') : features?.outline ? t('map.tools.redraw_outline') : t('map.tools.draw_outline')}
                                     </Button>
                                 </>
@@ -1095,6 +1145,10 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     <FarmMap
                         config={map}
                         initialBounds={bounds}
+                        initialView={map.initial_view}
+                        lockedBounds={mapLocked ? lockBounds : null}
+                        lockedMinZoom={mapLocked ? lockMinZoom : null}
+                        farmLocation={farmLocation}
                         features={mapFeatures}
                         drawMode={drawMode}
                         editGeometry={editGeometry}
@@ -1111,6 +1165,9 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         dir={dir}
                         expanded={expanded}
                         onToggleExpanded={toggleExpanded}
+                        onViewChange={(view) => {
+                            currentViewRef.current = view;
+                        }}
                         onDrawn={onDrawn}
                         onEditChange={setEditedShape}
                         onPlantClick={openPlant}
@@ -1120,6 +1177,44 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                         describePlant={describePlant}
                         onPlantsMoved={onPlantsMoved}
                     />
+
+                    {task.kind === 'browse' && (can.lock_map || mapLocked) && (
+                        <div className="absolute start-3 top-3 z-10">
+                            {can.lock_map ? (
+                                <button
+                                    type="button"
+                                    disabled={lockBusy}
+                                    aria-pressed={mapLocked}
+                                    onClick={() => void toggleMapLock()}
+                                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium shadow md:min-h-8 ${mapLocked ? 'border-green-800 bg-green-700 text-white hover:bg-green-800' : 'border-stone-300 bg-white/95 text-stone-800 hover:bg-stone-50'} disabled:opacity-60`}
+                                >
+                                    <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
+                                        {mapLocked ? (
+                                            <path
+                                                fillRule="evenodd"
+                                                d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z"
+                                                clipRule="evenodd"
+                                            />
+                                        ) : (
+                                            <path d="M14.5 1A4.5 4.5 0 0 0 10 5.5V9H3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1.5V5.5a3 3 0 1 1 6 0v2.75a.75.75 0 0 0 1.5 0V5.5A4.5 4.5 0 0 0 14.5 1Z" />
+                                        )}
+                                    </svg>
+                                    <span>{mapLocked ? t('map.lock.unlock') : t('map.lock.lock')}</span>
+                                </button>
+                            ) : (
+                                <span className="inline-flex items-center gap-1.5 rounded-md bg-stone-900/80 px-2.5 py-1 text-xs font-medium text-white shadow">
+                                    <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
+                                        <path
+                                            fillRule="evenodd"
+                                            d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z"
+                                            clipRule="evenodd"
+                                        />
+                                    </svg>
+                                    <span>{t('map.lock.locked_badge')}</span>
+                                </span>
+                            )}
+                        </div>
+                    )}
 
                     {task.kind !== 'browse' && (
                         <div className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[calc(100%-7rem)] flex-wrap items-center gap-2 rounded-lg bg-white/95 px-3 py-2 md:max-w-[90%] text-sm shadow-md">
@@ -1471,7 +1566,7 @@ export default function FarmMapPage({ farm, landUnits, tree, irrigationAssets, b
                     units={landUnits}
                     types={options.land_unit_types}
                     extensions={options.import_extensions}
-                    urls={{ plants: urls.import, areas: urls.land_units_import, template: urls.import_template, outline: can.edit ? urls.outline_import : null }}
+                    urls={{ plants: urls.import, areas: urls.land_units_import, template: urls.import_template, outline: can.edit && !mapLocked ? urls.outline_import : null }}
                     onPreview={setPreview}
                     onClose={() => setImportOpen(false)}
                     onSaved={async (message) => {

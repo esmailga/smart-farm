@@ -269,4 +269,6 @@ return [
     'test_interval_exists' => 'There is already a repeat time for this kind of test and crop.',
     'test_intervals_intro' => 'A place shows as overdue in every client\'s tests list when its last test is older than this. A kind of test without a number of months is never overdue, and a place never tested is not listed.',
     'reports_sent' => 'Reports emailed: :count.',
+    'map_lock_needs_location' => 'Set the farm coordinates or locate its address on the map before locking it.',
+    'map_locked_outline' => 'This farm\'s map is locked. Unlock it first to change the farm outline.',
 ];

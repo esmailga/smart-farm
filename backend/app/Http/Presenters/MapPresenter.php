@@ -351,6 +351,90 @@ class MapPresenter
         return $box?->w !== null ? [(float) $box->w, (float) $box->s, (float) $box->e, (float) $box->n] : null;
     }
 
+    /** @return array{latitude: float, longitude: float}|null */
+    public function farmLocation(Farm $farm): ?array
+    {
+        if (! $farm->location) {
+            return null;
+        }
+
+        return [
+            'latitude' => round($farm->location->getLatitude(), 6),
+            'longitude' => round($farm->location->getLongitude(), 6),
+        ];
+    }
+
+    /**
+     * Initial center and zoom when a farm has coordinates saved but no polygon extent yet.
+     *
+     * @param  array{0: float, 1: float, 2: float, 3: float}|null  $bounds
+     * @return array{center: array{0: float, 1: float}, zoom: int}|null
+     */
+    public function initialView(Farm $farm, ?array $bounds): ?array
+    {
+        if (! $farm->location) {
+            return null;
+        }
+        if ($bounds !== null && ($bounds[0] !== $bounds[2] || $bounds[1] !== $bounds[3])) {
+            return null;
+        }
+
+        return [
+            'center' => [round($farm->location->getLongitude(), 6), round($farm->location->getLatitude(), 6)],
+            'zoom' => $farm->map_zoom ?? (int) config('map.default_farm_zoom', 17),
+        ];
+    }
+
+    /**
+     * Bounding box [west, south, east, north] constraining pan/zoom when the farm map is locked.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float}|null
+     */
+    public function lockBounds(Farm $farm): ?array
+    {
+        $bounds = $this->bounds($farm);
+        if ($bounds === null) {
+            return null;
+        }
+
+        [$w, $s, $e, $n] = $bounds;
+        if ($w !== $e || $s !== $n) {
+            $padLng = max(($e - $w) * 0.25, 0.0015);
+            $padLat = max(($n - $s) * 0.25, 0.0015);
+
+            return [
+                max(-180.0, round($w - $padLng, 6)),
+                max(-85.0, round($s - $padLat, 6)),
+                min(180.0, round($e + $padLng, 6)),
+                min(85.0, round($n + $padLat, 6)),
+            ];
+        }
+
+        $zoom = $farm->map_zoom ?? (int) config('map.default_farm_zoom', 17);
+        $halfLat = min(0.5, max(0.0015, 180.0 / (2 ** max(1, $zoom - 1))));
+        $halfLng = $halfLat / max(0.2, cos(deg2rad($s)));
+
+        return [
+            max(-180.0, round($w - $halfLng, 6)),
+            max(-85.0, round($s - $halfLat, 6)),
+            min(180.0, round($w + $halfLng, 6)),
+            min(85.0, round($s + $halfLat, 6)),
+        ];
+    }
+
+    /** Minimum zoom allowed while the farm map is locked, ensuring the full farm still fits on screen. */
+    public function lockMinZoom(Farm $farm): ?int
+    {
+        $bounds = $this->lockBounds($farm);
+        if ($bounds === null) {
+            return null;
+        }
+
+        $spanLng = max(0.0005, $bounds[2] - $bounds[0]);
+
+        return max(6, min(17, (int) floor(log(360.0 / $spanLng, 2))));
+    }
+
     public function geometry(?Geometry $geometry): ?array
     {
         return $geometry ? $this->geojson->generate($geometry) : null;

@@ -12,6 +12,11 @@ class CreateFarm extends CreateRecord
 {
     protected static string $resource = FarmResource::class;
 
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        return FarmResource::prepareMapData($data);
+    }
+
     /** Every new farm starts with its free trial. */
     protected function afterCreate(): void
     {

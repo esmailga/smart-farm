@@ -31,6 +31,8 @@ use Illuminate\Support\Carbon;
  * @property MultiPolygon|null $boundary
  * @property string|null $area_m2
  * @property bool $is_active
+ * @property bool $map_locked
+ * @property int|null $map_zoom
  * @property Carbon|null $imagery_checked_at
  * @property Carbon|null $trial_used_at
  */
@@ -48,13 +50,15 @@ class Farm extends Model
 
     protected $fillable = [
         'organization_id', 'name', 'code', 'description', 'timezone', 'governorate', 'district',
-        'address', 'location', 'boundary', 'area_m2', 'elevation_m', 'is_active', 'workers_create_tasks', 'irrigation_tasks',
+        'address', 'location', 'boundary', 'area_m2', 'elevation_m', 'map_locked', 'map_zoom',
+        'is_active', 'workers_create_tasks', 'irrigation_tasks',
     ];
 
     /** Database defaults, so freshly created models have them without a reload. */
     protected $attributes = [
         'timezone' => 'Asia/Aden',
         'is_active' => true,
+        'map_locked' => false,
     ];
 
     protected function casts(): array
@@ -64,6 +68,8 @@ class Farm extends Model
             'boundary' => MultiPolygon::class,
             'area_m2' => 'decimal:2',
             'elevation_m' => 'decimal:2',
+            'map_locked' => 'boolean',
+            'map_zoom' => 'integer',
             'is_active' => 'boolean',
             'workers_create_tasks' => 'boolean',
             'irrigation_tasks' => 'boolean',
