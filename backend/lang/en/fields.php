@@ -531,4 +531,8 @@ return [
     'covers_until' => 'Covers until (optional)',
     'covers_until_help' => 'For a cost that covers a longer time, such as a year of rent. It is spread over the days from the date to this day.',
     'cost_total' => 'Total',
+    'latitude' => 'Latitude',
+    'longitude' => 'Longitude',
+    'map_locked' => 'Lock map to this location',
+    'map_locked_help' => 'Keeps the farm map within the farm area and prevents changing its location or outline until unlocked. Only users who can create farms can change this.',
 ];

@@ -41,6 +41,10 @@ export interface MapFocus {
 interface Props {
     config: MapConfig;
     initialBounds: Bounds | null;
+    initialView?: { center: [number, number]; zoom: number } | null;
+    lockedBounds?: Bounds | null;
+    lockedMinZoom?: number | null;
+    farmLocation?: { latitude: number; longitude: number } | null;
     features: MapFeatures | null;
     drawMode: DrawMode;
     /** Shape loaded for editing when drawMode is "edit". */
@@ -61,6 +65,7 @@ interface Props {
     /** The map takes the whole page. */
     expanded: boolean;
     onToggleExpanded: () => void;
+    onViewChange?: (view: { latitude: number; longitude: number; zoom: number }) => void;
     onDrawn: (geometry: Geometry) => void;
     onEditChange: (geometry: Geometry) => void;
     onPlantClick: (id: string) => void;
@@ -107,6 +112,7 @@ export default function FarmMap(props: Props) {
     const drawRef = useRef<TerraDraw | null>(null);
     const expandRef = useRef<ExpandControl | null>(null);
     const labelsRef = useRef<maplibregl.Marker[]>([]);
+    const farmPinRef = useRef<maplibregl.Marker | null>(null);
     const [ready, setReady] = useState(false);
     // The click that finishes a drawing must not also select what is under it.
     const lastFinish = useRef(0);
@@ -117,7 +123,7 @@ export default function FarmMap(props: Props) {
 
     useEffect(() => {
         if (!container.current) return;
-        const { config, initialBounds, dir } = latest.current;
+        const { config, initialBounds, initialView, dir } = latest.current;
 
         const map = new maplibregl.Map({
             container: container.current,
@@ -130,8 +136,8 @@ export default function FarmMap(props: Props) {
                     { id: 'satellite', type: 'raster', source: 'satellite' },
                 ],
             },
-            center: config.default_center,
-            zoom: config.default_zoom,
+            center: initialView ? initialView.center : config.default_center,
+            zoom: initialView ? initialView.zoom : config.default_zoom,
             maxZoom: 22,
             attributionControl: { compact: true },
             locale: mapLocale(t),
@@ -150,7 +156,10 @@ export default function FarmMap(props: Props) {
         const start = dir === 'rtl' ? 'bottom-right' : 'bottom-left';
         map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), phone ? start : dir === 'rtl' ? 'top-left' : 'top-right');
 
-        if (initialBounds) {
+        const hasExtent = initialBounds !== null && (initialBounds[0] !== initialBounds[2] || initialBounds[1] !== initialBounds[3]);
+        if (hasExtent && initialBounds) {
+            map.fitBounds(initialBounds, { padding: 40, maxZoom: 19, duration: 0 });
+        } else if (!initialView && initialBounds) {
             map.fitBounds(initialBounds, { padding: 40, maxZoom: 19, duration: 0 });
         }
 
@@ -448,10 +457,18 @@ export default function FarmMap(props: Props) {
         map.on('mouseup', endDrag);
         map.on('touchend', endDrag);
 
+        const reportView = () => {
+            const center = map.getCenter();
+            latest.current.onViewChange?.({ latitude: center.lat, longitude: center.lng, zoom: map.getZoom() });
+        };
         map.on('zoomend', () => placeLabels(map, labelsRef.current));
         map.on('resize', () => placeLabels(map, labelsRef.current));
+        map.on('moveend', reportView);
+        map.once('load', reportView);
 
         return () => {
+            farmPinRef.current?.remove();
+            farmPinRef.current = null;
             drawRef.current?.stop();
             drawRef.current = null;
             map.remove();
@@ -460,6 +477,43 @@ export default function FarmMap(props: Props) {
     }, []);
 
     useEffect(() => expandRef.current?.show(props.expanded), [props.expanded]);
+
+    // Constrain camera pan and zoom when the farm map is locked.
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!ready || !map) return;
+        const bounds = props.lockedBounds ?? null;
+        if (!bounds) {
+            map.setMaxBounds(null);
+            map.setMinZoom(0);
+            return;
+        }
+        const minZoom = props.lockedMinZoom ?? 0;
+        map.setMaxBounds(bounds);
+        map.setMinZoom(minZoom);
+        const center = map.getCenter();
+        const outside = center.lng < bounds[0] || center.lng > bounds[2] || center.lat < bounds[1] || center.lat > bounds[3];
+        if (outside || map.getZoom() < minZoom) {
+            map.fitBounds(bounds, { padding: 32, maxZoom: 19, duration: 250 });
+        }
+    }, [ready, props.lockedBounds, props.lockedMinZoom]);
+
+    // Show the farm's fixed coordinate pin until a farm outline is drawn.
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!ready || !map) return;
+        const hasOutline = Boolean(props.features?.outline);
+        if (!props.farmLocation || hasOutline) {
+            farmPinRef.current?.remove();
+            farmPinRef.current = null;
+            return;
+        }
+        if (!farmPinRef.current) {
+            farmPinRef.current = new maplibregl.Marker({ color: '#15803d' }).setLngLat([props.farmLocation.longitude, props.farmLocation.latitude]).addTo(map);
+        } else {
+            farmPinRef.current.setLngLat([props.farmLocation.longitude, props.farmLocation.latitude]);
+        }
+    }, [ready, props.farmLocation, props.features?.outline]);
 
     // Satellite index overlay, under the outline and the areas.
     useEffect(() => {

@@ -42,6 +42,8 @@ class FarmMapController extends Controller
         /** @var Organization $organization */
         $organization = tenant();
 
+        $bounds = $presenter->bounds($farm);
+
         return Inertia::render('Farms/Map', [
             'farm' => [
                 'id' => $farm->id,
@@ -49,11 +51,14 @@ class FarmMapController extends Controller
                 'code' => $farm->code,
                 'organization' => $organization->name,
                 'area_m2' => $farm->area_m2 !== null ? (float) $farm->area_m2 : null,
+                'location' => $presenter->farmLocation($farm),
+                'map_locked' => (bool) $farm->map_locked,
+                'map_zoom' => $farm->map_zoom,
             ],
             'landUnits' => $presenter->landUnits($farm, $units),
             'tree' => $hierarchy->tree($units),
             'irrigationAssets' => $presenter->irrigationAssets($farm),
-            'bounds' => $presenter->bounds($farm),
+            'bounds' => $bounds,
             'options' => [
                 ...$presenter->options($farm->organization_id),
                 'grid_patterns' => array_map(fn (string $p) => ['value' => $p, 'label' => __('web.grid.patterns.'.$p)], GridGenerator::PATTERNS),
@@ -71,11 +76,15 @@ class FarmMapController extends Controller
                 'basemap' => config('map.basemap'),
                 'default_center' => config('map.default_center'),
                 'default_zoom' => config('map.default_zoom'),
+                'initial_view' => $presenter->initialView($farm, $bounds),
+                'lock_bounds' => $farm->map_locked ? $presenter->lockBounds($farm) : null,
+                'lock_min_zoom' => $farm->map_locked ? $presenter->lockMinZoom($farm) : null,
             ],
             'plantUsage' => $placement->usage($farm),
             'tasks' => TaskController::forMap($farm, $request->user()),
             'can' => [
                 'edit' => Gate::allows('update', $farm),
+                'lock_map' => Gate::allows('lockMap', $farm),
                 'harvest' => Gate::allows('record', [Harvest::class, $farm]),
                 'report' => Gate::allows('report', [HealthCase::class, $farm]),
                 'cases' => Gate::allows('report', [HealthCase::class, $farm]) || Gate::allows('viewAll', [HealthCase::class, $farm]),
@@ -110,6 +119,7 @@ class FarmMapController extends Controller
                 'weather' => $this->allows($request, $farm, Permission::WeatherView) ? route('farms.weather', $farm) : null,
                 'outline' => route('farms.outline.update', $farm),
                 'outline_import' => route('farms.outline.import', $farm),
+                'map_lock' => route('farms.map-lock.update', $farm),
                 ...(app(Entitlements::class)->enabled($farm, FeatureCode::SatelliteImagery) && $this->allows($request, $farm, Permission::ImageryView)
                     ? ['imagery' => route('farms.imagery', $farm), 'imagery_layer' => route('farms.map.imagery', $farm)]
                     : ['imagery' => null, 'imagery_layer' => null]),

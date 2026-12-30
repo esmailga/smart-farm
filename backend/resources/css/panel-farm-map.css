@@ -1,0 +1,24 @@
+/*
+ * Satellite location picker on Filament Create/Edit Farm forms (js/panel-farm-map.tsx):
+ * scoped utilities only, without Tailwind's page-wide preflight that Filament owns.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+
+@source '../js/panel-farm-map.tsx';
+
+.dark .sf-farm-map {
+    --color-white: #18181b;
+    --color-stone-50: #27272a;
+    --color-stone-100: #27272a;
+    --color-stone-200: #3f3f46;
+    --color-stone-300: #52525b;
+    --color-stone-500: #a1a1aa;
+    --color-stone-600: #a1a1aa;
+    --color-stone-700: #d4d4d8;
+    --color-stone-800: #e4e4e7;
+    --color-stone-900: #f4f4f5;
+    color: #f4f4f5;
+    color-scheme: dark;
+}

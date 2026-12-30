@@ -16,4 +16,12 @@ return [
     // Where an empty farm map opens: Yemen.
     'default_center' => [44.2, 15.35],
     'default_zoom' => 6,
+    'default_farm_zoom' => 17,
+
+    // Address lookup for farm settings (OpenStreetMap Nominatim by default).
+    'geocoder' => [
+        'url' => env('MAP_GEOCODER_URL', 'https://nominatim.openstreetmap.org/search'),
+        'user_agent' => env('MAP_GEOCODER_USER_AGENT', 'SmartFarm/1.0'),
+        'timeout' => (int) env('MAP_GEOCODER_TIMEOUT', 6),
+    ],
 ];

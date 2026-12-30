@@ -44,6 +44,18 @@ class FarmPolicy
         return $this->access->canOnFarm($user, $farm, Permission::FarmsManage);
     }
 
+    /**
+     * Fixing a farm's map location or locking/unlocking its map is restricted to users
+     * who can create farms in the organization based on the permission matrix.
+     */
+    public function lockMap(User $user, Farm $farm): bool
+    {
+        $organization = $this->organizationOf($farm);
+
+        return $this->access->can($user, $organization, Permission::FarmsManage)
+            && $this->access->canOnFarm($user, $farm, Permission::FarmsManage);
+    }
+
     public function delete(User $user, Farm $farm): bool
     {
         return $this->update($user, $farm);
