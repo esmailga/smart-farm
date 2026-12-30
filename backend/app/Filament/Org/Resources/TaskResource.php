@@ -11,6 +11,7 @@ use App\Domains\Tasks\Services\TaskBoard;
 use App\Filament\Concerns\TranslatedResource;
 use App\Filament\Org\Resources\TaskResource\Pages;
 use App\Models\User;
+use App\Support\Filament\GroupedTasksTable;
 use App\Support\Filament\PanelFarms;
 use App\Support\Localization\Locales;
 use BackedEnum;
@@ -88,12 +89,11 @@ class TaskResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['farm', 'landUnit', 'assignees.user']))
+        return GroupedTasksTable::apply($table)
+            ->modifyQueryUsing(fn (Builder $query) => GroupedTasksTable::orderQuery($query->with(['farm', 'landUnit', 'assignees.user'])))
             ->columns([
                 TextColumn::make('title')->label(__('fields.title'))->searchable(['title', 'texts'])->wrap()
-                    ->description(fn (Task $record) => collect([$record->farm?->name, $record->landUnit?->name])->filter()->implode(' · ')),
-                TextColumn::make('kind')->label(__('fields.task_kind'))->badge(),
+                    ->description(fn (Task $record) => $record->landUnit?->name),
                 TextColumn::make('due_on')->label(__('fields.due_on'))->date()->sortable()
                     ->color(fn (Task $record) => $record->isOverdue() ? 'danger' : null),
                 TextColumn::make('assignees')->label(__('fields.assignees'))->wrap()

@@ -14,6 +14,7 @@ use App\Domains\Inventory\Enums\MovementType;
 use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Inventory\Models\Warehouse;
 use App\Domains\Inventory\Services\InventoryLedger;
+use App\Domains\Tasks\Enums\TaskKind;
 use App\Domains\Tasks\Enums\TaskSource;
 use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
@@ -22,6 +23,7 @@ use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
 use App\Domains\Tenancy\Services\Members;
+use App\Filament\Engineer\Widgets\TasksDue;
 use App\Filament\Org\Resources\FertilizationPlanResource\Pages\ListFertilizationPlans;
 use App\Filament\Org\Resources\TaskResource\Pages\CreateTask;
 use App\Filament\Org\Resources\TaskResource\Pages\EditTask;
@@ -224,8 +226,81 @@ class TasksTest extends TestCase
         $this->assertFalse(tenancy()->initialized);
         // Those who manage tasks also see other people's once they are due.
         $this->actingAs($this->supervisor)->get('/dashboard')
-            ->assertInertia(fn (AssertableInertia $page) => $page->has('tasks', 1)->where('tasks.0.id', $late->id));
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('tasks', 1)->where('tasks.0.id', $late->id)->where('tasks.0.farm_id', $this->farm->id));
         $this->actingAs($this->memberOf($this->organization, Role::Viewer))->get('/dashboard')
             ->assertInertia(fn (AssertableInertia $page) => $page->has('tasks', 0)->has('farms', 0));
+    }
+
+    #[Test]
+    public function the_supervisor_dashboard_and_tasks_page_group_tasks_by_farm_and_category(): void
+    {
+        $this->app->setLocale('en');
+        $this->supervisor->update(['locale' => 'en']);
+        $this->farm->update(['name' => 'Alpha Farm']);
+        $beta = $this->farmFor($this->organization, ['name' => 'Beta Farm']);
+        foreach ([$this->supervisor, $this->ali] as $user) {
+            $beta->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
+        }
+
+        tenancy()->initialize($this->organization);
+        $board = app(TaskBoard::class);
+        $today = now()->toDateString();
+        $tomorrow = now()->addDay()->toDateString();
+
+        // Create tasks out of order to verify farm -> category -> due_on grouping.
+        $betaWater = $board->create($beta, $this->organization->id, ['title' => 'Beta Water Task', 'kind' => TaskKind::Irrigation, 'due_on' => $today], [$this->ali->id], null);
+        $alphaWater = $board->create($this->farm, $this->organization->id, ['title' => 'Alpha Water Task', 'kind' => TaskKind::Irrigation, 'due_on' => $today], [$this->ali->id], null);
+        $alphaFertLate = $board->create($this->farm, $this->organization->id, ['title' => 'Alpha Fert Later', 'kind' => TaskKind::Fertilizer, 'due_on' => $tomorrow], [$this->ali->id], null);
+        $alphaFertEarly = $board->create($this->farm, $this->organization->id, ['title' => 'Alpha Fert Earlier', 'kind' => TaskKind::Fertilizer, 'due_on' => $today], [$this->ali->id], null);
+        $betaGeneral = $board->create($beta, $this->organization->id, ['title' => 'Beta General Task', 'kind' => TaskKind::General, 'due_on' => $tomorrow], [$this->ali->id], null);
+        tenancy()->end();
+
+        $expectedTextOrder = [
+            'Alpha Farm',
+            TaskKind::Fertilizer->getLabel(),
+            'Alpha Fert Earlier',
+            'Alpha Fert Later',
+            TaskKind::Irrigation->getLabel(),
+            'Alpha Water Task',
+            'Beta Farm',
+            TaskKind::General->getLabel(),
+            'Beta General Task',
+            TaskKind::Irrigation->getLabel(),
+            'Beta Water Task',
+        ];
+        $expectedRecordOrder = [$alphaFertEarly, $alphaFertLate, $alphaWater, $betaGeneral, $betaWater];
+
+        $this->enterPanel($this->supervisor);
+
+        Livewire::test(ListTasks::class)
+            ->assertCanSeeTableRecords($expectedRecordOrder, inOrder: true)
+            ->assertSeeInOrder($expectedTextOrder)
+            ->callTableAction('cancel', $alphaWater)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(TaskStatus::Cancelled, $alphaWater->refresh()->status);
+
+        Livewire::test(TasksDue::class)
+            ->assertCanSeeTableRecords([$alphaFertEarly, $alphaFertLate, $betaGeneral, $betaWater], inOrder: true)
+            ->assertSeeInOrder([
+                'Alpha Farm',
+                TaskKind::Fertilizer->getLabel(),
+                'Alpha Fert Earlier',
+                'Alpha Fert Later',
+                'Beta Farm',
+                TaskKind::General->getLabel(),
+                'Beta General Task',
+                TaskKind::Irrigation->getLabel(),
+                'Beta Water Task',
+            ]);
+
+        tenancy()->end();
+
+        // Web dashboard includes farm_id and kind metadata so tasks are grouped by farm and category there too.
+        $this->actingAs($this->supervisor)->get('/dashboard')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('tasks', 2)
+                ->where('tasks.0.farm_id', fn (string $id) => in_array($id, [$this->farm->id, $beta->id], true))
+                ->where('tasks.0.kind_label', fn (string $label) => $label !== ''));
     }
 }
