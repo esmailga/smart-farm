@@ -127,11 +127,11 @@ class IrrigationAssetTest extends TestCase
     {
         $id = $this->actingAs($this->owner)->postJson($this->url(), ['type' => 'well', 'name' => 'Well', 'geometry' => $this->point()])->json('asset.id');
 
-        $worker = $this->memberOf($this->organization, Role::Worker);
-        $this->farm->users()->attach($worker->id, ['id' => (string) Str::uuid7()]);
-        $this->actingAs($worker)->get("/farms/{$this->farm->id}/map")->assertOk();
-        $this->actingAs($worker)->postJson($this->url(), ['type' => 'well', 'name' => 'x', 'geometry' => $this->point()])->assertForbidden();
-        $this->actingAs($worker)->deleteJson($this->url("/{$id}"))->assertForbidden();
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $this->farm->users()->attach($supervisor->id, ['id' => (string) Str::uuid7()]);
+        $this->actingAs($supervisor)->get("/farms/{$this->farm->id}/map")->assertOk();
+        $this->actingAs($supervisor)->postJson($this->url(), ['type' => 'well', 'name' => 'x', 'geometry' => $this->point()])->assertForbidden();
+        $this->actingAs($supervisor)->deleteJson($this->url("/{$id}"))->assertForbidden();
 
         $outsider = $this->memberOf(Organization::factory()->create(), Role::OrgOwner);
         $this->actingAs($outsider)->patchJson($this->url("/{$id}"), ['name' => 'x'])->assertForbidden();

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -45,6 +47,15 @@ class LoginController extends Controller
             RateLimiter::hit($throttleKey);
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
+        }
+
+        $user = Auth::user();
+        if ($user instanceof User && ! app(AccessManager::class)->canAccessWeb($user)) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages(['email' => __('auth.worker_mobile_only')]);
         }
 
         RateLimiter::clear($throttleKey);

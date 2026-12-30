@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Health;
 
+use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Models\Subscription;
@@ -16,7 +17,9 @@ use App\Domains\Inventory\Models\Harvest;
 use App\Domains\Inventory\Models\InventoryItem;
 use App\Domains\Irrigation\Models\IrrigationAsset;
 use App\Domains\Tasks\Models\Task;
+use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
+use App\Domains\Tenancy\Services\Members;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -242,10 +245,17 @@ class FieldHistoryTest extends TestCase
     public function the_case_page_in_the_web_app_shows_the_categories_and_links_each_role_to_their_panel(): void
     {
         $engineer = $this->memberOf($this->organization, Role::AgriEngineer, [], ['membership_type' => 'consultant', 'expires_at' => now()->addMonth()]);
-        $worker = $this->memberOf($this->organization, Role::Worker);
+        $worker = $this->memberOf($this->organization, Role::Supervisor);
         foreach ([$engineer, $worker] as $user) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
         }
+        $workerMembership = Membership::query()
+            ->where('organization_id', $this->organization->id)
+            ->where('user_id', $worker->id)
+            ->firstOrFail();
+        app(Members::class)->savePermissions($workerMembership, [
+            Permission::HealthCasesView->value => ['allowed' => false],
+        ], $this->owner);
         $tree = $this->plant($this->blockA);
         $this->fieldWork($tree, $this->plant($this->blockB, 44.2001));
         $case = $this->report(['target' => 'plants', 'plant_ids' => [$tree]]);

@@ -59,7 +59,7 @@ class FertilizationTest extends TestCase
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner);
         $this->manager = $this->memberOf($this->organization, Role::FarmManager);
         $this->engineer = $this->memberOf($this->organization, Role::AgriEngineer);
-        $this->worker = $this->memberOf($this->organization, Role::Worker);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor);
         foreach ([$this->engineer, $this->worker] as $user) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
         }

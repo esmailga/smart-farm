@@ -36,7 +36,7 @@ class PlantHistoryTest extends TestCase
         $this->organization = Organization::factory()->create(['default_locale' => 'ar']);
         $this->farm = $this->farmFor($this->organization);
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['name' => 'Owner']);
-        $this->worker = $this->memberOf($this->organization, Role::Worker, ['name' => 'Worker']);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor, ['name' => 'Worker']);
         $this->farm->users()->attach($this->worker->id, ['id' => (string) Str::uuid7()]);
         Storage::fake(config('filesystems.default'));
     }
@@ -160,7 +160,7 @@ class PlantHistoryTest extends TestCase
 
         $viewer = $this->memberOf($this->organization, Role::Viewer);
         $this->actingAs($viewer)->postJson($url, ['observed_on' => now()->toDateString(), 'body' => 'x'])->assertForbidden();
-        $otherWorker = $this->memberOf($this->organization, Role::Worker);
+        $otherWorker = $this->memberOf($this->organization, Role::Supervisor);
         $this->farm->users()->attach($otherWorker->id, ['id' => (string) Str::uuid7()]);
         $this->actingAs($otherWorker)->deleteJson("{$url}/{$note->id}")->assertForbidden();
         $this->assertFalse(collect($this->timeline($plant, $otherWorker))->firstWhere('type', 'note')['can_delete']);

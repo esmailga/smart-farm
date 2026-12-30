@@ -16,5 +16,6 @@ return [
     'failed' => 'These credentials do not match our records.',
     'password' => 'The provided password is incorrect.',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
+    'worker_mobile_only' => 'Workers can only access Smart Farm through the offline mobile app.',
 
 ];

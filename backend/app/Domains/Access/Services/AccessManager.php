@@ -85,9 +85,52 @@ class AccessManager
             ->first());
     }
 
+    /** Whether the user's only role in this organization is Worker (offline mobile app only). */
+    public function isWorkerOnlyIn(User $user, Organization $organization): bool
+    {
+        $names = $this->memory->remember("roles|{$user->getKey()}|{$organization->getKey()}",
+            fn () => $this->inOrganization($organization, fn () => $user->getRoleNames()->all(), $user));
+
+        return $names === [Role::Worker->value];
+    }
+
+    /** Whether this user may open web pages or panels for this organization. */
+    public function canUseWebIn(User $user, Organization $organization): bool
+    {
+        if ($user->is_platform_admin) {
+            return true;
+        }
+
+        return $user->canAccessTenant($organization) && ! $this->isWorkerOnlyIn($user, $organization);
+    }
+
+    /**
+     * Whether this user may sign in to the web app or Filament panels.
+     * Users whose only active memberships are as workers use the offline mobile app only.
+     */
+    public function canAccessWeb(User $user): bool
+    {
+        if ($user->is_platform_admin) {
+            return true;
+        }
+
+        return $this->memory->remember("web_access|{$user->getKey()}", function () use ($user): bool {
+            $organizations = $user->usableOrganizations()->get();
+            if ($organizations->isEmpty()) {
+                return true;
+            }
+
+            return $organizations->contains(fn (Organization $organization) => ! $this->isWorkerOnlyIn($user, $organization));
+        });
+    }
+
     /** Whether the organization panel (/org/...) opens for this member; links to it are shown only then. */
     public function opensPanel(User $user, Organization $organization): bool
     {
+        if ($this->isWorkerOnlyIn($user, $organization)) {
+            return false;
+        }
+
         return $this->can($user, $organization, Permission::OrganizationPanelOpen);
     }
 

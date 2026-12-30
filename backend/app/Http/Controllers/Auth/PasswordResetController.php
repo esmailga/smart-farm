@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -25,8 +26,11 @@ class PasswordResetController extends Controller
     public function send(Request $request): RedirectResponse
     {
         $data = $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
-        // Someone the platform blocked gets no link: a new password would not let them in.
-        Password::sendResetLink(['email' => $data['email'], 'is_active' => true]);
+        // Blocked and mobile-only worker accounts get no link: a web password would not let them in.
+        $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($data['email']))])->where('is_active', true)->first();
+        if ($user instanceof User && app(AccessManager::class)->canAccessWeb($user)) {
+            Password::sendResetLink(['email' => $user->email, 'is_active' => true]);
+        }
 
         return redirect()->route('password.request')->with('password_link_sent', true);
     }

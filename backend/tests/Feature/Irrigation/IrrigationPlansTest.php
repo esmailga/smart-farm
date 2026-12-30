@@ -57,7 +57,7 @@ class IrrigationPlansTest extends TestCase
         $this->organization = Organization::factory()->create(['default_locale' => 'en']);
         $this->farm = $this->farmFor($this->organization);
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['name' => 'Owner']);
-        $this->worker = $this->memberOf($this->organization, Role::Worker, ['name' => 'Worker']);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor, ['name' => 'Worker']);
         $this->viewer = $this->memberOf($this->organization, Role::Viewer, ['name' => 'Viewer']);
         foreach ([$this->worker, $this->viewer] as $user) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);

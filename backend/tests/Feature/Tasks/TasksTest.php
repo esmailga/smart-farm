@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tasks;
 
+use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Catalogue\Models\Crop;
 use App\Domains\Catalogue\Models\GrowthStage;
@@ -18,7 +19,9 @@ use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Notifications\TaskAssigned;
 use App\Domains\Tasks\Services\TaskBoard;
+use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
+use App\Domains\Tenancy\Services\Members;
 use App\Filament\Org\Resources\FertilizationPlanResource\Pages\ListFertilizationPlans;
 use App\Filament\Org\Resources\TaskResource\Pages\CreateTask;
 use App\Filament\Org\Resources\TaskResource\Pages\EditTask;
@@ -53,11 +56,21 @@ class TasksTest extends TestCase
         $this->seedReferenceData();
         $this->organization = Organization::factory()->create(['default_locale' => 'ar', 'currency' => 'YER']);
         $this->farm = $this->farmFor($this->organization);
+        $owner = $this->memberOf($this->organization, Role::OrgOwner);
         $this->supervisor = $this->memberOf($this->organization, Role::Supervisor);
-        $this->ali = $this->memberOf($this->organization, Role::Worker, ['name' => 'علي']);
-        $this->saleh = $this->memberOf($this->organization, Role::Worker, ['name' => 'صالح']);
+        $this->ali = $this->memberOf($this->organization, Role::Supervisor, ['name' => 'علي']);
+        $this->saleh = $this->memberOf($this->organization, Role::Supervisor, ['name' => 'صالح']);
         foreach ([$this->supervisor, $this->ali, $this->saleh] as $user) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
+        }
+        foreach ([$this->ali, $this->saleh] as $executor) {
+            $membership = Membership::query()
+                ->where('organization_id', $this->organization->id)
+                ->where('user_id', $executor->id)
+                ->firstOrFail();
+            app(Members::class)->savePermissions($membership, [
+                Permission::TasksManage->value => ['allowed' => false],
+            ], $owner);
         }
         tenancy()->initialize($this->organization);
         $this->block = LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'block', 'name' => 'قطعة أ']);
@@ -212,7 +225,7 @@ class TasksTest extends TestCase
         // Those who manage tasks also see other people's once they are due.
         $this->actingAs($this->supervisor)->get('/dashboard')
             ->assertInertia(fn (AssertableInertia $page) => $page->has('tasks', 1)->where('tasks.0.id', $late->id));
-        $this->actingAs($this->memberOf($this->organization, Role::Worker))->get('/dashboard')
+        $this->actingAs($this->memberOf($this->organization, Role::Viewer))->get('/dashboard')
             ->assertInertia(fn (AssertableInertia $page) => $page->has('tasks', 0)->has('farms', 0));
     }
 }

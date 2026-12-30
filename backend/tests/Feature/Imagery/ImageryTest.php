@@ -64,7 +64,7 @@ class ImageryTest extends TestCase
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['locale' => 'ar']);
         $this->manager = $this->memberOf($this->organization, Role::FarmManager, ['locale' => 'en']);
         $this->doctor = $this->memberOf($this->organization, Role::AgriDoctor);
-        $this->worker = $this->memberOf($this->organization, Role::Worker);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor);
         foreach ([$this->doctor, $this->worker] as $member) {
             $this->farm->users()->attach($member->id, ['id' => (string) str()->uuid7()]);
         }

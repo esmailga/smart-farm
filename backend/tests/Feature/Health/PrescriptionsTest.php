@@ -77,7 +77,7 @@ class PrescriptionsTest extends TestCase
         $this->farm = $this->farmFor($this->organization);
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['name' => 'Owner']);
         $this->doctor = $this->memberOf($this->organization, Role::AgriDoctor, ['name' => 'Dr Salem']);
-        $this->worker = $this->memberOf($this->organization, Role::Worker, ['name' => 'Worker']);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor, ['name' => 'Worker']);
         foreach ([$this->doctor, $this->worker] as $user) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
         }

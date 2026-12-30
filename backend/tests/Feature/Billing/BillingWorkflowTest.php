@@ -374,8 +374,8 @@ class BillingWorkflowTest extends TestCase
         $this->actingAs($this->admin)->get(route('billing.invoices.pdf', $invoice))->assertOk();
         $this->actingAs($this->admin)->get(route('billing.payments.receipt', $payment))->assertOk();
 
-        $worker = $this->memberOf($this->organization, Role::Worker);
-        $this->actingAs($worker)->get(route('billing.invoices.pdf', $invoice))->assertForbidden();
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $this->actingAs($supervisor)->get(route('billing.invoices.pdf', $invoice))->assertForbidden();
         $stranger = $this->memberOf(Organization::factory()->create(), Role::OrgOwner);
         $this->actingAs($stranger)->get(route('billing.payments.receipt', $payment))->assertForbidden();
     }

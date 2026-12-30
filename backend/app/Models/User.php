@@ -123,7 +123,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
 
         return match ($panel->getId()) {
             'admin' => $this->is_platform_admin,
-            'org' => true, // checked per organization in canAccessTenant() and RequireOrganizationPanel
+            'org' => app(AccessManager::class)->canAccessWeb($this), // per-organization access also checked in canAccessTenant() and RequireOrganizationPanel
             'doctor' => $this->doctorOrganizations()->isNotEmpty(),
             'engineer' => $this->engineerOrganizations()->isNotEmpty(),
             default => false,

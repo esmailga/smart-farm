@@ -116,25 +116,25 @@ class MemberPermissionsTest extends TestCase
     #[Test]
     public function an_added_permission_applies_on_assigned_farms_or_on_every_farm(): void
     {
-        $worker = $this->onFarmA(Role::Worker);
+        $supervisor = $this->onFarmA(Role::Supervisor);
         $access = app(AccessManager::class);
-        $this->assertFalse($access->canOnFarm($worker, $this->farmA, Permission::IrrigationManage));
+        $this->assertFalse($access->canOnFarm($supervisor, $this->farmA, Permission::IrrigationManage));
 
-        $this->save($worker, [Permission::IrrigationManage->value => ['allowed' => true, 'scope' => PermissionScope::AssignedFarms->value]]);
-        $this->assertTrue($access->canOnFarm($worker, $this->farmA, Permission::IrrigationManage));
-        $this->assertFalse($access->canOnFarm($worker, $this->farmB, Permission::IrrigationManage));
-        $this->assertFalse($access->canOpenFarm($worker, $this->farmB));
+        $this->save($supervisor, [Permission::IrrigationManage->value => ['allowed' => true, 'scope' => PermissionScope::AssignedFarms->value]]);
+        $this->assertTrue($access->canOnFarm($supervisor, $this->farmA, Permission::IrrigationManage));
+        $this->assertFalse($access->canOnFarm($supervisor, $this->farmB, Permission::IrrigationManage));
+        $this->assertFalse($access->canOpenFarm($supervisor, $this->farmB));
 
-        $this->save($worker, [Permission::MapView->value => ['allowed' => true, 'scope' => PermissionScope::AllFarms->value]]);
-        $this->assertTrue($access->canOnFarm($worker, $this->farmB, Permission::MapView));
-        $this->assertTrue($access->canOpenFarm($worker, $this->farmB));
+        $this->save($supervisor, [Permission::MapView->value => ['allowed' => true, 'scope' => PermissionScope::AllFarms->value]]);
+        $this->assertTrue($access->canOnFarm($supervisor, $this->farmB, Permission::MapView));
+        $this->assertTrue($access->canOpenFarm($supervisor, $this->farmB));
         // Nothing else opens on the other farm.
-        $this->assertFalse($access->canOnFarm($worker, $this->farmB, Permission::IrrigationManage));
-        $this->assertFalse($access->canOnFarm($worker, $this->farmB, Permission::HarvestsView));
+        $this->assertFalse($access->canOnFarm($supervisor, $this->farmB, Permission::IrrigationManage));
+        $this->assertFalse($access->canOnFarm($supervisor, $this->farmB, Permission::HarvestsView));
 
-        $this->actingAs($worker)->get("/farms/{$this->farmB->id}/map")->assertOk();
-        $this->actingAs($worker)->get("/farms/{$this->farmB->id}/harvests")->assertForbidden();
-        $this->actingAs($worker)->get("/farms/{$this->farmB->id}/weather")->assertForbidden();
+        $this->actingAs($supervisor)->get("/farms/{$this->farmB->id}/map")->assertOk();
+        $this->actingAs($supervisor)->get("/farms/{$this->farmB->id}/harvests")->assertForbidden();
+        $this->actingAs($supervisor)->get("/farms/{$this->farmB->id}/weather")->assertForbidden();
 
         $change = MembershipPermission::query()->where('permission', Permission::MapView->value)->firstOrFail();
         $this->assertSame(PermissionEffect::Added, $change->effect, 'the role has the map, but on every farm reaches further');
@@ -144,15 +144,15 @@ class MemberPermissionsTest extends TestCase
     #[Test]
     public function without_the_map_permission_the_map_is_closed_and_other_pages_are_offered(): void
     {
-        $worker = $this->onFarmA(Role::Worker);
-        $this->actingAs($worker)->get("/farms/{$this->farmA->id}/map")->assertOk();
+        $supervisor = $this->onFarmA(Role::Supervisor);
+        $this->actingAs($supervisor)->get("/farms/{$this->farmA->id}/map")->assertOk();
 
-        $this->save($worker, [Permission::MapView->value => ['allowed' => false]]);
+        $this->save($supervisor, [Permission::MapView->value => ['allowed' => false]]);
 
-        $this->actingAs($worker)->get("/farms/{$this->farmA->id}/map")->assertForbidden();
-        $this->actingAs($worker)->get("/farms/{$this->farmA->id}/map/features")->assertForbidden();
-        $this->actingAs($worker)->get("/farms/{$this->farmA->id}/harvests")->assertOk();
-        $this->actingAs($worker)->get('/farms')->assertOk()->assertInertia(fn ($page) => $page
+        $this->actingAs($supervisor)->get("/farms/{$this->farmA->id}/map")->assertForbidden();
+        $this->actingAs($supervisor)->get("/farms/{$this->farmA->id}/map/features")->assertForbidden();
+        $this->actingAs($supervisor)->get("/farms/{$this->farmA->id}/harvests")->assertOk();
+        $this->actingAs($supervisor)->get('/farms')->assertOk()->assertInertia(fn ($page) => $page
             ->where('organizations.0.farms.0.links', fn ($links) => ! $links->contains('key', 'map') && $links->contains('key', 'harvests')));
     }
 

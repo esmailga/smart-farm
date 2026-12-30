@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Harvest;
 
+use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Models\Subscription;
@@ -23,7 +24,9 @@ use App\Domains\Reference\Models\Unit;
 use App\Domains\Tasks\Enums\TaskKind;
 use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
+use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
+use App\Domains\Tenancy\Services\Members;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -58,11 +61,18 @@ class FruitAndHarvestTest extends TestCase
         $this->organization = Organization::factory()->create(['default_locale' => 'ar', 'currency' => 'YER']);
         $this->farm = $this->farmFor($this->organization);
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner);
-        $this->worker = $this->memberOf($this->organization, Role::Worker);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor);
         $this->viewer = $this->memberOf($this->organization, Role::Viewer);
         foreach ([$this->worker, $this->viewer] as $user) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
         }
+        $workerMembership = Membership::query()
+            ->where('organization_id', $this->organization->id)
+            ->where('user_id', $this->worker->id)
+            ->firstOrFail();
+        app(Members::class)->savePermissions($workerMembership, [
+            Permission::HarvestsPlan->value => ['allowed' => false],
+        ], $this->owner);
         tenancy()->initialize($this->organization);
         $this->block = LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'block', 'name' => 'قطعة المانجو']);
         for ($i = 1; $i <= 10; $i++) {

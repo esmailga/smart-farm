@@ -81,27 +81,27 @@ A modular monolith: one Laravel app split into domain modules (`app/Domains/<Dom
 | Platform super-admin | Whole platform | **Admin panel** (Filament): tenants, packages, payment approvals, global knowledge base, crop catalogue, imagery quotas, support, and a searchable **activity log of every interaction in the system**. |
 | Organisation owner | Organisation | **Org panel**: farms, users, billing, packages. |
 | Farm manager | One or more farms | **Web app** (map, plants, tasks, reports) + Org panel. |
-| Agricultural doctor | Belongs to one home organisation, and can be invited as a **consultant** to other organisations | **Doctor panel/workspace**: cases, diagnoses, prescriptions, follow-ups, with an organisation switcher. |
-| Agricultural engineer | Assigned farms with the Agricultural Engineer add-on, in one or more organisations | **Engineer panel/workspace**: tasks, fertilization and irrigation plans, crop calendars, stock, equipment, and plant health to follow, with an organisation switcher. |
-| Supervisor / foreman | Farm or sections | Web app (on a phone in the field), and the mobile app from Phase 8: assign and review tasks. |
-| Worker | Assigned sections/tasks | Web app on a phone (online) until Phase 8, then the **mobile app** (offline). |
-| Viewer / auditor | Read-only | Web app. |
+| Agricultural doctor | Belongs to one home organisation, or provided as a **vetted consultant** by the platform | **Doctor panel/workspace** (online-only when platform-vetted); staff doctors also use the offline mobile app (Phase 8). |
+| Agricultural engineer | Assigned farms with the Agricultural Engineer add-on, in one or more organisations | **Engineer panel/workspace** (online-only when platform-vetted); staff engineers also use the offline mobile app (Phase 8). |
+| Supervisor / foreman | Farm or sections | Web app + offline mobile app (Phase 8): assign, hand off (Animated QR), and review tasks. |
+| Worker | Assigned sections/tasks | **Offline mobile app only** (web access removed; zero-internet onboarding & peer QR sync in Phase 8). |
+| Viewer / auditor | Read-only | Web app + offline mobile app (Phase 8). |
 
 Permissions via `spatie/laravel-permission` with teams = organisation, plus Laravel Policies scoping by farm/section assignment. Custom roles per organisation are allowed on higher packages.
 
-**Per-member permissions.** The owner can add or remove single permissions for one member on top of their role (Organization → Members → Edit, "Permissions"), in every package. Changes are stored per membership (`membership_permissions`), so they never reach the person's other organisations, and a role change clears them. Each module has its own "view" permission (map, tasks, harvests, fruit, fertilization, irrigation, weather, imagery, growth stages, catalogue), and stock transactions are split into purchases, sales, sale prices and adjustments. An added farm permission applies either on the member's assigned farms or on every farm of the organisation (`AccessManager::canOnFarm()`). Manage members and manage billing stay owner-only. **Costs and profit** have two permissions of their own, see and record (`costs.view`, `costs.manage`), held by the owner and farm managers by default; the other analyses open to everyone who can see reports, and each analysis also follows the module's own view permission (no harvests, no yield figures). The doctor and engineer workspaces offer the same pages, and each page shows only when the person's permissions allow it, so the owner decides how far a doctor's and an engineer's work overlap.
+**Per-member permissions.** The owner can add or remove single permissions for one member on top of their role (Organization → Members → Edit, "Permissions"), in every package. Changes are stored per membership (`membership_permissions`), so they never reach the person's other organisations, and a role change clears them. Each module has its own "view" permission (map, tasks, harvests, fruit, fertilization, irrigation, weather, imagery, growth stages, catalogue), and stock transactions are split into purchases, sales, sale prices and adjustments. An added farm permission applies either on the member's assigned farms or on every farm of the organisation (`AccessManager::canOnFarm()`). Manage members and manage billing stay owner-only (in Phase 8, a scoped `workers.manage` permission lets Owners and Farm Managers enroll offline workers and adjust worker-subset permissions). **Costs and profit** have two permissions of their own, see and record (`costs.view`, `costs.manage`), held by the owner and farm managers by default; the other analyses open to everyone who can see reports, and each analysis also follows the module's own view permission (no harvests, no yield figures). The doctor and engineer workspaces offer the same pages, and each page shows only when the person's permissions allow it, so the owner decides how far a doctor's and an engineer's work overlap.
 
 **Doctors and engineers provided by the platform.** Outside doctors and engineers are vetted by the platform admin (Admin → Vetted doctors and engineers), each with a permission limit: the most they may do in any organisation. Owners can't add consultants by email any more. Members with "Request a doctor" or "Request an engineer" (owner and farm managers by default) press the matching button on the farm page or under Organization → Doctor and engineer requests. If no farm has a package or add-on that includes the doctor (or engineer), the owner is sent to the plans on the billing page and anyone else is told the owner was asked. Otherwise the request goes to the admin, who assigns a vetted person of the matching kind; they join the organisation on the requested farms with their vetted role (`organization_user.vetted_professional_id`). For them `AccessManager::can()` applies the platform limit after the owner's changes, so the owner can only narrow it. Only people provided this way open the doctor and engineer workspaces; staff the owner makes doctors or engineers work in the organisation panel. Replacing or releasing someone is asked for by the organisation and done by the admin; withdrawing a vetted person ends their access everywhere (`Professionals` service).
 
 ### Agricultural doctor logic
 
-1. **Case opened** by a worker (photo + symptoms from a phone: the web app, then the mobile app from Phase 8), a manager, an automated alert (e.g. NDVI drop, weather risk), or the doctor on a field visit.
+1. **Case opened** by a worker (offline mobile app in Phase 8), a manager/supervisor (web or mobile app), an automated alert (e.g. NDVI drop, weather risk), or the doctor on a field visit.
 2. Case targets one plant, many plants, a row, a block or a whole field (polymorphic target, plus a map polygon).
 3. **Examination**: doctor records observed symptoms (from catalogue), severity, affected parts, % plants affected, photos, lab samples.
 4. **Diagnosis**: one or more diseases/pests/deficiencies with confidence level; can be provisional until lab results arrive.
 5. **Prescription**: one or more treatment lines: product/medication, active ingredient, dose per plant / per litre / per hectare, method (spray, drench, injection, fertigation), repetitions and interval, **pre-harvest interval (PHI)** and **re-entry interval (REI)**, safety notes.
 6. Prescription approved by the doctor → **generates tasks** for workers, deducts from inventory when executed.
-7. Workers execute and log (on a phone: web app online, then the mobile app offline from Phase 8), with actual quantity, time, weather at application.
+7. Workers execute and log in the offline mobile app (Phase 8), with actual quantity, time, weather at application.
 8. **Follow-up** visits scheduled automatically; doctor records outcome (resolved, improving, no change, worse) → close or re-prescribe.
 9. **Harvest lock**: plants under an active PHI are flagged and blocked from harvest logging until the interval passes.
 10. **Membership**: a doctor has one home organisation (staff doctor). Other organisations can invite them as a **consultant** with an access grant limited to chosen farms and an optional end date. The consultant sees only those farms' plants and cases, and every action is recorded under both the doctor and the client organisation. Prescriptions are signed and versioned (PDF export). A public doctor marketplace can come later.
@@ -201,23 +201,21 @@ Three levels so it scales (a tree can have thousands of fruits):
 - **Interaction**: dropdown/tree to pick Farm → Field → Block → Row; map zooms there. Click a plant → side panel with its full card (timeline, health, fruit counts, photos) and CRUD.
 - **Bulk tools**: draw a polygon to select plants; generate a grid of trees from row spacing and tree spacing (auto-plant an orchard from one polygon); import KML/GeoJSON/Shapefile/CSV with coordinates.
 - **Serving**: GeoJSON for small farms; vector tiles generated by PostGIS (`ST_AsMVT`) for farms with tens of thousands of plants.
-- **Mobile**: same layers cached offline (MBTiles/PMTiles downloaded per farm), GPS "find my position", scan the tree's QR/NFC tag to open its record.
+- **Mobile**: Smart Farm–owned offline **Farm Packs** (vector fields/plants/irrigation layers + our own Sentinel-2 imagery overlays + uploaded drone orthophotos), GPS "find my position", scan the tree's QR/NFC tag offline to open its record.
 
 ## 8. Offline-first sync
 
-**Model**: each device keeps a local Drift database containing only the farms/sections the user is assigned to.
+Full specification: [docs/PHASE_8_OFFLINE_MOBILE.md](PHASE_8_OFFLINE_MOBILE.md).
 
-- **IDs**: UUIDv7 generated on device, so records created offline never collide.
-- **Pull**: `GET /api/v1/sync/pull?since=<cursor>` returns changed rows per table since the cursor (server-side monotonic `sync_version` from a Postgres sequence on every write), including tombstones for deletes. Paginated.
-- **Push**: device keeps an **outbox** of operations `{op_id, table, record_id, op: create|update|delete, changed_fields, base_version, client_timestamp}`. `POST /api/v1/sync/push` is idempotent by `op_id`.
-- **Conflict rules**:
-  - Append-only records (events, observations, measurements, applications, fruit counts, photos) — no conflicts, always accepted. Most field data is of this type.
-  - Mutable records (plant status, task status, land unit attributes): **field-level last-writer-wins** by server receipt, except protected fields (e.g. a doctor's signed prescription can't be changed by a worker). Losing values are kept in the audit log and flagged for a manager to review.
-  - Deletes win over edits only for the user with permission; otherwise rejected.
-- **Media**: photos stored locally, uploaded separately in the background with resumable uploads; record syncs first with a pending media placeholder.
-- **Permissions enforced server-side** on every pushed op; rejections return to the device with a reason.
-- **Background**: sync on connectivity change, on app open, and periodically via `workmanager`. Manual "sync now" with progress.
-- Reference data (catalogue, products) synced as versioned bundles, in the user's language.
+**Model**: for all roles except Platform Admin and platform-vetted engineers (who remain online-only in `/doctor` and `/engineer`). Each device keeps an encrypted local Drift (SQLCipher) database scoped to selected/assigned farms, with hardware-bound Ed25519 device signing.
+
+- **IDs & ordering**: UUIDv7 generated on device + Hybrid Logical Clocks (HLC) and monotonic uptime (`elapsedRealtime`).
+- **Pull**: `GET /api/v1/sync/pull?since=<cursor>` returns changed rows per table since the cursor (server-side monotonic `sync_version` from a Postgres sequence on every write), including tombstones for deletes, signed Farm Entitlement Leases (valid through `subscription.ends_at` + grace period), signed permission snapshots (`policy_version`), and signed Revocation Lists (CRL). Paginated.
+- **Push & signed relay**: device keeps a **signed outbox + relay outbox** of causally ordered operations (`op_id`, `depends_on`, `signature`). `POST /api/v1/sync/push` is idempotent by `op_id` and accepts relayed ops signed by other devices in the same organization (so a worker connecting first, or a supervisor carrying a zero-internet worker's ops, syncs cleanly).
+- **Standardized peer-to-peer handoff (Android ↔ iOS)**: `"Sync with nearby worker"` generates an AEAD-encrypted Fountain-code **Animated QR** (`SF1:...`) for tasks, logs, prescriptions, leases, permissions, CRLs, and true zero-internet worker enrollment bundles, with QR-bootstrapped local Wi-Fi hotspot upgrade for photos and Farm Packs.
+- **3-tier conflict & safety rules**: Physical field facts (Tier 1) are never silently dropped — conflicts/revocations go to Manager Quarantine and retroactive PHI collisions auto-quarantine harvest lots; administrative/structural edits (Tier 2) reject & roll back on permission/lock violations or save as Conflict Drafts on authorized concurrent edits; strictly online-only actions (Tier 3) are disabled offline.
+- **Media**: compressed to WebP on capture, uploaded separately in the background via resumable chunked uploads; JSON ops sync first with a pending media placeholder.
+- **Background**: sync on connectivity change, on app open, periodically via `workmanager`, and via manual "sync now" or nearby QR sync. Reference data synced as versioned bundles in the user's language.
 
 ## 9. Weather (free providers only)
 
@@ -356,11 +354,11 @@ Reports and analytics are a main selling point, so data is captured from day one
 | **5. Weather & imagery** | Weather provider, alerts, GDD/ET0; satellite indices, map overlays, alerts. |
 | **6. Billing & packages** | Packages, feature gating, per-farm subscriptions, invoices, manual payment approval. |
 | **7. Advanced Analytics add-on** | Farm → Analytics: fertilizer effect, costs and profit, yield and forecast, weather and water, soil and leaf tests, disease, farm comparison, own reports with scheduled emails; PDF and Excel; a costs page in the organization panel; costs permissions. Worked out in the app itself, without the planned Python worker (12.2). |
-| **8. Mobile app** | Flutter app: login, offline DB, sync engine, map with offline tiles, tasks, observations with photos, QR scan. |
+| **8. Mobile app** | Flutter app for all roles except Platform Admin and platform-vetted engineers: encrypted Drift (SQLCipher) offline DB, signed carry-and-forward sync engine, Smart Farm Farm Packs (offline vector + Sentinel-2/orthophoto maps), standardized Animated QR + QR-bootstrapped local hotspot handoff (Android ↔ iOS), true zero-internet worker onboarding (`workers.manage`), tasks with offline GPS time checks, observations/photos, QR scan. See [PHASE_8_OFFLINE_MOBILE.md](PHASE_8_OFFLINE_MOBILE.md). |
 
 **Standard reports ship with each phase** (e.g. Phase 2 ships inventory (including harvested-crop stock) and application reports, Phase 3 health reports, Phase 4 harvest reports), not all at the end.
 
-**Until the mobile app (Phase 8)**, workers and supervisors use the web app on their phones while online, so the field screens (farm map, tasks, stage and application records, notes and photos) are built to work on a phone browser. A plant's QR tag already opens its card from the phone's camera. Nothing in Phases 3 to 7 depends on the mobile app. The groundwork it needs (UUIDv7 keys, `sync_version` on every write, soft deletes) is already in place, so the sync API and offline app can be added last without changing the data model.
+**Worker web access removed.** Workers access the system exclusively through the Phase 8 offline mobile app; web login, passkey web login, Filament panels, and web routes are blocked for worker memberships. Non-worker roles (Owners, Managers, Supervisors, in-house Engineers, Viewers) continue using the web app and will also have the offline mobile app in Phase 8. The groundwork Phase 8 needs (UUIDv7 keys, `sync_version` on every write, soft deletes) is already in place.
 
 **Time spent on tasks (planned for Phase 8, not built).** The web app records when each worker marks their part of a task done, but no start time or duration, because a start button alone is easy to inflate. In the mobile app, time spent comes from location checks that work offline:
 - At sync the phone downloads the worker's tasks and the shapes of their places (sections, rows, irrigation equipment such as pumps). A task can then link to several places, not only one section.
@@ -393,8 +391,9 @@ Reports and analytics are a main selling point, so data is captured from day one
 | Tenancy | One shared database for all customers. |
 | Repository | `smart-farm`, private, monorepo. |
 | Advanced Analytics | All proposed analyses are in the add-on. Wages, water and diesel are typed in on a costs page; no wage calculation. Costs and profit are seen by the owner and farm managers unless the owner changes it for a member. Base packages: fertilizer effect on yield by area for the current and previous season with 3 fertilizers at a time, and 2 diseases at a time that can be switched at any time. |
+| Phase 8 offline mobile app | For all roles except Platform Admin and platform-vetted engineers (online-only in `/doctor` and `/engineer`); org staff engineers use the offline app. Workers are offline-mobile-only (web access removed). Offline lease matches paid subscription end date (+ grace). True zero-internet worker onboarding via Owner/Manager (`workers.manage` scoped to worker role/permissions) with one-time signed enrollment bundle + 6-digit PIN + Activation Receipt QR. Standardized cross-platform (Android ↔ iOS from Day 1) Animated QR (`SF1:...`, AEAD encrypted) + QR-bootstrapped local Wi-Fi hotspot for photos/Farm Packs. Smart Farm–owned Farm Packs (vector + Sentinel-2/orthophoto). 3-tier sync rules: physical field facts quarantined on conflict/revocation (PHI violations auto-quarantine harvest lots); administrative/structural edits rejected & rolled back on permission/lock violations or saved as Conflict Drafts on authorized concurrent edits. Full spec in [PHASE_8_OFFLINE_MOBILE.md](PHASE_8_OFFLINE_MOBILE.md). |
 | Market / hosting | Yemen, no data residency requirement. |
 
 ## 17. Open questions
 
-None at the moment. The questions about Advanced Analytics were answered before Phase 7 (see 16).
+None at the moment. Phase 8 offline mobile app decisions are finalized in [PHASE_8_OFFLINE_MOBILE.md](PHASE_8_OFFLINE_MOBILE.md).

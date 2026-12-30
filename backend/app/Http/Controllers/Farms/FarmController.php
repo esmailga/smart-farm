@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Farms;
 
+use App\Domains\Access\Services\AccessManager;
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Tenancy\Models\Organization;
 use App\Http\Controllers\Controller;
@@ -16,14 +17,16 @@ use Inertia\Response;
 class FarmController extends Controller
 {
     /** Every farm the user can open, grouped by organization. */
-    public function index(Request $request, FarmNavigation $navigation): Response
+    public function index(Request $request, FarmNavigation $navigation, AccessManager $access): Response
     {
         /** @var User $user */
         $user = $request->user();
 
         $organizations = $user->is_platform_admin
             ? Organization::query()->orderBy('name')->get()
-            : $user->usableOrganizations()->orderBy('name')->get();
+            : $user->usableOrganizations()->orderBy('name')->get()
+                ->filter(fn (Organization $organization) => $access->canUseWebIn($user, $organization))
+                ->values();
 
         $farms = Farm::query()->withoutGlobalScopes()
             ->whereNull('deleted_at')

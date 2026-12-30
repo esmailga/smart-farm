@@ -48,7 +48,7 @@ class CropCalendarTest extends TestCase
         $this->farm = $this->farmFor($this->organization);
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['locale' => 'ar']);
         $this->manager = $this->memberOf($this->organization, Role::FarmManager, ['locale' => 'en']);
-        $this->worker = $this->memberOf($this->organization, Role::Worker);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor);
         foreach ([$this->manager, $this->worker] as $user) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
         }

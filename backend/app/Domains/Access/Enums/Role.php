@@ -39,7 +39,9 @@ enum Role: string implements HasLabel
             return Permission::cases();
         }
 
-        return [Permission::OrganizationPanelOpen, ...$this->ownPermissions(), ...self::moduleViews()];
+        $panel = $this === self::Worker ? [] : [Permission::OrganizationPanelOpen];
+
+        return [...$panel, ...$this->ownPermissions(), ...self::moduleViews()];
     }
 
     /** @return list<Permission> */

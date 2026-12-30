@@ -312,13 +312,13 @@ class BillingLifecycleTest extends TestCase
     #[Test]
     public function only_people_who_can_pay_read_about_the_subscription(): void
     {
-        $worker = $this->memberOf($this->organization, Role::Worker);
-        $this->farm->users()->attach($worker->id, ['id' => (string) Str::uuid7()]);
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $this->farm->users()->attach($supervisor->id, ['id' => (string) Str::uuid7()]);
         $this->expire();
 
-        $this->actingAs($worker)->get("/farms/{$this->farm->id}/map")->assertOk()
+        $this->actingAs($supervisor)->get("/farms/{$this->farm->id}/map")->assertOk()
             ->assertInertia(fn ($page) => $page->where('farmBilling.read_only', true)->where('farmBilling.message', __('billing.banner.view_only'))->where('farmBilling.url', null));
-        $this->actingAs($worker)->get("/org/{$this->organization->slug}")->assertOk()->assertDontSee(__('billing.banner.renew'));
+        $this->actingAs($supervisor)->get("/org/{$this->organization->slug}")->assertOk()->assertDontSee(__('billing.banner.renew'));
         $this->actingAs($this->owner)->get("/org/{$this->organization->slug}")->assertOk()->assertSee(__('billing.banner.renew'));
     }
 }

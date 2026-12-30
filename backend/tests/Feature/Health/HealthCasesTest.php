@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Health;
 
+use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Models\Crop;
@@ -14,7 +15,9 @@ use App\Domains\Health\Models\HealthCondition;
 use App\Domains\Health\Models\Symptom;
 use App\Domains\Health\Notifications\CaseAssigned;
 use App\Domains\Health\Notifications\CaseReported;
+use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
+use App\Domains\Tenancy\Services\Members;
 use App\Filament\Org\Resources\HealthCaseResource;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ListHealthCases;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
@@ -53,10 +56,17 @@ class HealthCasesTest extends TestCase
         $this->farm = $this->farmFor($this->organization);
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['name' => 'Owner']);
         $this->doctor = $this->memberOf($this->organization, Role::AgriDoctor, ['name' => 'Doctor']);
-        $this->worker = $this->memberOf($this->organization, Role::Worker, ['name' => 'Worker']);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor, ['name' => 'Worker']);
         foreach ([$this->doctor, $this->worker] as $user) {
             $this->farm->users()->attach($user->id, ['id' => (string) Str::uuid7()]);
         }
+        $workerMembership = Membership::query()
+            ->where('organization_id', $this->organization->id)
+            ->where('user_id', $this->worker->id)
+            ->firstOrFail();
+        app(Members::class)->savePermissions($workerMembership, [
+            Permission::HealthCasesView->value => ['allowed' => false],
+        ], $this->owner);
         $this->subscribe($this->farm, 'basic', ['agri_doctor']);
     }
 
