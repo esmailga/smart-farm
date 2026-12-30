@@ -105,7 +105,7 @@ class DashboardController extends Controller
                     foreach (TaskController::forMap($farm, $user) as $task) {
                         $due = $task['due_on'] !== null && $task['due_on'] <= $today;
                         if ($task['status'] === 'open' && ($task['my_part'] === 'open' || ($task['my_part'] === null && $due))) {
-                            $tasks[] = [...$task, 'farm' => $farm->name,
+                            $tasks[] = [...$task, 'farm_id' => $farm->id, 'farm' => $farm->name,
                                 'map_url' => $map ? $map.'?task='.$task['id'] : null,
                                 'complete_url' => route('farms.tasks.complete', [$farm, $task['id']])];
                         }

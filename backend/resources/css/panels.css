@@ -257,3 +257,80 @@
         flex-wrap: wrap;
     }
 }
+
+/* Tasks grouped by farm heading, then by category subheading inside each farm. */
+.sf-task-farm-row {
+    background: color-mix(in srgb, #15803d 9%, transparent);
+    border-top: 2px solid color-mix(in srgb, #15803d 35%, transparent);
+}
+.dark .sf-task-farm-row {
+    background: color-mix(in srgb, #15803d 20%, transparent);
+    border-top-color: color-mix(in srgb, #4ade80 35%, transparent);
+}
+.sf-task-farm-cell {
+    padding: 0.75rem 1rem;
+    border-inline-start: 4px solid #15803d;
+}
+.dark .sf-task-farm-cell {
+    border-inline-start-color: #4ade80;
+}
+.sf-task-farm-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.sf-task-farm-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: #0b4a2d;
+}
+.dark .sf-task-farm-title {
+    color: #dcfce7;
+}
+.sf-task-category-row {
+    background: color-mix(in srgb, var(--cat-area, var(--area-text)) 6%, transparent);
+}
+.dark .sf-task-category-row {
+    background: color-mix(in srgb, var(--cat-area, var(--area-text)) 14%, transparent);
+}
+.sf-task-category-cell {
+    padding: 0.5rem 1rem;
+    padding-inline-start: 1.75rem;
+    border-inline-start: 4px solid var(--cat-area, var(--area-text));
+}
+.sf-task-category-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.sf-task-category-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--cat-area, var(--area-text));
+    flex-shrink: 0;
+}
+.sf-task-category-title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--gray-800);
+}
+.dark .sf-task-category-title {
+    color: var(--gray-200);
+}
+.sf-task-group-count {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--gray-500);
+    padding: 0.0625rem 0.5rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--gray-500) 12%, transparent);
+}
+.dark .sf-task-group-count {
+    color: var(--gray-300);
+    background: rgb(255 255 255 / 0.1);
+}
+
