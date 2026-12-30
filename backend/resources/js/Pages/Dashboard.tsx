@@ -1,8 +1,8 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { type CSSProperties, useMemo, useState } from 'react';
 import FarmFigures, { type Chosen, type Figures, type Scope } from '../Components/dashboard/FarmFigures';
 import FarmLinks from '../Components/FarmLinks';
-import TaskCard, { canFinishHere, taskPageLabel } from '../Components/TaskCard';
+import TaskCard, { canFinishHere, taskArea, taskPageLabel } from '../Components/TaskCard';
 import { Alert, Button, buttonClass } from '../Components/ui';
 import AppLayout from '../Layouts/AppLayout';
 import { formatNumber } from '../lib/format';
@@ -12,9 +12,55 @@ import type { FarmPageLink, SharedProps } from '../types';
 import type { MapTask } from '../types/farm';
 
 interface DashboardTask extends MapTask {
+    farm_id: string;
     farm: string;
     map_url: string | null;
     complete_url: string;
+}
+
+interface TaskCategoryGroup {
+    kind: string;
+    label: string;
+    tasks: DashboardTask[];
+}
+
+interface TaskFarmGroup {
+    id: string;
+    name: string;
+    count: number;
+    categories: TaskCategoryGroup[];
+}
+
+/** Groups dashboard tasks by farm, then by category inside each farm, preserving task urgency order within each category. */
+function groupTasksByFarmAndCategory(tasks: DashboardTask[], locale: string): TaskFarmGroup[] {
+    const farms = new Map<string, { id: string; name: string; count: number; categories: Map<string, TaskCategoryGroup> }>();
+
+    for (const task of tasks) {
+        const farmKey = task.farm_id || task.farm;
+        let farmGroup = farms.get(farmKey);
+        if (!farmGroup) {
+            farmGroup = { id: farmKey, name: task.farm, count: 0, categories: new Map() };
+            farms.set(farmKey, farmGroup);
+        }
+
+        let category = farmGroup.categories.get(task.kind);
+        if (!category) {
+            category = { kind: task.kind, label: task.kind_label, tasks: [] };
+            farmGroup.categories.set(task.kind, category);
+        }
+
+        farmGroup.count += 1;
+        category.tasks.push(task);
+    }
+
+    return Array.from(farms.values())
+        .sort((a, b) => a.name.localeCompare(b.name, locale))
+        .map((farm) => ({
+            id: farm.id,
+            name: farm.name,
+            count: farm.count,
+            categories: Array.from(farm.categories.values()).sort((a, b) => a.label.localeCompare(b.label, locale)),
+        }));
 }
 
 interface Props {
@@ -31,11 +77,12 @@ interface Props {
 
 /** The first page after signing in: the farms in figures for those who run them, what to do today, then the farms and the organizations' panels. */
 export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks, farms, in_organization, organizations }: Props) {
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, areaColors } = usePage<SharedProps>().props;
     const { t, locale } = useTranslation();
     const [busy, setBusy] = useState<string | null>(null);
     const [choosing, setChoosing] = useState(false);
     const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+    const groupedTasks = useMemo(() => groupTasksByFarmAndCategory(tasks, locale), [tasks, locale]);
 
     const finish = async (task: DashboardTask) => {
         setBusy(task.id);
@@ -105,41 +152,68 @@ export default function Dashboard({ scopes, chosen, analytics, tasks, more_tasks
                     {tasks.length === 0 ? (
                         <p className="mt-2 rounded-lg border border-dashed border-stone-300 p-5 text-center text-stone-600">{t('dashboard.no_tasks')}</p>
                     ) : (
-                        <ul className="mt-3 grid items-start gap-3 md:grid-cols-2">
-                            {tasks.map((task) => {
-                                // Fertilizer and watering are finished by recording amounts, on the map.
-                                const onMap = task.kind === 'fertilizer' || task.kind === 'irrigation';
-                                return (
-                                    <TaskCard
-                                        key={task.id}
-                                        task={task}
-                                        place={
-                                            <span>
-                                                <bdi>{task.farm}</bdi> · <bdi>{task.land_unit ?? t('tasks.whole_farm')}</bdi>
-                                            </span>
-                                        }
-                                    >
-                                        <div className="mt-2 flex flex-wrap gap-2">
-                                            {task.action_url && (
-                                                <a href={task.action_url} className={buttonClass('primary')}>
-                                                    {taskPageLabel(task, t)}
-                                                </a>
-                                            )}
-                                            {canFinishHere(task) && !onMap && (
-                                                <Button variant="primary" disabled={busy === task.id} onClick={() => void finish(task)}>
-                                                    {t('tasks.mark_done')}
-                                                </Button>
-                                            )}
-                                            {task.map_url && (
-                                                <Link href={task.map_url} className={buttonClass(onMap && canFinishHere(task) ? 'primary' : 'secondary')}>
-                                                    {onMap && canFinishHere(task) ? t('dashboard.record_on_map') : t('dashboard.show_on_map')}
-                                                </Link>
-                                            )}
-                                        </div>
-                                    </TaskCard>
-                                );
-                            })}
-                        </ul>
+                        <div className="mt-4 space-y-6">
+                            {groupedTasks.map((farmGroup) => (
+                                <div key={farmGroup.id} className="space-y-4">
+                                    <h3 className="flex items-center justify-between gap-2 border-b border-stone-200 pb-1.5 text-base font-semibold text-stone-900">
+                                        <span className="border-s-4 border-green-700 ps-2.5">
+                                            <bdi>{farmGroup.name}</bdi>
+                                        </span>
+                                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">
+                                            {formatNumber(farmGroup.count, locale)}
+                                        </span>
+                                    </h3>
+                                    <div className="space-y-4 ps-1">
+                                        {farmGroup.categories.map((category) => (
+                                            <div key={category.kind}>
+                                                <h4
+                                                    style={{ '--area': areaColors[taskArea(category.kind)] } as CSSProperties}
+                                                    className="mb-2 flex items-center gap-2 text-sm font-semibold text-stone-700"
+                                                >
+                                                    <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-(--area)" aria-hidden="true" />
+                                                    <span>{category.label}</span>
+                                                    <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-xs font-medium text-stone-500">
+                                                        {formatNumber(category.tasks.length, locale)}
+                                                    </span>
+                                                </h4>
+                                                <ul className="grid items-start gap-3 md:grid-cols-2">
+                                                    {category.tasks.map((task) => {
+                                                        // Fertilizer and watering are finished by recording amounts, on the map.
+                                                        const onMap = task.kind === 'fertilizer' || task.kind === 'irrigation';
+                                                        return (
+                                                            <TaskCard
+                                                                key={task.id}
+                                                                task={task}
+                                                                showKind={false}
+                                                                place={<bdi>{task.land_unit ?? t('tasks.whole_farm')}</bdi>}
+                                                            >
+                                                                <div className="mt-2 flex flex-wrap gap-2">
+                                                                    {task.action_url && (
+                                                                        <a href={task.action_url} className={buttonClass('primary')}>
+                                                                            {taskPageLabel(task, t)}
+                                                                        </a>
+                                                                    )}
+                                                                    {canFinishHere(task) && !onMap && (
+                                                                        <Button variant="primary" disabled={busy === task.id} onClick={() => void finish(task)}>
+                                                                            {t('tasks.mark_done')}
+                                                                        </Button>
+                                                                    )}
+                                                                    {task.map_url && (
+                                                                        <Link href={task.map_url} className={buttonClass(onMap && canFinishHere(task) ? 'primary' : 'secondary')}>
+                                                                            {onMap && canFinishHere(task) ? t('dashboard.record_on_map') : t('dashboard.show_on_map')}
+                                                                        </Link>
+                                                                    )}
+                                                                </div>
+                                                            </TaskCard>
+                                                        );
+                                                    })}
+                                                </ul>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     )}
                     {more_tasks > 0 && <p className="mt-2 text-sm text-stone-600">{t('dashboard.more_tasks', { count: formatNumber(more_tasks, locale) })}</p>}
                 </section>

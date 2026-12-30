@@ -18,8 +18,13 @@ const AREAS: Record<string, string> = {
     desuckering: 'crops',
 };
 
+/** Area colour key for a task kind, shared by task cards and category subheadings. */
+export function taskArea(kind: string): string {
+    return AREAS[kind] ?? 'tasks';
+}
+
 /** One task: what, where, when and who. Its buttons are passed in, as they differ by page. */
-export default function TaskCard({ task, place, children }: PropsWithChildren<{ task: MapTask; place: ReactNode }>) {
+export default function TaskCard({ task, place, showKind = true, children }: PropsWithChildren<{ task: MapTask; place: ReactNode; showKind?: boolean }>) {
     const { areaColors } = usePage<SharedProps>().props;
     const { t, locale } = useTranslation();
     const done = task.status !== 'open' || task.my_part === 'done';
@@ -27,12 +32,12 @@ export default function TaskCard({ task, place, children }: PropsWithChildren<{ 
 
     return (
         <li
-            style={{ '--area': areaColors[AREAS[task.kind] ?? 'tasks'] } as CSSProperties}
+            style={{ '--area': areaColors[taskArea(task.kind)] } as CSSProperties}
             className={`rounded-lg border border-s-4 px-3 py-2.5 text-sm ${done ? 'border-stone-200 bg-stone-50 text-stone-500' : 'border-stone-200 border-s-(--area) bg-white'}`}
         >
             <div className="flex items-start justify-between gap-2">
                 <p className={`font-semibold leading-snug ${done ? 'line-through' : ''}`}><bdi>{task.title}</bdi></p>
-                <span className="sf-chip shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">{task.kind_label}</span>
+                {showKind && <span className="sf-chip shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">{task.kind_label}</span>}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-stone-600">
                 {place}

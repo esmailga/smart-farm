@@ -6,13 +6,14 @@ use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Models\TaskAssignee;
 use App\Filament\Org\Resources\TaskResource;
+use App\Support\Filament\GroupedTasksTable;
 use App\Support\Localization\Locales;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Open tasks on the engineer's farms that are overdue or due in the next 7 days, oldest first. */
+/** Open tasks on the engineer's farms that are overdue or due in the next 7 days, grouped by farm and category. */
 class TasksDue extends TableWidget
 {
     protected static bool $isLazy = false;
@@ -28,13 +29,12 @@ class TasksDue extends TableWidget
 
     public function table(Table $table): Table
     {
-        return $table
+        return GroupedTasksTable::apply($table)
             ->heading(__('app.engineer_stats.tasks_heading'))
-            ->query(fn (): Builder => static::tasks()->with(['farm', 'landUnit', 'assignees.user'])->orderBy('due_on'))
+            ->query(fn (): Builder => GroupedTasksTable::orderQuery(static::tasks()->with(['farm', 'landUnit', 'assignees.user']))->orderBy('due_on'))
             ->columns([
                 TextColumn::make('title')->label(__('fields.title'))->wrap()
-                    ->description(fn (Task $record) => collect([$record->farm?->name, $record->landUnit?->name])->filter()->implode(' · ')),
-                TextColumn::make('kind')->label(__('fields.task_kind'))->badge(),
+                    ->description(fn (Task $record) => $record->landUnit?->name),
                 TextColumn::make('due_on')->label(__('fields.due_on'))->date()
                     ->color(fn (Task $record) => $record->isOverdue() ? 'danger' : null),
                 TextColumn::make('assignees')->label(__('fields.assignees'))->wrap()->placeholder(__('fields.unassigned'))

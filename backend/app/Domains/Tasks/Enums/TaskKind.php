@@ -32,6 +32,21 @@ enum TaskKind: string implements HasColor, HasLabel
         return 'enums.task_kind';
     }
 
+    /** Area colour key in AreaColors::COLORS for this task category. */
+    public function area(): string
+    {
+        return match ($this) {
+            self::General => 'tasks',
+            self::Fertilizer => 'fertilizer',
+            self::Maintenance => 'equipment',
+            self::Treatment, self::FollowUp => 'health',
+            self::Harvest => 'harvest',
+            self::Irrigation => 'water',
+            self::Desuckering => 'crops',
+            self::Sampling => 'soil',
+        };
+    }
+
     public function getColor(): string
     {
         return match ($this) {
