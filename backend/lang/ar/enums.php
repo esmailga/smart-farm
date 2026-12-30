@@ -56,6 +56,8 @@ return [
         'professionals' => [
             'request_doctor' => 'طلب مهندس وقائي من المنصة',
             'request_engineer' => 'طلب مهندس زراعي من المنصة',
+            'request_doctor_visit' => 'طلب زيارة ميدانية من مهندس وقائي',
+            'request_engineer_visit' => 'طلب زيارة ميدانية من مهندس زراعي',
         ],
         'lab_tests' => [
             'view' => 'عرض تحاليل التربة والمياه والأوراق',
@@ -505,6 +507,18 @@ return [
         'released' => 'انتهى',
         'declined' => 'مرفوض',
         'cancelled' => 'ملغى',
+    ],
+    'visit_request_status' => [
+        'open' => 'بانتظار الجدولة',
+        'scheduled' => 'مجدولة',
+        'completed' => 'مكتملة',
+        'declined' => 'مرفوضة',
+        'cancelled' => 'ملغاة',
+    ],
+    'visit_time_slot' => [
+        'morning' => 'صباحًا',
+        'afternoon' => 'مساءً',
+        'anytime' => 'أي وقت',
     ],
     'request_urgency' => [
         'low' => 'منخفضة',

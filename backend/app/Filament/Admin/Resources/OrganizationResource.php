@@ -4,15 +4,20 @@ namespace App\Filament\Admin\Resources;
 
 use App\Domains\Tenancy\Models\Organization;
 use App\Filament\Admin\Resources\OrganizationResource\Pages;
+use App\Filament\Admin\Resources\OrganizationResource\RelationManagers;
 use App\Filament\Concerns\TranslatedResource;
 use App\Support\Localization\Locales;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\IconEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -59,6 +64,22 @@ class OrganizationResource extends Resource
         ]);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->columns(1)->components([
+            Section::make()->columns(3)->schema([
+                TextEntry::make('name')->label(__('fields.name')),
+                TextEntry::make('slug')->label(__('fields.slug')),
+                IconEntry::make('is_active')->label(__('fields.is_active'))->boolean(),
+                TextEntry::make('currency')->label(__('fields.currency'))
+                    ->formatStateUsing(fn (?string $state) => $state ? __('billing.currencies.'.$state) : '—'),
+                TextEntry::make('phone')->label(__('fields.phone'))->placeholder('—'),
+                TextEntry::make('email')->label(__('fields.email'))->placeholder('—'),
+                TextEntry::make('address')->label(__('fields.address'))->placeholder('—')->columnSpanFull(),
+            ]),
+        ]);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -74,8 +95,22 @@ class OrganizationResource extends Resource
                 TernaryFilter::make('is_active')->label(__('fields.is_active')),
                 TrashedFilter::make(),
             ])
-            ->recordActions([EditAction::make()])
+            ->recordActions([ViewAction::make(), EditAction::make()])
             ->defaultSort('created_at', 'desc');
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            RelationManagers\ClientRecordsRelationManager::class,
+            RelationManagers\SymptomsRelationManager::class,
+            RelationManagers\HealthConditionsRelationManager::class,
+            RelationManagers\HealthCasesRelationManager::class,
+            RelationManagers\TasksRelationManager::class,
+            RelationManagers\LabTestsRelationManager::class,
+            RelationManagers\InventoryItemsRelationManager::class,
+            RelationManagers\EquipmentRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
@@ -83,6 +118,7 @@ class OrganizationResource extends Resource
         return [
             'index' => Pages\ListOrganizations::route('/'),
             'create' => Pages\CreateOrganization::route('/create'),
+            'view' => Pages\ViewOrganization::route('/{record}'),
             'edit' => Pages\EditOrganization::route('/{record}/edit'),
         ];
     }

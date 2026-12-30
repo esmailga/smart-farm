@@ -7,15 +7,26 @@ import { useTranslation } from '../../lib/i18n';
 
 type Measure = 'kg_ha' | 'kg_tree' | 'cost_kg' | 'profit' | 'kg_m3' | 'cases_100' | 'ndvi';
 
+type FarmRow = { id: string; name: string; kg: number | null } & Record<Measure, number | null>;
+
+interface CompareBenchmark {
+    status: 'ready' | 'insufficient';
+    peer_farms: number;
+    min_farms: number;
+    criteria: string[];
+    row: FarmRow | null;
+}
+
 interface Data {
     crop_id: string | null;
     year: string | null;
     years: string[];
     crops: { id: string; name: string }[];
-    farms: ({ id: string; name: string; kg: number } & Record<Measure, number | null>)[];
+    farms: FarmRow[];
     measures: Measure[];
     without_addon: string[];
     currency: string;
+    benchmark?: CompareBenchmark | null;
 }
 
 export default function ComparePage(props: AnalyticsProps<Data>) {
@@ -32,6 +43,9 @@ export default function ComparePage(props: AnalyticsProps<Data>) {
             </AnalyticsPage>
         );
     }
+
+    const peerRow = data.benchmark?.status === 'ready' ? data.benchmark.row : null;
+    const rows = peerRow ? [...data.farms, peerRow] : data.farms;
 
     return (
         <AnalyticsPage page={props} intro={t('analytics.compare.intro')}>
@@ -51,28 +65,41 @@ export default function ComparePage(props: AnalyticsProps<Data>) {
                     ))}
                 </SelectField>
             </div>
-            {data.farms.length < 2 && <Empty>{t('analytics.compare.one_farm')}</Empty>}
+            {rows.length < 2 && <Empty>{t('analytics.compare.one_farm')}</Empty>}
             {data.without_addon.length > 0 && <p className="text-sm text-stone-600">{t('analytics.compare.without_addon', { farms: data.without_addon.join(t('analytics.list_separator')) })}</p>}
-            {data.farms.length > 1 && (
+            {data.benchmark && data.benchmark.status === 'insufficient' && (
+                <p className="text-sm text-stone-600">
+                    {t('analytics.benchmarks.not_enough', {
+                        count: formatNumber(data.benchmark.peer_farms, locale),
+                        min: formatNumber(data.benchmark.min_farms, locale),
+                    })}
+                </p>
+            )}
+            {data.benchmark && data.benchmark.status === 'ready' && data.benchmark.criteria.length > 0 && (
+                <p className="text-sm text-stone-600">
+                    {t('analytics.benchmarks.criteria_line', { criteria: data.benchmark.criteria.join(t('analytics.list_separator')) })}
+                </p>
+            )}
+            {rows.length > 1 && (
                 <div className="grid gap-6 md:grid-cols-2">
                     {/* Profit can be a loss, which a bar can't show from zero; it stays in the table. */}
                     {data.measures
                         .filter((m) => m !== 'profit')
                         .map((m) => (
                             <Card key={m} title={t(`analytics.measures.${m}`)}>
-                                <HBars rows={data.farms.filter((f) => f[m] !== null).map((f) => ({ key: f.id, label: f.name, value: f[m] ?? 0, display: show(m, f[m]) }))} />
+                                <HBars rows={rows.filter((f) => f[m] !== null).map((f) => ({ key: f.id, label: f.name, value: f[m] ?? 0, display: show(m, f[m]) }))} />
                             </Card>
                         ))}
                 </div>
             )}
             <Card title={t('analytics.table')}>
                 <DataTable
-                    rows={data.farms}
+                    rows={rows}
                     rowKey={(f) => f.id}
                     columns={[
                         { label: t('analytics.farm'), cell: (f) => <bdi>{f.name}</bdi> },
-                        { label: t('analytics.harvested_kg'), cell: (f) => formatNumber(f.kg, locale) },
-                        ...data.measures.map((m) => ({ label: t(`analytics.measures.${m}`), cell: (f: Data['farms'][number]) => show(m, f[m]) })),
+                        { label: t('analytics.harvested_kg'), cell: (f) => (f.kg === null ? '—' : formatNumber(f.kg, locale)) },
+                        ...data.measures.map((m) => ({ label: t(`analytics.measures.${m}`), cell: (f: FarmRow) => show(m, f[m]) })),
                     ]}
                 />
             </Card>

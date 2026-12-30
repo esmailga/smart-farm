@@ -80,4 +80,10 @@ return [
     'decide_amounts' => 'البت في الكميات',
     'accept_amount' => 'قبول',
     'leave_amount' => 'ترك كما هي',
+    'view' => 'عرض',
+    'request_doctor_visit' => 'طلب زيارة مهندس وقائي',
+    'request_engineer_visit' => 'طلب زيارة مهندس زراعي',
+    'schedule_visit' => 'جدولة الزيارة',
+    'reschedule_visit' => 'إعادة جدولة الزيارة',
+    'complete_visit' => 'إتمام الزيارة',
 ];

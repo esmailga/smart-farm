@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
 import AnalyticsPage, { Card, choiceClass, DataTable, Empty, Locked, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import BenchmarkCard, { type PeerBenchmark } from '../../Components/analytics/BenchmarkCard';
 import { Columns, INK, PlanMap, type MapDot, type Shape } from '../../Components/analytics/charts';
 import { Button, SelectField, TextField } from '../../Components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
@@ -23,6 +24,7 @@ interface Data {
         area_cases: { name: string; reference: string; on: string; open: boolean }[];
     } | null;
     treatments: { condition: string; treatment: string | null; closed: number; recovered: number; lost: number; came_back: number; days: number; recent: number }[] | null;
+    benchmark?: PeerBenchmark | null;
 }
 
 function SpreadMap({ map, weeks, distance }: { map: NonNullable<Data['map']>; weeks: string[]; distance: number }) {
@@ -219,6 +221,7 @@ export default function DiseasePage(props: AnalyticsProps<Data>) {
                     )}
                 </Card>
             )}
+            <BenchmarkCard benchmark={data.benchmark} />
             {!props.advanced && <Locked what={t('analytics.locked_about.disease')} upgrade={props.urls.upgrade} />}
         </AnalyticsPage>
     );

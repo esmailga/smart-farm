@@ -32,7 +32,18 @@ interface Props {
     farm: { id: string; name: string; map_url: string; harvests_url: string };
     filters: { from: string | null; to: string | null; season_id: string | null };
     seasons: { value: string; label: string }[];
-    report: { per_area: boolean; rows: Row[]; crops: { crop_id: string; crop: CropRef | null; kg: number; harvests: number; expected_kg: number | null }[] };
+    report: {
+        per_area: boolean;
+        rows: Row[];
+        crops: {
+            crop_id: string;
+            crop: CropRef | null;
+            kg: number;
+            harvests: number;
+            expected_kg: number | null;
+            similar_farms?: { peer_farms: number; kg_per_ha: number | null; kg_per_plant: number | null } | null;
+        }[];
+    };
 }
 
 /** Yield by area, crop, variety and season, with what the harvest plans expected. */
@@ -94,6 +105,17 @@ export default function YieldPage({ farm, filters, seasons, report }: Props) {
                                 </div>
                                 <p className="mt-2 text-xl font-semibold">{kg(c.kg)}</p>
                                 {c.expected_kg !== null && <p className="text-sm text-stone-600">{t('plan.expected', { kg: kg(c.expected_kg) })}</p>}
+                                {c.similar_farms && (c.similar_farms.kg_per_ha !== null || c.similar_farms.kg_per_plant !== null) && (
+                                    <p className="mt-1 text-xs text-stone-600">
+                                        {t('analytics.benchmarks.yield_peer_line', {
+                                            value:
+                                                c.similar_farms.kg_per_ha !== null
+                                                    ? `${formatNumber(c.similar_farms.kg_per_ha, locale, 1)} ${t('analytics.units.kg_ha')}`
+                                                    : `${formatNumber(c.similar_farms.kg_per_plant ?? 0, locale, 2)} ${t('analytics.units.kg_tree')}`,
+                                            count: formatNumber(c.similar_farms.peer_farms, locale),
+                                        })}
+                                    </p>
+                                )}
                             </li>
                         ))}
                     </ul>

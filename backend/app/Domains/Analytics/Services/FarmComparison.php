@@ -68,13 +68,24 @@ class FarmComparison
     /** @param array<string, mixed> $data */
     public function table(array $data): ReportTable
     {
+        $rows = array_map(fn (array $f) => [$f['name'], $f['kg'], ...array_map(fn (string $m) => $f[$m], $data['measures'])], $data['farms']);
+        $notes = [];
+        $peer = $data['benchmark']['row'] ?? null;
+        if ($peer !== null) {
+            $rows[] = [$peer['name'], null, ...array_map(fn (string $m) => $peer[$m] ?? null, $data['measures'])];
+            if (! empty($data['benchmark']['criteria'])) {
+                $notes[] = __('web.analytics.benchmarks.criteria_line', ['criteria' => implode(__('web.analytics.list_separator'), $data['benchmark']['criteria'])]);
+            }
+        }
+
         return new ReportTable(
             collect([__('web.analytics.tabs.compare'), collect($data['crops'])->firstWhere('id', $data['crop_id'])['name'] ?? null, $data['year']])->filter()->implode(' · '),
             [
                 ['label' => __('web.analytics.farm'), 'type' => 'text'], ['label' => __('web.analytics.harvested_kg'), 'type' => 'number'],
                 ...array_map(fn (string $m) => ['label' => __("web.analytics.measures.{$m}"), 'type' => in_array($m, ['cost_kg', 'profit'], true) ? 'money' : 'number'], $data['measures']),
             ],
-            array_map(fn (array $f) => [$f['name'], $f['kg'], ...array_map(fn (string $m) => $f[$m], $data['measures'])], $data['farms']),
+            $rows,
+            $notes,
         );
     }
 }

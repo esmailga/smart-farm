@@ -2,8 +2,10 @@
 
 namespace App\Filament\Org\Pages;
 
+use App\Domains\Professionals\Enums\ProfessionalType;
 use App\Filament\Engineer\Widgets\NewCases;
 use App\Filament\Engineer\Widgets\TasksDue;
+use App\Filament\Org\Actions\RequestOnSiteVisitAction;
 use App\Filament\Org\Resources\HealthCaseResource;
 use App\Filament\Org\Resources\TaskResource;
 use App\Filament\Org\Widgets\FarmFigures;
@@ -16,6 +18,14 @@ class OrgDashboard extends Dashboard
     public function getHeading(): string
     {
         return __('app.home.welcome', ['name' => (string) auth()->user()?->name]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            RequestOnSiteVisitAction::make(ProfessionalType::Doctor),
+            RequestOnSiteVisitAction::make(ProfessionalType::Engineer),
+        ];
     }
 
     public function getWidgets(): array

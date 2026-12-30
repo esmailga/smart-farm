@@ -48,7 +48,7 @@ use Tests\TestCase;
  */
 class PanelsTest extends TestCase
 {
-    private const OUR_TRANSLATION_FILES = 'app|fields|sections|resources|enums|activity|actions|messages|reports|web';
+    private const OUR_TRANSLATION_FILES = 'app|fields|sections|resources|enums|activity|actions|messages|reports|web|benchmarks';
 
     protected function setUp(): void
     {

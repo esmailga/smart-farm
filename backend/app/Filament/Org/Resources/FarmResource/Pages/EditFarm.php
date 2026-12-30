@@ -4,6 +4,7 @@ namespace App\Filament\Org\Resources\FarmResource\Pages;
 
 use App\Domains\Farms\Models\Farm;
 use App\Domains\Professionals\Enums\ProfessionalType;
+use App\Filament\Org\Actions\RequestOnSiteVisitAction;
 use App\Filament\Org\Actions\RequestProfessionalAction;
 use App\Filament\Org\Resources\FarmResource;
 use Filament\Resources\Pages\EditRecord;
@@ -12,7 +13,7 @@ class EditFarm extends EditRecord
 {
     protected static string $resource = FarmResource::class;
 
-    /** Ask the platform for a doctor or engineer on this farm. */
+    /** Ask the platform for a doctor or engineer, or an on-site visit, on this farm. */
     protected function getHeaderActions(): array
     {
         /** @var Farm $farm */
@@ -21,6 +22,8 @@ class EditFarm extends EditRecord
         return [
             RequestProfessionalAction::make(ProfessionalType::Doctor, $farm),
             RequestProfessionalAction::make(ProfessionalType::Engineer, $farm),
+            RequestOnSiteVisitAction::make(ProfessionalType::Doctor, $farm),
+            RequestOnSiteVisitAction::make(ProfessionalType::Engineer, $farm),
             ...parent::getHeaderActions(),
         ];
     }

@@ -37,11 +37,11 @@ class ClientRecordResource extends Resource
 
     protected static string $translationKey = 'client_record';
 
-    protected static ?string $navigationGroupKey = 'catalogue';
+    protected static ?string $navigationGroupKey = 'client_data';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 1;
 
     public static function canCreate(): bool
     {

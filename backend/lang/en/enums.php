@@ -56,6 +56,8 @@ return [
         'professionals' => [
             'request_doctor' => 'Request a plant protection engineer from the platform',
             'request_engineer' => 'Request an agricultural engineer from the platform',
+            'request_doctor_visit' => 'Request an on-site visit from a plant protection engineer',
+            'request_engineer_visit' => 'Request an on-site visit from an agricultural engineer',
         ],
         'lab_tests' => [
             'view' => 'See soil, water and leaf tests',
@@ -505,6 +507,18 @@ return [
         'released' => 'Released',
         'declined' => 'Declined',
         'cancelled' => 'Cancelled',
+    ],
+    'visit_request_status' => [
+        'open' => 'Waiting for scheduling',
+        'scheduled' => 'Scheduled',
+        'completed' => 'Completed',
+        'declined' => 'Declined',
+        'cancelled' => 'Cancelled',
+    ],
+    'visit_time_slot' => [
+        'morning' => 'Morning',
+        'afternoon' => 'Afternoon',
+        'anytime' => 'Any time',
     ],
     'request_urgency' => [
         'low' => 'Low',

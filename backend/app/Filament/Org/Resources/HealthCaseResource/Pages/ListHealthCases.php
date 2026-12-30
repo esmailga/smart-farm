@@ -2,6 +2,8 @@
 
 namespace App\Filament\Org\Resources\HealthCaseResource\Pages;
 
+use App\Domains\Professionals\Enums\ProfessionalType;
+use App\Filament\Org\Actions\RequestOnSiteVisitAction;
 use App\Filament\Org\Resources\HealthCaseResource;
 use Filament\Resources\Pages\ListRecords;
 
@@ -9,4 +11,11 @@ use Filament\Resources\Pages\ListRecords;
 class ListHealthCases extends ListRecords
 {
     protected static string $resource = HealthCaseResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            RequestOnSiteVisitAction::make(ProfessionalType::Doctor),
+        ];
+    }
 }

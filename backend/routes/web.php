@@ -21,6 +21,7 @@ use App\Http\Controllers\Farms\HealthCaseController;
 use App\Http\Controllers\Farms\ImageryController;
 use App\Http\Controllers\Farms\IrrigationAssetController;
 use App\Http\Controllers\Farms\LandUnitController;
+use App\Http\Controllers\Farms\OnSiteVisitController;
 use App\Http\Controllers\Farms\PlantController;
 use App\Http\Controllers\Farms\PlantNoteController;
 use App\Http\Controllers\Farms\PlantPlacementController;
@@ -133,6 +134,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/cases', [HealthCaseController::class, 'store'])->name('cases.store');
             Route::get('/cases/{case}', [HealthCaseController::class, 'show'])->name('cases.show')->withoutScopedBindings();
             Route::get('/case-photos/{photo}', [HealthCaseController::class, 'photo'])->name('case-photos.show')->withoutScopedBindings();
+            Route::post('/on-site-visits', [OnSiteVisitController::class, 'store'])->name('on-site-visits.store');
             Route::get('/map/tests', [SampleController::class, 'map'])->name('map.tests')->middleware(RequireFarmPermission::for(Permission::MapView));
             Route::get('/samples/{test}', [SampleController::class, 'show'])->name('samples.show')->whereUuid('test')->withoutScopedBindings();
             Route::post('/samples/{test}', [SampleController::class, 'store'])->name('samples.store')->whereUuid('test')->withoutScopedBindings();

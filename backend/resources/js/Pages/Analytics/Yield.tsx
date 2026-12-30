@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import AnalyticsPage, { Card, DataTable, Empty, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import BenchmarkCard, { type PeerBenchmark } from '../../Components/analytics/BenchmarkCard';
 import { Columns, PlanMap, type Shape } from '../../Components/analytics/charts';
 import { SelectField } from '../../Components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
@@ -42,6 +43,7 @@ interface Data {
     shapes: Record<string, Shape>;
     trend: { name: string; kg: number; rate: number | null }[];
     forecast: { period: string; error: number | null; tested: number; rows: ForecastRow[] } | null;
+    benchmark?: PeerBenchmark | null;
 }
 
 /** Below the farm's average is amber, above is green, about average stays pale; the number is always written too. */
@@ -166,6 +168,7 @@ export default function YieldPage(props: AnalyticsProps<Data>) {
                     </Card>
                 )}
             </div>
+            <BenchmarkCard benchmark={data.benchmark} />
         </AnalyticsPage>
     );
 }

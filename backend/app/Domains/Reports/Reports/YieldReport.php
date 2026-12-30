@@ -2,6 +2,7 @@
 
 namespace App\Domains\Reports\Reports;
 
+use App\Domains\Analytics\Services\PeerBenchmarks;
 use App\Domains\Billing\Enums\FeatureCode;
 use App\Domains\Billing\Services\Entitlements;
 use App\Domains\Catalogue\Services\CropCatalogue;
@@ -133,12 +134,22 @@ class YieldReport extends Report
 
         usort($out, fn ($a, $b) => [$a['crop']['name'] ?? '', $a['land_unit'] ?? '', $a['variety'] ?? ''] <=> [$b['crop']['name'] ?? '', $b['land_unit'] ?? '', $b['variety'] ?? '']);
 
+        $year = $to !== null ? (int) substr($to, 0, 4) : ($from !== null ? (int) substr($from, 0, 4) : null);
+        $peers = $advanced ? app(PeerBenchmarks::class)->forYieldReport($farm, array_keys($crops), $year) : [];
+        foreach ($out as &$entry) {
+            $peer = $peers[$entry['crop_id']] ?? null;
+            $entry['peer_kg_per_plant'] = $peer['kg_per_plant'] ?? null;
+            $entry['peer_kg_per_ha'] = $peer['kg_per_ha'] ?? null;
+        }
+        unset($entry);
+
         return [
             'per_area' => $advanced,
             'rows' => $out,
             'crops' => array_values(array_map(fn ($c) => [
                 'crop_id' => $c['crop_id'], 'crop' => $c['crop'], 'kg' => round($c['kg'], 3), 'harvests' => $c['harvests'],
                 'expected_kg' => $c['has_expected'] ? round($c['expected_kg'], 3) : null,
+                'similar_farms' => $peers[$c['crop_id']] ?? null,
             ], $crops)),
         ];
     }

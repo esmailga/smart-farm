@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import AnalyticsPage, { Card, DataTable, Empty, type AnalyticsProps } from '../../Components/analytics/AnalyticsPage';
+import BenchmarkCard, { type PeerBenchmark } from '../../Components/analytics/BenchmarkCard';
 import { Scatter } from '../../Components/analytics/charts';
 import { SelectField } from '../../Components/ui';
 import { formatNumber } from '../../lib/format';
@@ -22,6 +23,7 @@ interface Data {
     crop_id: string | null;
     crops: { id: string; name: string }[];
     measurements: Measurement[];
+    benchmark?: PeerBenchmark | null;
 }
 
 export default function SoilPage(props: AnalyticsProps<Data>) {
@@ -121,6 +123,7 @@ export default function SoilPage(props: AnalyticsProps<Data>) {
                     </Card>
                 </>
             )}
+            <BenchmarkCard benchmark={data.benchmark} />
             <p className="text-sm text-stone-600">{t('analytics.soil.how')}</p>
         </AnalyticsPage>
     );

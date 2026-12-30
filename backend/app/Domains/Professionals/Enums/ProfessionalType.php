@@ -44,6 +44,15 @@ enum ProfessionalType: string implements HasLabel
         };
     }
 
+    /** Who may press the matching "Request on-site visit" button. */
+    public function visitRequestPermission(): Permission
+    {
+        return match ($this) {
+            self::Doctor => Permission::RequestDoctorVisit,
+            self::Engineer => Permission::RequestEngineerVisit,
+        };
+    }
+
     public static function forRole(?Role $role): ?self
     {
         return $role ? self::tryFrom($role->value) : null;

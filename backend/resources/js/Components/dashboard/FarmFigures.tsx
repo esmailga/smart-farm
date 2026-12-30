@@ -4,6 +4,7 @@ import { formatDate, formatNumber } from '../../lib/format';
 import { useTranslation } from '../../lib/i18n';
 import { useOnPanel, useShared } from '../../lib/shared';
 import type { FarmPageLink } from '../../types';
+import BenchmarkCard, { type PeerBenchmark } from '../analytics/BenchmarkCard';
 import { Columns, HBars, INK, PairBars, Spark, SplitBar } from '../analytics/charts';
 import { Card, DataTable } from '../analytics/parts';
 import { SelectField } from '../ui';
@@ -72,6 +73,7 @@ export interface Figures {
         doctor?: Counted & { due: number; late: number; days: number; closed: number; days_to_close: number | null; outcomes: { id: string; label: string; count: number }[] };
         engineer?: Counted & { plans: number; fertilizing: TaskCounts; watering: TaskCounts };
     };
+    benchmark?: PeerBenchmark | null;
     stock: { count: number; watched: number; items: { name: string; left: number; unit: string }[] } | null;
     plans: {
         farm: string;
@@ -430,6 +432,12 @@ function Blocks({ data, links }: { data: Figures; links: FarmPageLink[] }) {
                     </Card>
                 )}
             </div>
+
+            {data.benchmark && (
+                <div className="mt-3">
+                    <BenchmarkCard benchmark={data.benchmark} />
+                </div>
+            )}
 
             <div className="mt-3">
                 <Card title={t('dashboard.figures.plan')} aside={<Open url={data.urls.billing} outside />}>

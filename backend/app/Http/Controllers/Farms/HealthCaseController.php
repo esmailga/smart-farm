@@ -64,6 +64,7 @@ class HealthCaseController extends Controller
             'mine_only' => ! $all,
             'cases' => $cases->map(fn (HealthCase $c) => $this->presenter->row($c))->all(),
             'can' => ['report' => Gate::allows('report', [HealthCase::class, $farm])],
+            'visit_request' => OnSiteVisitController::propsFor($request->user(), $farm, doctorOnly: true),
         ]);
     }
 
@@ -156,6 +157,7 @@ class HealthCaseController extends Controller
             'panel_url' => $this->panelUrl($request, $farm, $case),
             'list_url' => route('farms.cases.index', $farm),
             'just_reported' => $request->boolean('reported'),
+            'visit_request' => OnSiteVisitController::propsFor($request->user(), $farm, $case, doctorOnly: true),
         ]);
     }
 
@@ -199,7 +201,9 @@ class HealthCaseController extends Controller
             return HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()], panel: 'engineer');
         }
 
-        return Gate::allows('update', $case) && app(AccessManager::class)->opensPanel($user, tenant()) ? HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()]) : null;
+        return Gate::allows('update', $case) && app(AccessManager::class)->opensPanel($user, tenant())
+            ? HealthCaseResource::getUrl('view', ['record' => $case, 'tenant' => tenant()], panel: 'org')
+            : null;
     }
 
     /** @return array<string, string> */
