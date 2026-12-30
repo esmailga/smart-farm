@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Analysis;
 
+use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Analysis\Enums\AnalysisKind;
 use App\Domains\Analysis\Models\LabTest;
@@ -19,7 +20,9 @@ use App\Domains\Tasks\Enums\TaskKind;
 use App\Domains\Tasks\Enums\TaskStatus;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Notifications\TaskAssigned;
+use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
+use App\Domains\Tenancy\Services\Members;
 use App\Filament\Org\Resources\HealthCaseResource\Pages\ViewHealthCase;
 use App\Filament\Org\Resources\LabTestResource\Pages\EditLabTest;
 use App\Filament\Org\Resources\LabTestResource\Pages\ListLabTests;
@@ -56,9 +59,19 @@ class SampleRequestsTest extends TestCase
         $this->farm = $this->farmFor($this->organization);
         $this->subscribe($this->farm, 'basic', ['agri_doctor', 'agri_engineer']);
         foreach (['owner' => Role::OrgOwner, 'engineer' => Role::AgriEngineer, 'doctor' => Role::AgriDoctor, 'supervisor' => Role::Supervisor,
-            'worker' => Role::Worker, 'other' => Role::Worker] as $key => $role) {
+            'worker' => Role::Supervisor, 'other' => Role::Supervisor] as $key => $role) {
             $this->people[$key] = $this->memberOf($this->organization, $role);
             $this->farm->users()->attach($this->people[$key]->id, ['id' => (string) Str::uuid7()]);
+        }
+        foreach (['worker', 'other'] as $collector) {
+            $membership = Membership::query()
+                ->where('organization_id', $this->organization->id)
+                ->where('user_id', $this->people[$collector]->id)
+                ->firstOrFail();
+            app(Members::class)->savePermissions($membership, [
+                Permission::LabTestsView->value => ['allowed' => false],
+                Permission::TasksManage->value => ['allowed' => false],
+            ], $this->people['owner']);
         }
         tenancy()->initialize($this->organization);
         $this->block = LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'block', 'name' => 'قطعة أ']);

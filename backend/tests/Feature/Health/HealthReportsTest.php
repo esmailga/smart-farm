@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Health;
 
+use App\Domains\Access\Enums\Permission;
 use App\Domains\Access\Enums\Role;
 use App\Domains\Billing\Models\Addon;
 use App\Domains\Billing\Services\Entitlements;
@@ -14,7 +15,9 @@ use App\Domains\Health\Models\HealthCondition;
 use App\Domains\Health\Services\HealthCases;
 use App\Domains\Health\Services\HealthReports;
 use App\Domains\Inventory\Models\Harvest;
+use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Organization;
+use App\Domains\Tenancy\Services\Members;
 use App\Filament\Org\Pages\HealthReports as HealthReportsPage;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -48,8 +51,16 @@ class HealthReportsTest extends TestCase
         $this->organization = Organization::factory()->create(['default_locale' => 'en']);
         $this->farm = $this->farmFor($this->organization);
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['name' => 'Owner', 'locale' => 'en']);
-        $this->worker = $this->memberOf($this->organization, Role::Worker, ['name' => 'Worker']);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor, ['name' => 'Worker']);
         $this->farm->users()->attach($this->worker->id, ['id' => (string) Str::uuid7()]);
+        $workerMembership = Membership::query()
+            ->where('organization_id', $this->organization->id)
+            ->where('user_id', $this->worker->id)
+            ->firstOrFail();
+        app(Members::class)->savePermissions($workerMembership, [
+            Permission::HealthCasesView->value => ['allowed' => false],
+            Permission::ReportsView->value => ['allowed' => false],
+        ], $this->owner);
         $this->subscribe($this->farm, 'basic', ['agri_doctor']);
         tenancy()->initialize($this->organization);
         $this->block = LandUnit::query()->create(['farm_id' => $this->farm->id, 'type' => 'block', 'name' => 'Block A']);

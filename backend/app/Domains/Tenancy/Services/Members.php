@@ -190,19 +190,20 @@ class Members
      */
     public function savePermissions(Membership $membership, array $permissions, User $by): void
     {
-        if ($this->role($membership) === Role::OrgOwner) {
+        $role = $this->role($membership);
+        if ($role === Role::OrgOwner) {
             throw ValidationException::withMessages(['permissions' => __('messages.owner_permissions_fixed')]);
         }
         $organization = Organization::query()->findOrFail($membership->organization_id);
         $user = User::query()->findOrFail($membership->user_id);
-        $seesEveryFarm = self::seesEveryFarm($this->role($membership));
+        $seesEveryFarm = self::seesEveryFarm($role);
         $professional = $this->providedAs($membership);
 
-        DB::transaction(function () use ($membership, $permissions, $by, $organization, $user, $seesEveryFarm, $professional): void {
+        DB::transaction(function () use ($membership, $permissions, $by, $organization, $user, $role, $seesEveryFarm, $professional): void {
             $existing = $this->permissionChanges($membership);
             foreach ($permissions as $value => $choice) {
                 $permission = Permission::tryFrom($value);
-                if ($permission === null || $permission->isOwnerOnly()) {
+                if ($permission === null || $permission->isOwnerOnly() || ($role === Role::Worker && $permission === Permission::OrganizationPanelOpen)) {
                     continue;
                 }
                 $allowed = (bool) $choice['allowed'];

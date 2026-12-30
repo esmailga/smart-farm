@@ -57,6 +57,13 @@ class OrganizationPanelPermissionTest extends TestCase
     public function every_role_opens_it_until_the_owner_switches_it_off(): void
     {
         foreach (Role::cases() as $role) {
+            if ($role === Role::Worker) {
+                $worker = $this->memberOf($this->organization, $role);
+                $this->assertFalse(app(AccessManager::class)->opensPanel($worker, $this->organization));
+                $this->actingAs($worker)->get("/org/{$this->organization->slug}")->assertForbidden();
+
+                continue;
+            }
             $this->assertPanel($this->memberOf($this->organization, $role), true);
         }
     }
@@ -65,15 +72,15 @@ class OrganizationPanelPermissionTest extends TestCase
     public function without_it_the_button_is_hidden_and_the_pages_refuse(): void
     {
         $manager = $this->memberOf($this->organization, Role::FarmManager);
-        $worker = $this->memberOf($this->organization, Role::Worker);
-        $this->allow($worker, false);
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $this->allow($supervisor, false);
 
-        $this->assertPanel($worker, false);
-        $this->actingAs($worker)->get('/org')->assertRedirect("/org/{$this->organization->slug}");
+        $this->assertPanel($supervisor, false);
+        $this->actingAs($supervisor)->get('/org')->assertRedirect("/org/{$this->organization->slug}");
         $this->assertPanel($manager, true);
 
-        $this->allow($worker, true);
-        $this->assertPanel($worker, true);
+        $this->allow($supervisor, true);
+        $this->assertPanel($supervisor, true);
     }
 
     #[Test]
@@ -86,18 +93,18 @@ class OrganizationPanelPermissionTest extends TestCase
     #[Test]
     public function it_is_set_for_each_organization_on_its_own(): void
     {
-        $worker = $this->memberOf($this->organization, Role::Worker);
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
         $other = Organization::factory()->create();
-        $worker->organizations()->attach($other->id, ['membership_type' => 'member', 'status' => 'active']);
-        app(AccessManager::class)->assignRole($worker, $other, Role::Worker);
-        $worker->forceFill(['current_organization_id' => $this->organization->id])->save();
-        $this->allow($worker, false);
+        $supervisor->organizations()->attach($other->id, ['membership_type' => 'member', 'status' => 'active']);
+        app(AccessManager::class)->assignRole($supervisor, $other, Role::Supervisor);
+        $supervisor->forceFill(['current_organization_id' => $this->organization->id])->save();
+        $this->allow($supervisor, false);
 
         $panel = Filament::getPanel('org');
-        $this->assertSame([$other->id], $worker->fresh()->getTenants($panel)->modelKeys());
-        $this->assertSame($other->id, $worker->fresh()->getDefaultTenant($panel)?->getKey());
-        $this->actingAs($worker)->get("/org/{$this->organization->slug}")->assertForbidden();
-        $this->actingAs($worker)->get("/org/{$other->slug}")->assertOk();
+        $this->assertSame([$other->id], $supervisor->fresh()->getTenants($panel)->modelKeys());
+        $this->assertSame($other->id, $supervisor->fresh()->getDefaultTenant($panel)?->getKey());
+        $this->actingAs($supervisor)->get("/org/{$this->organization->slug}")->assertForbidden();
+        $this->actingAs($supervisor)->get("/org/{$other->slug}")->assertOk();
     }
 
     #[Test]

@@ -231,9 +231,9 @@ class InventoryTest extends TestCase
         $plant = $this->postJson("/farms/{$this->farm->id}/plants", ['longitude' => 44.2, 'latitude' => 15.35, 'crop_id' => $this->crop('qat')->id])->json('plant.id');
         $body = ['harvested_on' => now()->toDateString(), 'plant_ids' => [$plant], 'lots' => [['quantity' => 2, 'unit' => 'kg', 'warehouse_id' => $this->store->id]]];
 
-        $worker = $this->memberOf($this->organization, Role::Worker);
-        $this->farm->users()->attach($worker->id, ['id' => (string) Str::uuid7()]);
-        $this->actingAs($worker)->postJson("/farms/{$this->farm->id}/harvests", $body)->assertCreated();
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $this->farm->users()->attach($supervisor->id, ['id' => (string) Str::uuid7()]);
+        $this->actingAs($supervisor)->postJson("/farms/{$this->farm->id}/harvests", $body)->assertCreated();
 
         $viewer = $this->memberOf($this->organization, Role::Viewer);
         $this->actingAs($viewer)->postJson("/farms/{$this->farm->id}/harvests", $body)->assertForbidden();

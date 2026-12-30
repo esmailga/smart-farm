@@ -101,16 +101,16 @@ class MapPagesTest extends TestCase
     }
 
     #[Test]
-    public function a_worker_sees_the_map_without_edit_tools(): void
+    public function a_supervisor_sees_the_map_without_edit_tools(): void
     {
-        $worker = $this->memberOf(Organization::query()->findOrFail($this->farm->organization_id), Role::Worker);
-        $worker->farms()->attach($this->farm->id, ['id' => (string) Str::uuid7()]);
+        $supervisor = $this->memberOf(Organization::query()->findOrFail($this->farm->organization_id), Role::Supervisor);
+        $supervisor->farms()->attach($this->farm->id, ['id' => (string) Str::uuid7()]);
 
-        $this->actingAs($worker)->get("/farms/{$this->farm->id}/map")
+        $this->actingAs($supervisor)->get("/farms/{$this->farm->id}/map")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Farms/Map')->where('can.edit', false));
 
-        $this->actingAs($worker)->get('/farms')
+        $this->actingAs($supervisor)->get('/farms')
             ->assertInertia(fn (Assert $page) => $page->has('organizations.0.farms', 1));
     }
 

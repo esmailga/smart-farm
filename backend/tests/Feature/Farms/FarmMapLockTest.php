@@ -182,13 +182,13 @@ class FarmMapLockTest extends TestCase
             ->assertJsonPath('map_locked', true)
             ->assertJsonCount(4, 'lock_bounds');
 
-        // Worker cannot create farms -> forbidden, and can.lock_map is false on the map page.
-        $worker = $this->memberOf($this->organization, Role::Worker);
-        $this->farm->users()->attach($worker->id, ['id' => (string) Str::uuid7()]);
-        $this->actingAs($worker)->get("/farms/{$this->farm->id}/map")
+        // Supervisor cannot create farms -> forbidden, and can.lock_map is false on the map page.
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $this->farm->users()->attach($supervisor->id, ['id' => (string) Str::uuid7()]);
+        $this->actingAs($supervisor)->get("/farms/{$this->farm->id}/map")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('can.lock_map', false));
-        $this->actingAs($worker)->putJson("/farms/{$this->farm->id}/map-lock", ['map_locked' => false])
+        $this->actingAs($supervisor)->putJson("/farms/{$this->farm->id}/map-lock", ['map_locked' => false])
             ->assertForbidden();
 
         // Revoking farms.manage from a farm manager removes map-lock access.
@@ -199,12 +199,12 @@ class FarmMapLockTest extends TestCase
         $this->actingAs($manager)->putJson("/farms/{$this->farm->id}/map-lock", ['map_locked' => false])
             ->assertForbidden();
 
-        // Granting farms.manage to the worker allows them to lock/unlock the farm map.
-        $workerMembership = Membership::query()->where('organization_id', $this->organization->id)->where('user_id', $worker->id)->firstOrFail();
-        app(Members::class)->savePermissions($workerMembership, [
+        // Granting farms.manage to the supervisor allows them to lock/unlock the farm map.
+        $supervisorMembership = Membership::query()->where('organization_id', $this->organization->id)->where('user_id', $supervisor->id)->firstOrFail();
+        app(Members::class)->savePermissions($supervisorMembership, [
             Permission::FarmsManage->value => ['allowed' => true, 'scope' => PermissionScope::AllFarms->value],
         ], $this->owner);
-        $this->actingAs($worker)->putJson("/farms/{$this->farm->id}/map-lock", ['map_locked' => false])
+        $this->actingAs($supervisor)->putJson("/farms/{$this->farm->id}/map-lock", ['map_locked' => false])
             ->assertOk()
             ->assertJsonPath('map_locked', false)
             ->assertJsonPath('lock_bounds', null);

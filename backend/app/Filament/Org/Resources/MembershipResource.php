@@ -95,10 +95,16 @@ class MembershipResource extends Resource
                 }
                 $key = static::permissionKey($permission);
                 $rows[] = Checkbox::make("permissions.{$key}.allowed")->label($permission->getLabel())->live()
-                    ->disabled(fn (?Membership $record) => $record !== null && ! $members->platformAllows($record, $permission))
-                    ->helperText(function (Get $get, ?Membership $record) use ($members, $permission, $key): ?string {
+                    ->disabled(fn (?Membership $record) => $record !== null && (
+                        ! $members->platformAllows($record, $permission)
+                        || ($permission === Permission::OrganizationPanelOpen && $currentRole($record) === Role::Worker)
+                    ))
+                    ->helperText(function (Get $get, ?Membership $record) use ($members, $permission, $key, $currentRole): ?string {
                         if ($record === null) {
                             return null;
+                        }
+                        if ($permission === Permission::OrganizationPanelOpen && $currentRole($record) === Role::Worker) {
+                            return __('fields.worker_panel_unavailable');
                         }
                         if (! $members->platformAllows($record, $permission)) {
                             return __('fields.permission_beyond_platform');

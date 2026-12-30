@@ -30,7 +30,9 @@ class DashboardController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $organizations = $user->usableOrganizations()->orderBy('name')->get();
+        $organizations = $user->usableOrganizations()->orderBy('name')->get()
+            ->filter(fn (Organization $organization) => $access->canUseWebIn($user, $organization))
+            ->values();
         $farms = Farm::query()->withoutGlobalScopes()->whereNull('deleted_at')
             ->whereIn('organization_id', $organizations->modelKeys())->orderBy('name')->get()
             ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('view', $farm));

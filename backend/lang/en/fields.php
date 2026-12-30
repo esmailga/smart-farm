@@ -445,6 +445,7 @@ return [
     'provided_by_platform_help' => 'Vetted and provided by the platform. Their role is fixed, and greyed-out permissions are beyond what the platform allows them. You can still untick anything.',
     'provided_role_help' => 'Set by the platform.',
     'permission_beyond_platform' => 'Not allowed by the platform',
+    'worker_panel_unavailable' => 'Workers use the offline mobile app only and cannot open the organization panel.',
     'consultants_from_platform_help' => 'Outside plant protection and agricultural engineers are provided by the platform: use Request a plant protection engineer or Request an agricultural engineer.',
     'request_help' => 'The platform will choose a vetted person and add them to your organization on these farms.',
     'request_farms_help' => 'Only farms whose package or add-ons include the :type role.',

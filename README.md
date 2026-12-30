@@ -3,6 +3,7 @@
 A multi-tenant SaaS platform for farm management: from fertilizer effects on each plant down to a single fruit on each tree, with an agricultural doctor workflow, an offline-first worker mobile app, weather and satellite imagery, reports and analytics, and full Arabic/RTL support.
 
 - Plan and architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Phase 8 offline mobile app & sync spec: [docs/PHASE_8_OFFLINE_MOBILE.md](docs/PHASE_8_OFFLINE_MOBILE.md)
 - Backend code layout and rules: [backend/README.md](backend/README.md)
 
 ## Status

@@ -49,6 +49,7 @@ class EditMembership extends EditRecord
     private function permissionState(Membership $membership): array
     {
         $members = app(Members::class);
+        $role = $members->role($membership);
         $changes = $members->permissionChanges($membership);
         $state = [];
         foreach (Permission::cases() as $permission) {
@@ -57,7 +58,8 @@ class EditMembership extends EditRecord
             }
             $change = $changes[$permission->value] ?? null;
             $state[MembershipResource::permissionKey($permission)] = [
-                'allowed' => $members->platformAllows($membership, $permission)
+                'allowed' => ! ($role === Role::Worker && $permission === Permission::OrganizationPanelOpen)
+                    && $members->platformAllows($membership, $permission)
                     && ($change ? $change->effect === PermissionEffect::Added : $members->roleHas($membership, $permission)),
                 'scope' => ($change?->scope ?? PermissionScope::AssignedFarms)->value,
             ];

@@ -67,7 +67,9 @@ final class FarmNavigation
      */
     public function home(User $user): array
     {
-        $organizations = $user->usableOrganizations()->orderBy('name')->get();
+        $organizations = $user->usableOrganizations()->orderBy('name')->get()
+            ->filter(fn (Organization $organization) => $this->access->canUseWebIn($user, $organization))
+            ->values();
         $farms = Farm::query()->withoutGlobalScopes()->whereNull('deleted_at')
             ->whereIn('organization_id', $organizations->modelKeys())->orderBy('name')->get()
             ->filter(fn (Farm $farm) => Gate::forUser($user)->allows('view', $farm));

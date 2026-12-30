@@ -105,13 +105,15 @@ class AccessMemoryTest extends TestCase
     #[Test]
     public function the_next_request_starts_afresh(): void
     {
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $this->farm->users()->attach($supervisor->id, ['id' => (string) Str::uuid7()]);
         $this->travelTo(now());
-        DB::table('organization_user')->where('user_id', $this->worker->id)->update(['expires_at' => now()->addHour()]);
-        $this->actingAs($this->worker)->get("/farms/{$this->farm->id}/map")->assertOk();
+        DB::table('organization_user')->where('user_id', $supervisor->id)->update(['expires_at' => now()->addHour()]);
+        $this->actingAs($supervisor)->get("/farms/{$this->farm->id}/map")->assertOk();
 
         // Nothing is written when a membership runs out, so only the new request can notice it.
         $this->travel(2)->hours();
-        $this->actingAs($this->worker)->get("/farms/{$this->farm->id}/map")->assertForbidden();
+        $this->actingAs($supervisor)->get("/farms/{$this->farm->id}/map")->assertForbidden();
     }
 
     #[Test]

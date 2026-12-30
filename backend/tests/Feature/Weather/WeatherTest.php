@@ -60,7 +60,7 @@ class WeatherTest extends TestCase
         DB::update('UPDATE farms SET location = ST_SetSRID(ST_MakePoint(44.2071, 15.3547), 4326) WHERE id = ?', [$this->farm->id]);
         $this->owner = $this->memberOf($this->organization, Role::OrgOwner, ['locale' => 'ar']);
         $this->manager = $this->memberOf($this->organization, Role::FarmManager, ['locale' => 'en']);
-        $this->worker = $this->memberOf($this->organization, Role::Worker);
+        $this->worker = $this->memberOf($this->organization, Role::Supervisor);
         $this->doctor = $this->memberOf($this->organization, Role::AgriDoctor);
         foreach ([$this->worker, $this->doctor] as $member) {
             $this->farm->users()->attach($member->id, ['id' => (string) str()->uuid7()]);

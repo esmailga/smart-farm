@@ -355,14 +355,14 @@ class MapApiTest extends TestCase
     }
 
     #[Test]
-    public function workers_and_viewers_can_look_but_not_change(): void
+    public function supervisors_and_viewers_can_look_but_not_change(): void
     {
-        $worker = $this->memberOf($this->organization, Role::Worker);
-        $worker->farms()->attach($this->farm->id, ['id' => (string) Str::uuid7()]);
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor);
+        $supervisor->farms()->attach($this->farm->id, ['id' => (string) Str::uuid7()]);
         $viewer = $this->memberOf($this->organization, Role::Viewer);
 
-        $this->actingAs($worker)->getJson($this->url('/map/features'))->assertOk();
-        $this->actingAs($worker)->postJson($this->url('/plants'), ['longitude' => 44.2, 'latitude' => 15.35])->assertForbidden();
+        $this->actingAs($supervisor)->getJson($this->url('/map/features'))->assertOk();
+        $this->actingAs($supervisor)->postJson($this->url('/plants'), ['longitude' => 44.2, 'latitude' => 15.35])->assertForbidden();
 
         // A viewer has no farm assignment, so cannot open this farm at all.
         $this->actingAs($viewer)->getJson($this->url('/map/features'))->assertForbidden();

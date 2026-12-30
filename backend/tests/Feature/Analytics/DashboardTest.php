@@ -401,8 +401,8 @@ class DashboardTest extends TestCase
         // Another organization's farm is not opened.
         $this->get('/dashboard?farm='.$foreign->id)->assertInertia(fn ($page) => $page->where('chosen.farm', null));
 
-        $worker = $this->memberOf($this->organization, Role::Worker, ['locale' => $locale]);
-        $this->actingAs($worker)->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page->where('chosen', null)->where('analytics', null)->has('scopes', 0));
+        $supervisor = $this->memberOf($this->organization, Role::Supervisor, ['locale' => $locale]);
+        $this->actingAs($supervisor)->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page->where('chosen', null)->where('analytics', null)->has('scopes', 0));
     }
 
     #[Test]
@@ -439,6 +439,11 @@ class DashboardTest extends TestCase
             $this->onPanel($user);
             $sees = in_array($role, [Role::OrgOwner, Role::FarmManager], true);
             $this->assertSame($sees, FarmFigures::canView(), $role->value);
+            if ($role === Role::Worker) {
+                $this->get("/org/{$this->organization->slug}")->assertForbidden();
+
+                continue;
+            }
             $page = $this->get("/org/{$this->organization->slug}")->assertOk();
             $sees ? $page->assertSee('data-farm-figures', false) : $page->assertDontSee('data-farm-figures', false);
         }
